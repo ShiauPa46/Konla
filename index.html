@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" id="color-scheme-meta" />
+    <meta name="theme-color" content="#F8F7F2" id="theme-color-meta" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>Konla — 人工语言词典工作台</title>
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('konla-theme');
+          var mode = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+          document.documentElement.dataset.theme = resolved;
+          document.documentElement.dataset.themeMode = mode;
+          var schemeMeta = document.getElementById('color-scheme-meta');
+          if (schemeMeta) {
+            schemeMeta.setAttribute('content', mode === 'system' ? 'light dark' : resolved);
+          }
+          var themeMeta = document.getElementById('theme-color-meta');
+          if (themeMeta) {
+            themeMeta.setAttribute('content', resolved === 'dark' ? '#16202A' : '#F8F7F2');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
