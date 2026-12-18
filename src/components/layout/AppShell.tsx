@@ -1,5 +1,8 @@
 import {
   BookMarked,
+  Check,
+  ChevronsUpDown,
+  Download,
   FolderKanban,
   LayoutDashboard,
   PanelLeftClose,
@@ -9,15 +12,17 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { KonlaLogo } from '@/components/brand/KonlaLogo';
 import { Button } from '@/components/ui/Button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover';
 import { Select } from '@/components/ui/Select';
 import { AlertBanner } from '@/components/ui/StatusFeedback';
 import { ThemeSwitcher } from '@/components/ui/ThemeSwitcher';
 import { zhCN } from '@/i18n/zh-CN';
 import { cn } from '@/lib/cn';
 import { useIsMobilePhoneUA } from '@/lib/device';
+import { usePwaInstall } from '@/lib/pwa-install';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 const SIDEBAR_STORAGE_KEY = 'konla-sidebar-collapsed';
@@ -54,6 +59,7 @@ const MOBILE_TAB_ITEMS: NavItemConfig[] = [
 ];
 
 export function AppShell() {
+  const navigate = useNavigate();
   const {
     initialized,
     loading,
@@ -67,7 +73,11 @@ export function AppShell() {
   } = useWorkspaceStore();
 
   const isPhoneUA = useIsMobilePhoneUA();
+  const { isInstalled, canPromptInstall, isIosSafari, dismissed, promptInstall, dismissBanner } =
+    usePwaInstall();
+
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readInitialSidebarCollapsed);
+  const [projectPopoverOpen, setProjectPopoverOpen] = useState(false);
 
   useEffect(() => {
     if (!initialized && !loading) {
@@ -86,6 +96,9 @@ export function AppShell() {
       return next;
     });
   };
+
+  const activeProject = projects.find((project) => project.id === activeProjectId) ?? null;
+  const showInstallBanner = !isInstalled && !dismissed && (canPromptInstall || isIosSafari);
 
   const projectOptions = projects.map((project) => ({
     value: project.id,
@@ -107,9 +120,9 @@ export function AppShell() {
         {zhCN.nav.skipToMain}
       </a>
 
-      {/* Top 48px Minimal App Header (hidden on phone User-Agent for native app feel) */}
+      {/* Tablet / Mobile Header Bar (Desktop integrates brand + project switcher directly in the Sidebar; hidden on phone UA) */}
       {!isPhoneUA ? (
-        <header className="relative z-20 flex h-12 shrink-0 items-center justify-between gap-2.5 border-b border-[var(--line-hairline)] bg-[var(--surface-header)] px-3 backdrop-blur-md sm:px-4">
+        <header className="relative z-20 flex h-13 shrink-0 items-center justify-between gap-2.5 border-b border-[var(--line-hairline)] bg-[var(--surface-header)] px-4 backdrop-blur-md md:hidden">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               to="/"
@@ -131,29 +144,195 @@ export function AppShell() {
                     }
                   }}
                   options={projectOptions}
-                  className="h-8 min-h-8 w-48 text-[13px] lg:w-56"
+                  className="h-8 min-h-8 w-44 text-[13px]"
                 />
               </div>
             ) : null}
           </div>
 
-          {/* Minimal right action: single icon-only daylight/twilight switch */}
           <div className="flex shrink-0 items-center gap-1.5">
             <ThemeSwitcher variant="icon" />
           </div>
         </header>
       ) : null}
 
-      {/* Main Split Shell: Desktop Sidebar + Main Viewport */}
+      {/* Main Split Shell: Full-height Desktop Sidebar + Main Viewport */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <aside
           aria-label="桌面侧边栏"
           className={cn(
-            'hidden shrink-0 flex-col border-r border-[var(--line-hairline)] bg-[var(--surface-subtle)]/75 transition-[width] duration-[var(--duration-fast)] md:flex',
-            sidebarCollapsed ? 'w-[62px]' : 'w-56'
+            'hidden shrink-0 flex-col border-r border-[var(--line-hairline)] bg-[var(--surface-subtle)]/70 transition-[width] duration-[var(--duration-fast)] md:flex',
+            sidebarCollapsed ? 'w-[72px]' : 'w-64'
           )}
         >
-          <nav aria-label="主导航" className="flex-1 space-y-1 overflow-y-auto p-2">
+          {/* Sidebar Brand Header (Figure 5 layout) */}
+          <div
+            className={cn(
+              'flex shrink-0 items-center border-b border-[var(--line-hairline)]',
+              sidebarCollapsed ? 'justify-center px-2 py-3.5' : 'justify-between gap-2 px-4 py-3.5'
+            )}
+          >
+            {!sidebarCollapsed ? (
+              <Link
+                to="/"
+                className="min-w-0 rounded-[var(--radius-sm)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+              >
+                <KonlaLogo
+                  variant="spine-cyme"
+                  size={28}
+                  layout="stacked"
+                  subtitle="Conlang Studio"
+                />
+              </Link>
+            ) : (
+              <Link
+                to="/"
+                title="Konla · Conlang Studio"
+                className="rounded-[var(--radius-sm)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+              >
+                <KonlaLogo variant="spine-cyme" size={26} showWordmark={false} />
+              </Link>
+            )}
+
+            {!sidebarCollapsed ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={toggleSidebar}
+                aria-label={zhCN.nav.collapseSidebar}
+                title={zhCN.nav.collapseSidebar}
+                className="size-8 shrink-0 rounded-[var(--radius-sm)]"
+              >
+                <PanelLeftClose className="size-4" aria-hidden="true" />
+              </Button>
+            ) : null}
+          </div>
+
+          {/* Card-style Active Project Switcher */}
+          <div
+            className={cn(
+              'shrink-0 border-b border-[var(--line-subtle)]',
+              sidebarCollapsed ? 'p-2.5' : 'p-3.5'
+            )}
+          >
+            {projects.length > 0 && activeProject ? (
+              <Popover open={projectPopoverOpen} onOpenChange={setProjectPopoverOpen}>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={zhCN.shell.switchProjectAria}
+                    className={cn(
+                      'flex w-full cursor-pointer items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--line-hairline)] bg-[var(--surface-card)] text-left shadow-[var(--shadow-xs)] transition-colors',
+                      'hover:border-[var(--color-primary)] hover:bg-[var(--surface-hover)]',
+                      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]',
+                      sidebarCollapsed ? 'justify-center p-2' : 'px-3.5 py-2.5'
+                    )}
+                  >
+                    <span className="inline-flex h-8 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary-container)] px-2 font-display-slab text-[11.5px] font-bold tracking-wide text-[var(--color-on-primary-container)]">
+                      {activeProject.code}
+                    </span>
+
+                    {!sidebarCollapsed ? (
+                      <>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-headword text-[14.5px] font-semibold text-ink">
+                            {activeProject.name}
+                          </span>
+                          <span className="block truncate font-headword text-[12px] text-ink-muted">
+                            {activeProject.autonym ||
+                              `${entryCountsByProject[activeProject.id] ?? 0} 条词条`}
+                          </span>
+                        </span>
+                        <ChevronsUpDown
+                          className="size-4 shrink-0 text-ink-muted"
+                          aria-hidden="true"
+                        />
+                      </>
+                    ) : null}
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-64 space-y-1.5 p-2">
+                  <div className="px-2 py-1 text-[11.5px] font-medium text-ink-muted">
+                    切换语言项目
+                  </div>
+                  <div className="max-h-60 space-y-1 overflow-y-auto">
+                    {projects.map((project) => {
+                      const isActive = project.id === activeProject.id;
+                      return (
+                        <button
+                          key={project.id}
+                          type="button"
+                          onClick={() => {
+                            setProjectPopoverOpen(false);
+                            if (project.id !== activeProject.id) {
+                              void selectProject(project.id);
+                            }
+                          }}
+                          className={cn(
+                            'flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-left transition-colors',
+                            isActive
+                              ? 'bg-[var(--state-selected-bg)] text-ink'
+                              : 'hover:bg-[var(--state-hover-bg)] text-ink-secondary'
+                          )}
+                        >
+                          <span className="inline-flex min-w-9 shrink-0 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--surface-muted)] px-1.5 py-0.5 font-display-slab text-[11px] font-semibold text-ink">
+                            {project.code}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-headword text-[13.5px] font-semibold text-ink">
+                              {project.name}
+                            </span>
+                            <span className="block truncate text-[11px] text-ink-muted">
+                              {entryCountsByProject[project.id] ?? 0} 条词条
+                            </span>
+                          </span>
+                          {isActive ? (
+                            <Check
+                              className="size-4 shrink-0 text-[var(--color-primary)]"
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="border-t border-[var(--line-subtle)] pt-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProjectPopoverOpen(false);
+                        navigate('/projects');
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-sm)] px-2.5 py-1.5 text-[12.5px] font-medium text-[var(--color-primary)] hover:bg-[var(--state-hover-bg)]"
+                    >
+                      <span>管理全部项目</span>
+                      <FolderKanban className="size-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            ) : (
+              <Link
+                to="/projects"
+                title={zhCN.shell.noProjectPlaceholder}
+                className={cn(
+                  'flex w-full items-center gap-2.5 rounded-[var(--radius-lg)] border border-dashed border-[var(--line-hairline)] bg-[var(--surface-card)]/60 text-left text-ink-muted transition-colors hover:border-[var(--color-primary)] hover:text-ink',
+                  sidebarCollapsed ? 'justify-center p-2.5' : 'px-3.5 py-2.5'
+                )}
+              >
+                <FolderKanban className="size-4 shrink-0" aria-hidden="true" />
+                {!sidebarCollapsed ? (
+                  <span className="min-w-0 flex-1 truncate text-[12.5px]">
+                    {zhCN.shell.noProjectPlaceholder}
+                  </span>
+                ) : null}
+              </Link>
+            )}
+          </div>
+
+          {/* Primary Navigation */}
+          <nav aria-label="主导航" className="flex-1 space-y-1.5 overflow-y-auto px-3 py-3">
             {DESKTOP_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const badgeCount =
@@ -171,8 +350,8 @@ export function AppShell() {
                   title={sidebarCollapsed ? item.label : undefined}
                   className={({ isActive }) =>
                     cn(
-                      'group relative flex items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13.5px] transition-colors',
-                      sidebarCollapsed && 'justify-center px-2',
+                      'group relative flex items-center gap-3 rounded-[var(--radius-md)] px-3.5 py-2.5 text-[14px] transition-colors',
+                      sidebarCollapsed && 'justify-center px-2.5',
                       isActive
                         ? 'border border-[var(--line-hairline)] bg-[var(--surface-card)] font-semibold text-[var(--color-primary)] shadow-[var(--shadow-xs)]'
                         : 'border border-transparent text-ink-secondary hover:bg-[var(--state-hover-bg)] hover:text-ink'
@@ -184,7 +363,7 @@ export function AppShell() {
                       {isActive ? (
                         <span
                           aria-hidden="true"
-                          className="absolute top-1.5 bottom-1.5 left-0.5 w-[3px] rounded-full bg-[var(--color-primary)]"
+                          className="absolute top-2 bottom-2 left-1 w-[3px] rounded-full bg-[var(--color-primary)]"
                         />
                       ) : null}
                       <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -192,7 +371,7 @@ export function AppShell() {
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
                       ) : null}
                       {!sidebarCollapsed && badgeCount !== null && badgeCount > 0 ? (
-                        <span className="rounded-full bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink-secondary">
+                        <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 font-mono text-[11px] font-medium text-ink-secondary">
                           {badgeCount}
                         </span>
                       ) : null}
@@ -203,27 +382,27 @@ export function AppShell() {
             })}
           </nav>
 
+          {/* Sidebar Footer: Theme Switch & Expand Control when collapsed */}
           <div
             className={cn(
-              'flex items-center border-t border-[var(--line-subtle)] p-2',
-              sidebarCollapsed ? 'justify-center' : 'justify-end'
+              'flex items-center border-t border-[var(--line-subtle)] px-3.5 py-3',
+              sidebarCollapsed ? 'flex-col gap-2 px-2' : 'justify-between'
             )}
           >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={toggleSidebar}
-              aria-label={sidebarCollapsed ? zhCN.nav.expandSidebar : zhCN.nav.collapseSidebar}
-              title={sidebarCollapsed ? zhCN.nav.expandSidebar : zhCN.nav.collapseSidebar}
-              className="size-7 rounded-[var(--radius-sm)]"
-            >
-              {sidebarCollapsed ? (
-                <PanelLeftOpen className="size-3.5" aria-hidden="true" />
-              ) : (
-                <PanelLeftClose className="size-3.5" aria-hidden="true" />
-              )}
-            </Button>
+            <ThemeSwitcher variant="icon" />
+            {sidebarCollapsed ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={toggleSidebar}
+                aria-label={zhCN.nav.expandSidebar}
+                title={zhCN.nav.expandSidebar}
+                className="size-8 rounded-[var(--radius-sm)]"
+              >
+                <PanelLeftOpen className="size-4" aria-hidden="true" />
+              </Button>
+            ) : null}
           </div>
         </aside>
 
@@ -233,8 +412,49 @@ export function AppShell() {
           tabIndex={-1}
           className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden focus:outline-none"
         >
+          {showInstallBanner ? (
+            <div
+              role="region"
+              aria-label="应用安装提示"
+              className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-tint)] bg-[var(--surface-subtle)] px-4 py-2.5 sm:px-6"
+            >
+              <div className="flex min-w-0 items-center gap-2 text-[13px] text-ink">
+                <Download
+                  className="size-4 shrink-0 text-[var(--color-primary)]"
+                  aria-hidden="true"
+                />
+                <span className="min-w-0">
+                  {canPromptInstall
+                    ? '可将 Konla 安装为本地应用，以独立窗口运行并随时离线使用。'
+                    : '点击 Safari 底部「分享」并选择「添加到主屏幕」，即可作为独立应用使用。'}
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {canPromptInstall ? (
+                  <Button
+                    type="button"
+                    variant="tonal"
+                    size="sm"
+                    onClick={() => void promptInstall()}
+                  >
+                    安装应用
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="关闭安装提示"
+                  onClick={dismissBanner}
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
           {error ? (
-            <div className="shrink-0 border-b border-[var(--line-hairline)] px-4 py-2">
+            <div className="shrink-0 border-b border-[var(--line-hairline)] px-4 py-2.5 sm:px-6">
               <AlertBanner
                 tone="error"
                 title="操作未完成"
@@ -260,9 +480,9 @@ export function AppShell() {
       {/* Mobile Native-App-Like Bottom Tab Bar */}
       <nav
         aria-label="移动端主导航"
-        className="relative z-20 shrink-0 border-t border-[var(--line-hairline)] bg-[var(--surface-header)] backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="relative z-20 shrink-0 border-t border-[var(--line-hairline)] bg-[var(--surface-header)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
-        <div className="grid h-14 grid-cols-4">
+        <div className="grid h-16 grid-cols-4">
           {MOBILE_TAB_ITEMS.map((item) => {
             const Icon = item.icon;
             return (
@@ -272,7 +492,7 @@ export function AppShell() {
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    'relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
+                    'relative flex flex-col items-center justify-center gap-1 text-[11.5px] font-medium transition-colors',
                     isActive ? 'font-semibold text-[var(--color-primary)]' : 'text-ink-muted'
                   )
                 }
@@ -287,7 +507,7 @@ export function AppShell() {
                     ) : null}
                     <span
                       className={cn(
-                        'inline-flex h-6 w-11 items-center justify-center rounded-full transition-colors',
+                        'inline-flex h-7 w-12 items-center justify-center rounded-full transition-colors',
                         isActive && 'bg-[var(--state-selected-bg)]'
                       )}
                     >

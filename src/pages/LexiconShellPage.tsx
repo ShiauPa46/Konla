@@ -23,7 +23,7 @@ import { EmptyState } from '@/components/ui/StatusFeedback';
 import { SegmentedControl } from '@/components/ui/Tabs';
 import { CreateProjectDialog } from '@/components/workspace/CreateProjectDialog';
 import { ImportExportDialog } from '@/components/workspace/ImportExportDialog';
-import { createBlankEntry, createId } from '@/domain/project-factory';
+import { createDraftEntry, createId } from '@/domain/project-factory';
 import type { EntryStatus, LexicalEntry, LexicalRelation, Tag } from '@/domain/types';
 import { zhCN } from '@/i18n/zh-CN';
 import { cn } from '@/lib/cn';
@@ -60,6 +60,7 @@ export function LexiconShellPage() {
   const [visibleCount, setVisibleCount] = useState(100);
 
   const [selectedId, setSelectedId] = useState<string>('');
+  const [draftNewEntry, setDraftNewEntry] = useState<LexicalEntry | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'editor'>('list');
   const [createOpen, setCreateOpen] = useState(false);
   const [importExportOpen, setImportExportOpen] = useState(false);
@@ -67,6 +68,9 @@ export function LexiconShellPage() {
   const [pendingEntry, setPendingEntry] = useState<LexicalEntry | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const slashShortcutMetaRef = useRef<{ time: number; prevQuery: string } | null>(null);
+  const queryRef = useRef(query);
+  queryRef.current = query;
 
   const requestedEntryId = searchParams.get('entry');
 
@@ -90,6 +94,7 @@ export function LexiconShellPage() {
   useEffect(() => {
     setPosFilter('all');
     setTagFilter('all');
+    setDraftNewEntry(null);
   }, [activeProjectId]);
 
   useEffect(() => {
@@ -127,8 +132,12 @@ export function LexiconShellPage() {
     [entries, selectedId]
   );
 
+  const isEditingNewDraft = Boolean(draftNewEntry && draftNewEntry.projectId === activeProject?.id);
+  const displayedEntry = isEditingNewDraft ? draftNewEntry : selectedEntry;
+
   const commitSelectEntry = useCallback(
     (entry: LexicalEntry) => {
+      setDraftNewEntry(null);
       setSelectedId(entry.id);
       setMobileView('editor');
       setEditorDirty(false);
@@ -141,7 +150,7 @@ export function LexiconShellPage() {
   );
 
   const handleSelectEntry = (entry: LexicalEntry) => {
-    if (entry.id === selectedId) {
+    if (!isEditingNewDraft && entry.id === selectedId) {
       setMobileView('editor');
       return;
     }
@@ -154,12 +163,11 @@ export function LexiconShellPage() {
 
   const handleCreateEntry = useCallback(async () => {
     if (!activeProject) return;
-    const newEntry = createBlankEntry(activeProject.id, `新词条 ${entries.length + 1}`);
-    const saved = await saveEntry(newEntry);
-    setSelectedId(saved.id);
+    setDraftNewEntry(createDraftEntry(activeProject.id));
     setMobileView('editor');
     setEditorDirty(false);
-  }, [activeProject, entries.length, saveEntry]);
+    setPendingEntry(null);
+  }, [activeProject]);
 
   // Global keyboard shortcuts inside /lexicon: `/` or `Ctrl/Cmd+K` focus search; `Alt+N` new entry
   useEffect(() => {
@@ -175,14 +183,22 @@ export function LexiconShellPage() {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setMobileView('list');
-        searchInputRef.current?.focus();
+        queueMicrotask(() => {
+          searchInputRef.current?.focus();
+        });
         return;
       }
 
       if (event.key === '/' && !isEditable && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
+        slashShortcutMetaRef.current = {
+          time: Date.now(),
+          prevQuery: queryRef.current,
+        };
         setMobileView('list');
-        searchInputRef.current?.focus();
+        queueMicrotask(() => {
+          searchInputRef.current?.focus();
+        });
         return;
       }
 
@@ -291,9 +307,9 @@ export function LexiconShellPage() {
   return (
     <div className="konla-page-enter flex min-h-0 flex-1 flex-col overflow-hidden">
       {/* Compact Workspace Sub-toolbar */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--line-hairline)] bg-[var(--surface-card)] px-3.5 py-2 sm:px-5">
-        <div className="flex min-w-0 items-center gap-2">
-          <BookMarked className="size-4 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[var(--line-hairline)] bg-[var(--surface-card)] px-4 py-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <BookMarked className="size-4.5 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
           {projects.length > 1 ? (
             <div className="sm:hidden">
               <Select
@@ -311,14 +327,14 @@ export function LexiconShellPage() {
           ) : null}
           <span
             className={cn(
-              'truncate font-headword text-[14.5px] font-semibold text-ink',
+              'truncate font-serif text-[18px] font-bold tracking-tight text-ink sm:text-[20px]',
               projects.length > 1 && 'hidden sm:inline'
             )}
           >
             {activeProject.name}
           </span>
           <Badge variant="sky">{activeProject.code}</Badge>
-          <span className="hidden text-[12px] text-ink-muted sm:inline">
+          <span className="hidden text-[12.5px] text-ink-muted sm:inline">
             {filteredEntries.length} / {entries.length} 条记录
           </span>
         </div>
@@ -366,7 +382,7 @@ export function LexiconShellPage() {
         className={cn(
           'grid min-h-0 flex-1 grid-cols-1 overflow-hidden',
           viewMode === 'list'
-            ? 'md:grid-cols-[340px_minmax(0,1fr)]'
+            ? 'md:grid-cols-[360px_minmax(0,1fr)]'
             : 'md:grid-cols-[minmax(0,1.15fr)_minmax(380px,1fr)]'
         )}
       >
@@ -378,7 +394,7 @@ export function LexiconShellPage() {
             mobileView === 'editor' ? 'hidden md:flex' : 'flex'
           )}
         >
-          <div className="shrink-0 space-y-2 border-b border-[var(--line-subtle)] p-3">
+          <div className="shrink-0 space-y-2.5 border-b border-[var(--line-subtle)] p-3.5">
             <div className="flex items-center gap-1.5">
               <div className="relative flex-1">
                 <Search
@@ -388,7 +404,20 @@ export function LexiconShellPage() {
                 <Input
                   ref={searchInputRef}
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    const shortcutMeta = slashShortcutMetaRef.current;
+                    if (
+                      shortcutMeta &&
+                      Date.now() - shortcutMeta.time < 150 &&
+                      nextVal === `${shortcutMeta.prevQuery}/`
+                    ) {
+                      slashShortcutMetaRef.current = null;
+                      return;
+                    }
+                    slashShortcutMetaRef.current = null;
+                    setQuery(nextVal);
+                  }}
                   placeholder="检索词头、IPA 或释义…（/）"
                   aria-label="检索词表"
                   className="pl-8"
@@ -448,7 +477,7 @@ export function LexiconShellPage() {
           {viewMode === 'list' ? (
             <div
               data-testid="lexicon-list-scroll"
-              className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3"
+              className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5"
             >
               {visibleEntries.length === 0 ? (
                 <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--line-hairline)] p-4 text-center text-[13px] text-ink-muted">
@@ -465,7 +494,7 @@ export function LexiconShellPage() {
                       writingSystems={activeProject.writingSystems}
                       primaryGlossLang={primaryGlossLang}
                       secondaryGlossLang={secondaryGlossLang}
-                      selected={entry.id === selectedId}
+                      selected={!isEditingNewDraft && entry.id === selectedId}
                       onSelect={handleSelectEntry}
                       onToggleStar={(item) => void handleToggleStar(item)}
                     />
@@ -489,7 +518,7 @@ export function LexiconShellPage() {
               <LexiconDataTable
                 entries={visibleEntries}
                 project={activeProject}
-                selectedId={selectedId}
+                selectedId={isEditingNewDraft ? '' : selectedId}
                 onSelect={handleSelectEntry}
                 onToggleStar={(item) => void handleToggleStar(item)}
               />
@@ -519,7 +548,7 @@ export function LexiconShellPage() {
           )}
         >
           {/* Mobile Push/Back Header */}
-          <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[var(--line-hairline)] bg-[var(--surface-header)] px-3.5 py-2 backdrop-blur-md md:hidden">
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[var(--line-hairline)] bg-[var(--surface-header)] px-3.5 py-2.5 backdrop-blur-md md:hidden">
             <Button
               type="button"
               variant="ghost"
@@ -530,22 +559,32 @@ export function LexiconShellPage() {
               {zhCN.shell.backToList}
             </Button>
             <span className="truncate font-headword text-[14px] font-semibold text-ink">
-              {selectedEntry?.headword ?? '词条编辑'}
+              {displayedEntry?.headword || (isEditingNewDraft ? '新建词条' : '词条编辑')}
             </span>
           </div>
 
-          {selectedEntry ? (
+          {displayedEntry ? (
             <EntryFullEditor
-              entry={selectedEntry}
+              entry={displayedEntry}
+              isNewDraft={isEditingNewDraft}
               project={activeProject}
               allEntries={entries}
               relations={relations}
               onDirtyChange={setEditorDirty}
               onSave={async (updated) => {
-                await saveEntry(updated);
+                const saved = await saveEntry(updated);
+                if (isEditingNewDraft) {
+                  setDraftNewEntry(null);
+                  setSelectedId(saved.id);
+                }
               }}
               onDelete={async (entryId) => {
                 setEditorDirty(false);
+                if (isEditingNewDraft) {
+                  setDraftNewEntry(null);
+                  setMobileView('list');
+                  return;
+                }
                 await deleteEntry(entryId);
                 setMobileView('list');
               }}

@@ -17,6 +17,7 @@ import { Dialog, DialogClose, DialogContent } from '@/components/ui/Dialog';
 import { EmptyState } from '@/components/ui/StatusFeedback';
 import { CreateProjectDialog } from '@/components/workspace/CreateProjectDialog';
 import { ImportExportDialog } from '@/components/workspace/ImportExportDialog';
+import { EXAMPLE_PROJECT_IDS } from '@/domain/example-data';
 import type { Project } from '@/domain/types';
 import { zhCN } from '@/i18n/zh-CN';
 import { useWorkspaceStore } from '@/stores/workspace-store';
@@ -31,6 +32,7 @@ export function ProjectsPage() {
     duplicateProject,
     deleteProject,
     loadExampleWorkspace,
+    removeExampleWorkspace,
   } = useWorkspaceStore();
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -38,8 +40,7 @@ export function ProjectsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const hasBothExampleProjects =
-    projects.some((p) => p.id === 'proj_narvean') && projects.some((p) => p.id === 'proj_tarkha');
+  const hasExampleProjects = projects.some((p) => EXAMPLE_PROJECT_IDS.includes(p.id));
 
   const handleOpenLexicon = async (projectId: string) => {
     if (projectId !== activeProjectId) {
@@ -67,15 +68,15 @@ export function ProjectsPage() {
   };
 
   return (
-    <div className="konla-page-enter flex-1 overflow-y-auto px-4 py-5 sm:px-6">
-      <div className="mx-auto max-w-5xl space-y-5">
+    <div className="konla-page-enter flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-8">
+      <div className="mx-auto max-w-5xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="m-0 flex items-center gap-2 font-ui text-[17px] font-semibold text-ink">
-            <FolderKanban className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
+          <h1 className="m-0 flex items-center gap-2.5 font-serif text-[26px] font-bold tracking-tight text-ink sm:text-[30px]">
+            <FolderKanban className="size-5 text-[var(--color-primary)]" aria-hidden="true" />
             <span>语言项目</span>
           </h1>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Button
               variant="outlined"
               size="sm"
@@ -84,16 +85,27 @@ export function ProjectsPage() {
             >
               导入 / 导出
             </Button>
-            {!hasBothExampleProjects ? (
+            {hasExampleProjects ? (
               <Button
                 variant="tonal"
                 size="sm"
+                title={zhCN.workspace.examplePurposeHint}
+                onClick={() => void removeExampleWorkspace()}
+                leadingIcon={<Trash2 className="size-3.5" aria-hidden="true" />}
+              >
+                {zhCN.workspace.removeExampleButton}
+              </Button>
+            ) : (
+              <Button
+                variant="tonal"
+                size="sm"
+                title={zhCN.workspace.examplePurposeHint}
                 onClick={() => void loadExampleWorkspace()}
                 leadingIcon={<Sparkles className="size-3.5" aria-hidden="true" />}
               >
-                载入示例语料
+                {zhCN.workspace.loadExampleShort}
               </Button>
-            ) : null}
+            )}
             <Button
               variant="filled"
               size="sm"
@@ -132,7 +144,7 @@ export function ProjectsPage() {
             }
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-2">
             {projects.map((project) => {
               const isActive = project.id === activeProjectId;
               const entryCount = entryCountsByProject[project.id] ?? 0;

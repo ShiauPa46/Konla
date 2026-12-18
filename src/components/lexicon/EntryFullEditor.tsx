@@ -1,5 +1,5 @@
 import { Check, FileCode2, Save, Star, Trash2 } from 'lucide-react';
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -24,6 +24,7 @@ import { WordFormList } from './WordFormList';
 
 export interface EntryFullEditorProps {
   entry: LexicalEntry;
+  isNewDraft?: boolean;
   project: Project;
   allEntries: LexicalEntry[];
   relations: LexicalRelation[];
@@ -43,6 +44,7 @@ export interface EntryFullEditorProps {
  */
 export function EntryFullEditor({
   entry,
+  isNewDraft = false,
   project,
   allEntries,
   relations,
@@ -60,12 +62,18 @@ export function EntryFullEditor({
   const [savedFlag, setSavedFlag] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const headwordInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setDraft(structuredClone(entry));
     setIsDirty(false);
     setSavedFlag(false);
-  }, [entry.id, entry.updatedAt]);
+    if (isNewDraft) {
+      queueMicrotask(() => {
+        headwordInputRef.current?.focus();
+      });
+    }
+  }, [entry.id, entry.updatedAt, isNewDraft]);
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -131,7 +139,7 @@ export function EntryFullEditor({
   const extraEntries = draft.extraFields ? Object.entries(draft.extraFields) : [];
 
   return (
-    <div onKeyDown={handleKeyDown} className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-5">
+    <div onKeyDown={handleKeyDown} className="mx-auto w-full max-w-3xl space-y-5 p-5 sm:p-7">
       <DictionaryPreviewStrip
         entry={draft}
         posCategories={project.posCategories}
@@ -143,8 +151,8 @@ export function EntryFullEditor({
       {/* Core Headword, IPA, Status & POS */}
       <Card variant="outlined" padding="md" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line-subtle)] pb-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="m-0 font-headword text-[19px] font-semibold text-ink">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <h2 className="m-0 min-w-0 font-headword text-[20px] font-semibold break-all text-ink">
               {draft.headword || '未命名词条'}
             </h2>
             <button
@@ -180,7 +188,9 @@ export function EntryFullEditor({
           <Field label="词头" required>
             {({ id }) => (
               <Input
+                ref={headwordInputRef}
                 id={id}
+                placeholder="输入词头…"
                 className="font-headword text-[15px]"
                 value={draft.headword}
                 onChange={(e) =>
@@ -352,12 +362,21 @@ export function EntryFullEditor({
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => setDeleteDialogOpen(true)}
+          onClick={() => {
+            if (isNewDraft) {
+              void onDelete(draft.id);
+            } else {
+              setDeleteDialogOpen(true);
+            }
+          }}
           leadingIcon={
-            <Trash2 className="size-3.5 text-[var(--status-error)]" aria-hidden="true" />
+            <Trash2
+              className={cn('size-3.5', isNewDraft ? 'text-ink-muted' : 'text-[var(--status-error)]')}
+              aria-hidden="true"
+            />
           }
         >
-          删除词条
+          {isNewDraft ? '放弃新建' : '删除词条'}
         </Button>
 
         <div className="flex flex-wrap items-center gap-2.5">

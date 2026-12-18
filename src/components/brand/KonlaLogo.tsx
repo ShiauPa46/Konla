@@ -51,6 +51,7 @@ export interface KonlaLogoProps {
   size?: number;
   showWordmark?: boolean;
   subtitle?: string;
+  layout?: 'inline' | 'stacked';
   className?: string;
 }
 
@@ -361,22 +362,36 @@ export function KonlaLogo({
   size = 28,
   showWordmark = true,
   subtitle,
+  layout = 'inline',
   className,
 }: KonlaLogoProps) {
   return (
-    <span className={cn('inline-flex items-center gap-2 select-none', className)}>
+    <span className={cn('inline-flex items-center gap-2.5 select-none', className)}>
       <LogoGlyph variant={variant} size={size} />
       {showWordmark ? (
-        <span className="inline-flex items-baseline gap-2 leading-none">
-          <span className="font-headword text-[16px] font-bold tracking-tight text-ink">
-            Konla
-          </span>
-          {subtitle ? (
-            <span className="text-[11.5px] font-medium text-ink-muted">
-              {subtitle}
+        layout === 'stacked' ? (
+          <span className="flex flex-col leading-none">
+            <span className="font-serif text-[19px] font-bold tracking-tight text-ink">
+              Konla
             </span>
-          ) : null}
-        </span>
+            {subtitle ? (
+              <span className="mt-1 text-[11.5px] font-medium text-ink-muted">
+                {subtitle}
+              </span>
+            ) : null}
+          </span>
+        ) : (
+          <span className="inline-flex items-baseline gap-2 leading-none">
+            <span className="font-serif text-[17px] font-bold tracking-tight text-ink">
+              Konla
+            </span>
+            {subtitle ? (
+              <span className="text-[11.5px] font-medium text-ink-muted">
+                {subtitle}
+              </span>
+            ) : null}
+          </span>
+        )
       ) : null}
     </span>
   );

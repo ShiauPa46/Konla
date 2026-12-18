@@ -42,7 +42,7 @@ export function CollapsibleSection({
         className
       )}
     >
-      <div className="flex items-center justify-between gap-3 px-4 py-3">
+      <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
         <CollapsiblePrimitive.Trigger asChild>
           <button
             type="button"
@@ -69,7 +69,7 @@ export function CollapsibleSection({
         {actions ? <div className="flex shrink-0 items-center gap-1.5">{actions}</div> : null}
       </div>
 
-      <CollapsiblePrimitive.Content className="border-t border-[var(--line-subtle)] px-4 py-3.5">
+      <CollapsiblePrimitive.Content className="border-t border-[var(--line-subtle)] px-5 py-4 sm:px-6">
         {children}
       </CollapsiblePrimitive.Content>
     </CollapsiblePrimitive.Root>

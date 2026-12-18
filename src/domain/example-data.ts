@@ -9,6 +9,10 @@ import type { KonlaWorkspaceExport, LexicalEntry, LexicalRelation, Project } fro
 export const KONLA_EXAMPLE_DATASET: KonlaWorkspaceExport =
   konlaWorkspaceExportSchema.parse(rawExampleJson);
 
+export const EXAMPLE_PROJECT_IDS: string[] = KONLA_EXAMPLE_DATASET.projects.map(
+  (project) => project.id
+);
+
 export function getExampleProjectById(projectId: string): Project | undefined {
   return KONLA_EXAMPLE_DATASET.projects.find((project) => project.id === projectId);
 }

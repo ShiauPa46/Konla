@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { KONLA_EXAMPLE_DATASET } from '@/domain/example-data';
+import { EXAMPLE_PROJECT_IDS, KONLA_EXAMPLE_DATASET } from '@/domain/example-data';
 import { createBlankProject, createId, type CreateBlankProjectInput } from '@/domain/project-factory';
 import type { LexicalEntry, LexicalRelation, Project } from '@/domain/types';
 import { applyProjectCustomFont, resetProjectCustomFont } from '@/lib/custom-font-loader';
@@ -46,6 +46,7 @@ export interface WorkspaceState {
   duplicateProject: (projectId: string) => Promise<Project>;
   deleteProject: (projectId: string) => Promise<void>;
   loadExampleWorkspace: () => Promise<void>;
+  removeExampleWorkspace: () => Promise<void>;
   exportWorkspaceData: (
     format: ExportFormat,
     projectId?: string
@@ -306,6 +307,48 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         loading: false,
         projects,
         activeProjectId: resolvedActiveId,
+        entryCountsByProject,
+        ...slice,
+      });
+    } catch (err) {
+      set({ loading: false, error: formatError(err) });
+    }
+  },
+
+  removeExampleWorkspace: async () => {
+    const repo = getLexiconRepository();
+    set({ loading: true, error: null });
+    try {
+      const existingIds = new Set(get().projects.map((p) => p.id));
+      for (const exampleId of EXAMPLE_PROJECT_IDS) {
+        if (existingIds.has(exampleId)) {
+          await repo.deleteProject(exampleId);
+        }
+      }
+
+      const [projects, entryCountsByProject] = await Promise.all([
+        repo.listProjects(),
+        repo.countEntriesByProject(),
+      ]);
+
+      const currentActive = get().activeProjectId;
+      const nextActiveId =
+        currentActive && projects.some((p) => p.id === currentActive)
+          ? currentActive
+          : (projects[0]?.id ?? null);
+
+      if (nextActiveId) {
+        await repo.setSetting(ACTIVE_PROJECT_SETTING_KEY, nextActiveId);
+      } else {
+        await repo.deleteSetting(ACTIVE_PROJECT_SETTING_KEY);
+      }
+
+      const slice = await loadActiveProjectSlice(nextActiveId);
+      set({
+        initialized: true,
+        loading: false,
+        projects,
+        activeProjectId: nextActiveId,
         entryCountsByProject,
         ...slice,
       });

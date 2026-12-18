@@ -129,3 +129,33 @@ export function createBlankEntry(
     updatedAt: now,
   });
 }
+
+/**
+ * 创建尚未入库的空白草稿词条，不预填任何词头占位符，供「新建词条」即时编辑。
+ */
+export function createDraftEntry(projectId: string): LexicalEntry {
+  const now = new Date().toISOString();
+  return {
+    id: createId('entry'),
+    projectId,
+    headword: '',
+    ipa: '',
+    forms: [],
+    posIds: [],
+    senses: [
+      {
+        id: createId('sense'),
+        order: 0,
+        glosses: { 'zh-CN': '' },
+        examples: [],
+      },
+    ],
+    tagIds: [],
+    etymologyNote: '',
+    customFieldValues: {},
+    status: 'draft',
+    starred: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+}

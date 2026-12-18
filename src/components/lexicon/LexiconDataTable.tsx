@@ -126,26 +126,26 @@ export function LexiconDataTable({
         {sortAnnouncement}
       </div>
 
-      <table className="w-full min-w-[660px] border-separate border-spacing-0 text-left text-[13px]">
+      <table className="w-full min-w-[780px] table-fixed border-separate border-spacing-0 text-left text-[13px]">
         <caption id={captionId} className="visually-hidden">
           {project.name} 词条数据库表格
         </caption>
 
         <thead className="sticky top-0 z-10 bg-[var(--surface-subtle)] text-[12px] font-semibold text-ink-secondary">
           <tr>
-            <th scope="col" className="w-10 border-b border-[var(--line-hairline)] px-2.5 py-2">
+            <th scope="col" className="w-11 border-b border-[var(--line-hairline)] px-2.5 py-2.5">
               <span className="visually-hidden">星标</span>
             </th>
             <th
               scope="col"
               aria-sort={sortKey === 'headword' ? sortDir : undefined}
-              className="border-b border-[var(--line-hairline)] p-0"
+              className="w-[210px] border-b border-[var(--line-hairline)] p-0"
             >
               <button
                 type="button"
                 aria-description="可排序"
                 onClick={() => handleSort('headword', '词头')}
-                className="flex w-full cursor-pointer items-center justify-between gap-1.5 px-3 py-2 text-left font-semibold hover:bg-[var(--state-hover-bg)] hover:text-ink"
+                className="flex w-full cursor-pointer items-center justify-between gap-1.5 px-3 py-2.5 text-left font-semibold whitespace-nowrap hover:bg-[var(--state-hover-bg)] hover:text-ink"
               >
                 <span>词头 / IPA</span>
                 {renderSortIcon('headword')}
@@ -154,13 +154,13 @@ export function LexiconDataTable({
             <th
               scope="col"
               aria-sort={sortKey === 'pos' ? sortDir : undefined}
-              className="border-b border-[var(--line-hairline)] p-0"
+              className="w-[100px] border-b border-[var(--line-hairline)] p-0"
             >
               <button
                 type="button"
                 aria-description="可排序"
                 onClick={() => handleSort('pos', '词性')}
-                className="flex w-full cursor-pointer items-center justify-between gap-1.5 px-3 py-2 text-left font-semibold hover:bg-[var(--state-hover-bg)] hover:text-ink"
+                className="flex w-full cursor-pointer items-center justify-between gap-1.5 px-3 py-2.5 text-left font-semibold whitespace-nowrap hover:bg-[var(--state-hover-bg)] hover:text-ink"
               >
                 <span>词性</span>
                 {renderSortIcon('pos')}
@@ -169,31 +169,31 @@ export function LexiconDataTable({
             <th
               scope="col"
               aria-sort={sortKey === 'gloss' ? sortDir : undefined}
-              className="border-b border-[var(--line-hairline)] p-0"
+              className="w-[200px] border-b border-[var(--line-hairline)] p-0"
             >
               <button
                 type="button"
                 aria-description="可排序"
                 onClick={() => handleSort('gloss', '主义项释义')}
-                className="flex w-full cursor-pointer items-center justify-between gap-1.5 px-3 py-2 text-left font-semibold hover:bg-[var(--state-hover-bg)] hover:text-ink"
+                className="flex w-full cursor-pointer items-center justify-between gap-1.5 px-3 py-2.5 text-left font-semibold whitespace-nowrap hover:bg-[var(--state-hover-bg)] hover:text-ink"
               >
                 <span>主义项释义</span>
                 {renderSortIcon('gloss')}
               </button>
             </th>
-            <th scope="col" className="border-b border-[var(--line-hairline)] px-3 py-2">
+            <th scope="col" className="w-[130px] border-b border-[var(--line-hairline)] px-3 py-2.5 whitespace-nowrap">
               标签
             </th>
             <th
               scope="col"
               aria-sort={sortKey === 'status' ? sortDir : undefined}
-              className="border-b border-[var(--line-hairline)] p-0"
+              className="w-[88px] border-b border-[var(--line-hairline)] p-0"
             >
               <button
                 type="button"
                 aria-description="可排序"
                 onClick={() => handleSort('status', '状态')}
-                className="flex w-full cursor-pointer items-center justify-between gap-1.5 px-3 py-2 text-left font-semibold hover:bg-[var(--state-hover-bg)] hover:text-ink"
+                className="flex w-full cursor-pointer items-center justify-between gap-1.5 px-3 py-2.5 text-left font-semibold whitespace-nowrap hover:bg-[var(--state-hover-bg)] hover:text-ink"
               >
                 <span>状态</span>
                 {renderSortIcon('status')}
@@ -202,13 +202,13 @@ export function LexiconDataTable({
             <th
               scope="col"
               aria-sort={sortKey === 'updatedAt' ? sortDir : undefined}
-              className="border-b border-[var(--line-hairline)] p-0"
+              className="w-[100px] border-b border-[var(--line-hairline)] p-0"
             >
               <button
                 type="button"
                 aria-description="可排序"
                 onClick={() => handleSort('updatedAt', '更新时间')}
-                className="flex w-full cursor-pointer items-center justify-between gap-1.5 px-3 py-2 text-left font-semibold hover:bg-[var(--state-hover-bg)] hover:text-ink"
+                className="flex w-full cursor-pointer items-center justify-between gap-1.5 px-3 py-2.5 text-left font-semibold whitespace-nowrap hover:bg-[var(--state-hover-bg)] hover:text-ink"
               >
                 <span>更新</span>
                 {renderSortIcon('updatedAt')}
@@ -261,25 +261,30 @@ export function LexiconDataTable({
                   <th
                     scope="row"
                     className={cn(
-                      'border-b border-[var(--line-subtle)] px-3 py-2 text-left font-normal',
+                      'overflow-hidden border-b border-[var(--line-subtle)] px-3 py-2.5 text-left font-normal',
                       isSelected && 'border-l-2 border-l-[var(--color-primary)]'
                     )}
                   >
                     <button
                       type="button"
                       onClick={() => onSelect(entry)}
-                      className="flex w-full cursor-pointer flex-col items-start text-left"
+                      className="flex w-full min-w-0 cursor-pointer flex-col items-start text-left"
                     >
-                      <span className="font-headword text-[14.5px] font-semibold text-ink">
+                      <span
+                        title={entry.headword}
+                        className="font-headword block w-full truncate text-[14.5px] font-semibold text-ink"
+                      >
                         {entry.headword}
                       </span>
-                      {entry.ipa ? <IpaText value={entry.ipa} className="text-[12px]" /> : null}
+                      {entry.ipa ? (
+                        <IpaText value={entry.ipa} className="block max-w-full truncate text-[12px]" />
+                      ) : null}
                     </button>
                   </th>
 
                   <td
                     onClick={() => onSelect(entry)}
-                    className="cursor-pointer border-b border-[var(--line-subtle)] px-3 py-2"
+                    className="cursor-pointer border-b border-[var(--line-subtle)] px-3 py-2.5"
                   >
                     <div className="flex flex-wrap gap-1">
                       {entry.posIds.length > 0 ? (
@@ -287,7 +292,7 @@ export function LexiconDataTable({
                           const cat = posMap.get(posId);
                           if (!cat) return null;
                           return (
-                            <Badge key={cat.id} variant={cat.tone}>
+                            <Badge key={cat.id} variant={cat.tone} className="whitespace-nowrap">
                               {cat.abbr}
                             </Badge>
                           );
@@ -300,27 +305,28 @@ export function LexiconDataTable({
 
                   <td
                     onClick={() => onSelect(entry)}
-                    className="max-w-[240px] cursor-pointer truncate border-b border-[var(--line-subtle)] px-3 py-2 text-ink-secondary"
+                    title={glossText}
+                    className="cursor-pointer truncate border-b border-[var(--line-subtle)] px-3 py-2.5 text-ink-secondary"
                   >
                     {glossText}
                   </td>
 
                   <td
                     onClick={() => onSelect(entry)}
-                    className="cursor-pointer border-b border-[var(--line-subtle)] px-3 py-2"
+                    className="cursor-pointer border-b border-[var(--line-subtle)] px-3 py-2.5"
                   >
                     <div className="flex flex-wrap gap-1">
                       {entry.tagIds.slice(0, 2).map((tagId) => {
                         const tag = tagMap.get(tagId);
                         if (!tag) return null;
                         return (
-                          <Badge key={tag.id} variant={tag.colorTone}>
+                          <Badge key={tag.id} variant={tag.colorTone} className="whitespace-nowrap">
                             #{tag.name}
                           </Badge>
                         );
                       })}
                       {entry.tagIds.length > 2 ? (
-                        <span className="text-[11px] text-ink-muted">
+                        <span className="whitespace-nowrap text-[11px] text-ink-muted">
                           +{entry.tagIds.length - 2}
                         </span>
                       ) : null}
@@ -329,9 +335,9 @@ export function LexiconDataTable({
 
                   <td
                     onClick={() => onSelect(entry)}
-                    className="cursor-pointer border-b border-[var(--line-subtle)] px-3 py-2"
+                    className="cursor-pointer border-b border-[var(--line-subtle)] px-3 py-2.5 whitespace-nowrap"
                   >
-                    <Badge variant={statusVariantMap[entry.status]}>
+                    <Badge variant={statusVariantMap[entry.status]} className="whitespace-nowrap">
                       {zhCN.entryStatus[entry.status]}
                     </Badge>
                   </td>

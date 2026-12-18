@@ -1,19 +1,20 @@
-# Konla 技术栈与工程规范（初稿）
+# Konla 技术栈与工程规范
 
-> 状态：前端核心栈、设计系统、7 字体离线方案及单测框架已在 Phase 1 落地并验证；仓储与路由壳层将在 Phase 2 接入。
+> 状态：Phases 1–4 已全部落地并验收通过（8 个测试文件 / 29 项单元测试、PWA 离线预缓存与桌面/移动双端实测）。
 
 ## 1. 核心前端与构建栈
 
 | 领域 | 选型 | 版本 / 细节 | 用途与选型说明 |
 | :--- | :--- | :--- | :--- |
 | **视图框架** | React + TypeScript | React 19 + `tsc -b` 严格类型检查 | 负责词典工作台与复杂嵌套编辑器渲染 |
-| **构建工具** | Vite | Vite 7 + `@tailwindcss/vite` | 快速开发热更新与产物打包 |
+| **构建工具** | Vite | Vite 7 + `@tailwindcss/vite` + Rollup `manualChunks` | 拆分为 `react-vendor`、`ui-vendor`、`data-vendor` 与业务包，消除单包体积告警并提升缓存命中 |
 | **样式系统** | Tailwind CSS v4 | CSS-first `@theme inline` + 自定义 Token | 基于 Myosotis Daylight（`#F8F7F2`）与 Twilight（`#16202A`）令牌构建，禁止无 `@layer` 全局重置，零循环 CSS 变量 |
 | **UI 原语层** | Radix UI + shadcn/ui 模式 | `@radix-ui/react-*`（Dialog / Popover / Select / Tabs / Switch / Checkbox / Collapsible / Tooltip） | 放弃 `mdui` Web Components，避免 Shadow DOM 隔离导致词典嵌套表单、自定义字体与 IPA 输入器样式割裂 |
 | **样式工具** | `class-variance-authority` + `clsx` + `tailwind-merge` | — | 统一组件变体与类名合并 |
 | **图标库** | `lucide-react` | — | 通用 UI 图标；品牌主标识采用自研 SVG「书脊花序 · Spine Cyme」 |
-| **路由** | `react-router-dom` | `BrowserRouter` + `public/_redirects` SPA 回退 | 管理 `/` 应用入口与 `/design-system` 设计工坊（Phase 2 起接入多页面外壳） |
-| **PWA 离线能力** | `vite-plugin-pwa` | `globPatterns: ['**/*.{js,css,html,svg,woff2,woff,ttf,json}']`，单文件上限 `5 MiB` | 全字体与核心资源本地预缓存，确保断网与弱网环境离线可用 |
+| **路由与容错** | `react-router-dom` + `ErrorBoundary` | `BrowserRouter` + `public/_redirects` SPA 回退 | 管理 `/` 工作台、`/projects`、`/lexicon`、`/project-settings`、`/settings` 与 `/design-system`（收纳于开发者设置） |
+| **压缩归档** | `fflate` | `0.8.4` | 零依赖轻量 ZIP 打包与解包，支撑 `.konla` 语言包导入导出 |
+| **PWA 离线能力** | `vite-plugin-pwa` | `globPatterns: ['**/*.{js,css,html,svg,woff2,woff,ttf,json}']`，单文件上限 `5 MiB` | 全字体与核心资源本地预缓存（208 项资源），确保断网与弱网环境离线可用 |
 
 ---
 
@@ -22,8 +23,9 @@
 | 模块 | 选型 | 位置 / 规划 | 说明 |
 | :--- | :--- | :--- | :--- |
 | **UI / 主题状态** | Zustand | `src/stores/theme-store.ts` | 管理三态主题偏好（`system \| light \| dark`）、解析后主题、词头字体（`serif \| sans`）、跨标签页 `storage` 同步及系统主题监听 |
+| **业务工作区状态** | Zustand | `src/stores/workspace-store.ts` | 管理激活项目、词表/关联、项目复制、自定义字体注册与互导入口（不直接耦合 Dexie） |
 | **契约校验** | Zod | `src/domain/schemas.ts` | 对 `Project`、`LexicalEntry`、`LexicalRelation` 与导入 JSON 进行严格边界校验 |
-| **本地数据库** | Dexie.js (`dexie`) | Phase 2 落地于 `src/repositories/` | 依赖已安装；通过抽象 `LexiconRepository` 接口隔离 IndexedDB 细节 |
+| **本地数据库** | Dexie.js (`dexie`) | `src/repositories/` | 封装于 `DexieLexiconRepository` 内，对外仅暴露 `LexiconRepository` 抽象接口 |
 | **多语言架构** | 结构化词典对象 | `src/i18n/zh-CN.ts` | 默认 `zh-CN`，后续可扩展 `.po` 或多语包 |
 
 ---
@@ -41,7 +43,7 @@ Konla 针对造语词典的混合文字系统（拉丁扩展、国际音标 IPA�
 4. **`Roboto Slab`（`@fontsource-variable/roboto-slab`）**：数字统计、KPI 徽章与辅助强调字体。
 5. **`Iosevka Charon Mono`（`@fontsource/iosevka-charon-mono`）**：等宽代码、键名与莱比锡逐词对齐标注字体；`--konla-font-mono` 中必须将西文等宽回退（`ui-monospace`, `'Cascadia Mono'`, `'SFMono-Regular'`, `Menlo`, `Consolas`）置于比例 CJK 字体之前，保障等宽网格对齐。
 6. **系统 CJK 字体栈**：优先调用系统 `Noto Sans CJK` / `Noto Serif CJK` / 思源字体，避免打包数十 MB 中文字库。
-7. **造语自定义字体插槽（`--konla-font-conlang-custom`）**：Phase 2 将开放项目级自定义字库上传与动态 `@font-face` 注入，直接绑定该 CSS 变量。
+7. **造语自定义字体插槽（`--konla-font-conlang-custom`）**：已在 [custom-font-loader.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/lib/custom-font-loader.ts) 与项目设置页落地，支持上传 `.woff2` / `.ttf` / `.otf` 文件存入 IndexedDB 并动态注入 `FontFace`。
 
 > **CSS 工程铁律**：`src/styles/fonts.css` 中所有外部 `@import` 语句必须严格排在 `@font-face` 规则之前，否则 Vite / PostCSS 将忽略或报错。
 
@@ -49,10 +51,10 @@ Konla 针对造语词典的混合文字系统（拉丁扩展、国际音标 IPA�
 
 ## 4. 测试、质量与部署
 
-- **单元测试**：Vitest + `@testing-library/react` + `jsdom`（`vitest.config.ts`，`src/test/setup.ts` 包含 Node 26 `localStorage` 内存 Polyfill 及 `matchMedia`/`ResizeObserver` mock）。
-- **端到端测试（规划）**：Playwright（覆盖核心词条增删改查、离线 PWA 行为与响应式双滚动条）。
+- **单元测试**：Vitest + `@testing-library/react` + `jsdom`（`vitest.config.ts`，`src/test/setup.ts` 包含 Node 26 `localStorage` 内存 Polyfill 及 `matchMedia`/`ResizeObserver` mock），当前共 8 个测试文件 / 29 项单元测试全部通过。
+- **响应式与设备适配**：[device.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/lib/device.ts) 识别手机 UA 并自动隐藏顶部 Toolbar，搭配移动端底部 4 栏 Tab Bar 与词表/编辑页 Push/Back 单屏流。
 - **部署兼容性**：纯客户端构建产物（`dist/`）可直接托管于 **Cloudflare Workers / Pages** 与 **腾讯云 EdgeOne Pages**（已配置 `public/_redirects`）；架构保持面向未来 **Tauri** 桌面端打包与可选云同步扩展的兼容性。
-- **开源协议**：GNU Affero General Public License v3.0（`LICENSE`）。
+- **开源仓库与协议**：`https://github.com/ShiauPa46/Konla` · GNU Affero General Public License v3.0（`LICENSE`）。
 
 ### Windows PowerShell 常用开发命令
 

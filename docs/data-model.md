@@ -1,12 +1,12 @@
-# Konla 数据模型设计（初稿）
+# Konla 数据模型设计
 
-> 状态：v1 Schema 已通过 Zod 契约与 `konla-example.json` 校验；IndexedDB（Dexie.js）仓储层将在 Phase 2 落地。
+> 状态：v1 Zod 契约、Dexie.js 本地仓储层（`konla-workspace-v1`）及 `.konla` / JSON / CSV / TSV / LIFT 导入导出引擎已全面落地并通过测试。
 
 ## 1. 核心架构原则
 
 1. **本地优先与仓储抽象（Local-First & Repository Abstraction）**
-   - 所有词典数据默认持久化在浏览器本地 IndexedDB（Phase 2 引入 Dexie.js）。
-   - UI 与 Zustand 状态层禁止直接导入 Dexie API，必须通过抽象的 `LexiconRepository` 接口读写数据，以便未来平滑扩展至 Cloudflare Workers / EdgeOne Pages 云端同步或 Tauri 桌面原生存储。
+   - 所有词典数据默认持久化在浏览器本地 IndexedDB（`DexieLexiconRepository`，数据库实例 `konla-workspace-v1`）。
+   - UI 与 Zustand 状态层严格通过 `src/repositories/index.ts` 暴露的 `LexiconRepository` 接口读写数据，不直接依赖 Dexie API（测试与无 IndexedDB 环境自动使用 `InMemoryLexiconRepository`），为未来扩展至 Cloudflare Workers / EdgeOne Pages 云端同步或 Tauri 桌面端保留清晰边界。
 2. **空白启动契约（Workspace Init Policy）**
    - 在 `src/domain/types.ts` 中定义 `DEFAULT_WORKSPACE_INIT_POLICY = 'empty-with-example-cta'`。
    - 首次启动应用默认保持空白工作区，不自动静默写入示例数据，仅在空状态和首页提供「一键载入示例项目（纳尔维语 Narvëa + 塔尔卡语 Тарха）」引导入口。
@@ -121,26 +121,26 @@
 
 ---
 
-## 4. Phase 2 IndexedDB（Dexie.js）表结构规划
+## 4. IndexedDB（Dexie.js）表结构与仓储实现
 
-在 Phase 2 中，本地数据库预计建立以下对象存储表及索引（所有访问均封装在 `LexiconRepository` 实现内）：
+本地数据库 `konla-workspace-v1` 已在 [dexie-lexicon-repository.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/repositories/dexie-lexicon-repository.ts) 中建立以下 5 张表及索引（所有读写均在仓储事务内执行 Zod 校验与级联清理）：
 
-| 表名 | 主键与索引规划 | 用途说明 |
+| 表名 | 主键与索引 | 用途说明 |
 | :--- | :--- | :--- |
 | `projects` | `id, code, updatedAt, lastOpenedAt` | 存储造语项目及其配置规则 |
 | `entries` | `id, projectId, headword, status, starred, updatedAt, *posIds, *tagIds` | 存储词条主数据；利用多值索引支持按词性/标签筛选 |
-| `relations` | `id, projectId, sourceEntryId, targetEntryId, relationTypeId` | 支持按源词条或目标词条双向查询谱系 |
-| `settings` | `key` | 存储应用偏好（如当前激活项目、工作区初始化状态等） |
-| `assets` | `id, projectId, kind` | 存储造语自定义字体文件（如绑定到 `--konla-font-conlang-custom` 的本地字体 Blob）及媒体资产 |
+| `relations` | `id, projectId, sourceEntryId, targetEntryId, relationTypeId` | 支持按源词条或目标词条双向查询构词与语义谱系，删除词条时自动级联清理 |
+| `settings` | `key` | 存储工作区偏好（如 `workspace.activeProjectId`） |
+| `assets` | `id, projectId, kind` | 存储造语自定义字体文件（`custom-font`，动态绑定至 `--konla-font-conlang-custom`）及附属资产 |
 
 ---
 
-## 5. v1 导入与导出格式规范（Phase 3）
+## 5. v1 导入与导出引擎（`src/services/import-export/`）
 
-1. **JSON（`KonlaWorkspaceExport`）**：标准结构化交换格式，`schemaVersion: 1`，完整保留项目规则、词条与 `extraFields`。
-2. **`.konla` 归档包（ZIP）**：便于跨设备迁移与分享完整语言包（含自定义字体等资产），内部包含：
-   - `manifest.json`（包版本、导出元信息）
-   - `project.json`（项目、词条与关联数据）
-   - `assets/`（自定义字体或附属资源）
-   - `README.md`（人类可读的项目摘要说明）
-3. **CSV / TSV 与 LIFT XML**：支持通用表格与 SIL FLEx LIFT 格式互通，超出标准映射的列或节点写入 `LexicalEntry.extraFields` 避免数据丢失。
+1. **JSON（`KonlaWorkspaceExport`）**：[json-codec.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/services/import-export/json-codec.ts)，`schemaVersion: 1`，支持单项目或全工作区导出、合并/覆盖导入，完整保留 `extraFields`。
+2. **`.konla` 语言包（ZIP）**：基于 `fflate` 实现于 [konla-archive.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/services/import-export/konla-archive.ts)，内部包含：
+   - `manifest.json`（`KonlaArchiveManifest`，含版本、项目清单、统计计数与资产索引）
+   - `project.json`（完整项目、词条与关联数据）
+   - `assets/`（自定义字体等二进制资产）
+   - `README.md`（人类可读的项目摘要）
+3. **CSV / TSV 与 LIFT 0.13 XML**：分别实现于 [csv-codec.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/services/import-export/csv-codec.ts) 与 [lift-codec.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/services/import-export/lift-codec.ts)，兼容 Excel 与 SIL FLEx；超出标准映射的未知列或 `<trait>` / `<field>` 节点自动无损写入 `LexicalEntry.extraFields`。

@@ -73,18 +73,20 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="konla-page-enter relative flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+    <div className="konla-page-enter relative flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-8">
       <PeripheralMotif
         variant="dot-field"
         className="pointer-events-none absolute top-0 right-0 z-0 h-40 w-56 opacity-40"
       />
 
-      <div className="relative z-10 mx-auto max-w-5xl space-y-5">
+      <div className="relative z-10 mx-auto max-w-5xl space-y-6">
         {projects.length === 0 ? (
-          <section className="space-y-4 pt-2">
-            <div className="flex items-center gap-2">
-              <FolderOpen className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
-              <h1 className="m-0 font-ui text-[16px] font-semibold text-ink">工作台</h1>
+          <section className="space-y-5 pt-1">
+            <div className="flex items-center gap-2.5">
+              <FolderOpen className="size-5 text-[var(--color-primary)]" aria-hidden="true" />
+              <h1 className="m-0 font-serif text-[26px] font-bold tracking-tight text-ink sm:text-[30px]">
+                工作台
+              </h1>
             </div>
 
             <EmptyState
@@ -128,9 +130,9 @@ export function DashboardPage() {
           <>
             {/* Active Project Hero Strip */}
             {activeProject ? (
-              <Card variant="elevated" padding="md" className="space-y-3">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
+              <Card variant="elevated" padding="md" className="space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="sky">{activeProject.code}</Badge>
                       <Badge variant="mist">
@@ -140,10 +142,10 @@ export function DashboardPage() {
                         {activeProject.glossLanguages.length} 种释义语言
                       </Badge>
                     </div>
-                    <h1 className="m-0 pt-1 font-headword text-[22px] font-semibold text-ink">
+                    <h1 className="m-0 pt-1 font-serif text-[26px] font-bold tracking-tight text-ink sm:text-[30px]">
                       {activeProject.name}
                       {activeProject.autonym ? (
-                        <span className="ml-2 text-[15px] font-normal text-ink-secondary">
+                        <span className="ml-2.5 font-headword text-[16px] font-normal text-ink-secondary">
                           {activeProject.autonym}
                         </span>
                       ) : null}
@@ -188,7 +190,7 @@ export function DashboardPage() {
             ) : null}
 
             {/* KPI Grid */}
-            <section aria-label="关键统计" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <section aria-label="关键统计" className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
               <Card variant="outlined" padding="sm">
                 <div className="flex items-center justify-between text-[12px] text-ink-muted">
                   <span>语言项目</span>
@@ -241,15 +243,15 @@ export function DashboardPage() {
             </section>
 
             {/* Recent Entries + Quick Project Switch */}
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-              <Card variant="outlined" padding="md" className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="m-0 font-ui text-[14.5px] font-semibold text-ink">
-                    当前词表速览
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+              <Card variant="outlined" padding="md" className="min-w-0 space-y-3.5 overflow-hidden">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
+                    最近编辑的词条
                   </h2>
                   <Link
                     to="/lexicon"
-                    className="text-[12.5px] font-medium text-[var(--color-primary)] hover:underline"
+                    className="shrink-0 text-[12.5px] font-medium text-[var(--color-primary)] hover:underline"
                   >
                     进入全部词条 →
                   </Link>
@@ -261,48 +263,57 @@ export function DashboardPage() {
                   </p>
                 ) : (
                   <ul className="m-0 list-none divide-y divide-[var(--line-subtle)] p-0">
-                    {entries.slice(0, 6).map((entry) => {
-                      const primaryGloss =
-                        entry.senses[0]?.glosses['zh-CN'] ||
-                        Object.values(entry.senses[0]?.glosses ?? {})[0] ||
-                        '暂无释义';
-                      return (
-                        <li key={entry.id}>
-                          <Link
-                            to={`/lexicon?entry=${encodeURIComponent(entry.id)}`}
-                            className="flex items-center justify-between gap-3 py-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
-                          >
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-baseline gap-2">
-                                <span className="font-headword text-[15px] font-semibold text-ink">
-                                  {entry.headword}
-                                </span>
-                                {entry.ipa ? <IpaText value={entry.ipa} className="text-[12.5px]" /> : null}
-                              </div>
-                              <p className="m-0 truncate text-[12.5px] text-ink-secondary">
-                                {primaryGloss}
-                              </p>
-                            </div>
-                            <Badge
-                              variant={
-                                entry.status === 'complete'
-                                  ? 'success'
-                                  : entry.status === 'review'
-                                    ? 'warning'
-                                    : 'neutral'
-                              }
+                    {[...entries]
+                      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+                      .slice(0, 6)
+                      .map((entry) => {
+                        const primaryGloss =
+                          entry.senses[0]?.glosses['zh-CN'] ||
+                          Object.values(entry.senses[0]?.glosses ?? {})[0] ||
+                          '暂无释义';
+                        return (
+                          <li key={entry.id} className="min-w-0">
+                            <Link
+                              to={`/lexicon?entry=${encodeURIComponent(entry.id)}`}
+                              className="flex min-w-0 items-center justify-between gap-3 overflow-hidden py-2.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
                             >
-                              {zhCN.entryStatus[entry.status]}
-                            </Badge>
-                          </Link>
-                        </li>
-                      );
-                    })}
+                              <div className="min-w-0 flex-1">
+                                <div className="flex min-w-0 flex-wrap items-baseline gap-2">
+                                  <span className="block max-w-full min-w-0 truncate font-headword text-[15px] font-semibold text-ink">
+                                    {entry.headword}
+                                  </span>
+                                  {entry.ipa ? (
+                                    <IpaText
+                                      value={entry.ipa}
+                                      className="block max-w-full truncate text-[12.5px]"
+                                    />
+                                  ) : null}
+                                </div>
+                                <p className="m-0 truncate text-[12.5px] text-ink-secondary">
+                                  {primaryGloss}
+                                </p>
+                              </div>
+                              <Badge
+                                className="shrink-0 whitespace-nowrap"
+                                variant={
+                                  entry.status === 'complete'
+                                    ? 'success'
+                                    : entry.status === 'review'
+                                      ? 'warning'
+                                      : 'neutral'
+                                }
+                              >
+                                {zhCN.entryStatus[entry.status]}
+                              </Badge>
+                            </Link>
+                          </li>
+                        );
+                      })}
                   </ul>
                 )}
               </Card>
 
-              <Card variant="outlined" padding="md" className="space-y-3">
+              <Card variant="outlined" padding="md" className="min-w-0 space-y-3 overflow-hidden">
                 <div className="flex items-center justify-between">
                   <h2 className="m-0 font-ui text-[14.5px] font-semibold text-ink">
                     工作区语言项目

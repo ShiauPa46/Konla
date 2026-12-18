@@ -62,8 +62,10 @@ export function EntryCard({
   return (
     <article
       data-selected={selected || undefined}
+      onClick={onSelect ? () => onSelect(entry) : undefined}
       className={cn(
-        'group relative flex flex-col gap-2 rounded-[var(--radius-md)] border p-3.5 transition-[border-color,background-color,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-expressive)]',
+        'group relative flex flex-col gap-2.5 overflow-hidden rounded-[var(--radius-md)] border p-4 transition-[border-color,background-color,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-expressive)]',
+        onSelect && 'cursor-pointer',
         selected
           ? 'border-[var(--state-selected-border)] bg-[var(--state-selected-bg)]/55 shadow-[var(--shadow-xs)]'
           : 'border-[var(--line-hairline)] bg-[var(--surface-card)] hover:border-[var(--color-primary)] hover:bg-[var(--surface-hover)]',
@@ -72,33 +74,38 @@ export function EntryCard({
     >
       <div className="flex items-start justify-between gap-2.5">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
             {onSelect ? (
               <button
                 type="button"
-                onClick={() => onSelect(entry)}
-                className="font-headword cursor-pointer text-left text-[17px] font-semibold tracking-tight text-ink hover:text-[var(--color-primary)] focus-visible:rounded-[var(--radius-xs)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelect(entry);
+                }}
+                className="font-headword max-w-full min-w-0 cursor-pointer text-left text-[17px] font-semibold tracking-tight break-all text-ink hover:text-[var(--color-primary)] focus-visible:rounded-[var(--radius-xs)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
               >
-                {entry.headword}
+                {entry.headword || '未命名词条'}
               </button>
             ) : (
-              <h3 className="m-0 font-headword text-[17px] font-semibold tracking-tight text-ink">
-                {entry.headword}
+              <h3 className="m-0 max-w-full min-w-0 font-headword text-[17px] font-semibold tracking-tight break-all text-ink">
+                {entry.headword || '未命名词条'}
               </h3>
             )}
 
-            {entry.ipa ? <IpaText value={entry.ipa} className="text-[13px]" /> : null}
+            {entry.ipa ? (
+              <IpaText value={entry.ipa} className="max-w-full break-all text-[13px]" />
+            ) : null}
 
             {secondaryForm ? (
               <span
                 dir={secondaryWs?.direction ?? 'ltr'}
                 title={secondaryWs?.name ?? secondaryForm.label}
-                className="font-conlang-custom inline-flex items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[11.5px] text-ink-secondary"
+                className="font-conlang-custom inline-flex max-w-full items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[11.5px] break-all text-ink-secondary"
               >
-                <span className="font-mono-gloss text-[10px] font-medium uppercase text-ink-muted">
+                <span className="font-mono-gloss shrink-0 text-[10px] font-medium uppercase text-ink-muted">
                   {secondaryWs?.code ?? 'ALT'}
                 </span>
-                <span>{secondaryForm.form}</span>
+                <span className="min-w-0 break-all">{secondaryForm.form}</span>
               </span>
             ) : null}
           </div>
@@ -115,11 +122,16 @@ export function EntryCard({
           ) : null}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
-          <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>
+        <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+          <Badge variant={statusInfo.variant} className="shrink-0 whitespace-nowrap">
+            {statusInfo.label}
+          </Badge>
           <button
             type="button"
-            onClick={() => onToggleStar?.(entry)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleStar?.(entry);
+            }}
             aria-pressed={entry.starred}
             aria-label={entry.starred ? `取消收藏 ${entry.headword}` : `收藏 ${entry.headword}`}
             className={cn(
@@ -146,12 +158,18 @@ export function EntryCard({
               1/{entry.senses.length}
             </span>
           ) : null}
-          <p lang={primaryGlossLang} className="m-0 text-[13.5px] leading-snug text-ink">
+          <p
+            lang={primaryGlossLang}
+            className="m-0 min-w-0 text-[13.5px] leading-snug break-words text-ink"
+          >
             {primaryGloss}
           </p>
         </div>
         {secondaryGloss ? (
-          <p lang={secondaryGlossLang} className="m-0 text-[12px] text-ink-secondary italic">
+          <p
+            lang={secondaryGlossLang}
+            className="m-0 min-w-0 text-[12px] break-words text-ink-secondary italic"
+          >
             {secondaryGloss}
           </p>
         ) : null}

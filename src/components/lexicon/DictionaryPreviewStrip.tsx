@@ -58,7 +58,7 @@ export function DictionaryPreviewStrip({
         ) : null}
       </div>
 
-      <div className="text-[13.5px] leading-relaxed text-ink">
+      <div className="min-w-0 overflow-hidden text-[13.5px] leading-relaxed break-words [overflow-wrap:anywhere] text-ink">
         <span className="font-headword text-[16.5px] font-bold text-ink">
           {entry.headword || '未命名词头'}
         </span>{' '}

@@ -42,6 +42,9 @@ export const zhCN = {
     emptyDescription: '词典数据保存在当前设备，离线可用。你可以新建项目，或载入示例语言体验。',
     createBlankProject: '新建语言项目',
     loadExampleButton: '载入示例项目（纳尔维语 & 塔尔卡语）',
+    loadExampleShort: '载入示例',
+    removeExampleButton: '取消示例',
+    examplePurposeHint: '示例数据仅用于教学体验与开发调试',
     loadExampleMeta: '含 2 个示例语言、19 条词条与 8 组词汇关联',
     exampleLoadedNotice: '已载入纳尔维语（Narvëa）与塔尔卡语（Тарха）',
   },
@@ -51,7 +54,7 @@ export const zhCN = {
     draft: '草稿',
   },
   lexicon: {
-    ipaInputPlaceholder: '输入 IPA 音标，如 ˈluː.mɛn',
+    ipaInputPlaceholder: '输入IPA音标',
     ipaQuickBarLabel: '项目快捷音标',
     ipaMoreSymbols: '常用音标表',
     wordFormsTitle: '词形与文字系统',

@@ -224,11 +224,11 @@ export function ProjectSettingsShellPage() {
   };
 
   return (
-    <div className="konla-page-enter flex-1 overflow-y-auto px-4 py-5 sm:px-6">
-      <div className="mx-auto max-w-4xl space-y-5">
+    <div className="konla-page-enter flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-8">
+      <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="m-0 flex items-center gap-2 font-ui text-[17px] font-semibold text-ink">
-            <SlidersHorizontal className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
+          <h1 className="m-0 flex items-center gap-2.5 font-serif text-[26px] font-bold tracking-tight text-ink sm:text-[30px]">
+            <SlidersHorizontal className="size-5 text-[var(--color-primary)]" aria-hidden="true" />
             <span>项目设置</span>
           </h1>
 
