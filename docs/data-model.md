@@ -1,0 +1,146 @@
+# Konla 数据模型设计（初稿）
+
+> 状态：v1 Schema 已通过 Zod 契约与 `konla-example.json` 校验；IndexedDB（Dexie.js）仓储层将在 Phase 2 落地。
+
+## 1. 核心架构原则
+
+1. **本地优先与仓储抽象（Local-First & Repository Abstraction）**
+   - 所有词典数据默认持久化在浏览器本地 IndexedDB（Phase 2 引入 Dexie.js）。
+   - UI 与 Zustand 状态层禁止直接导入 Dexie API，必须通过抽象的 `LexiconRepository` 接口读写数据，以便未来平滑扩展至 Cloudflare Workers / EdgeOne Pages 云端同步或 Tauri 桌面原生存储。
+2. **空白启动契约（Workspace Init Policy）**
+   - 在 `src/domain/types.ts` 中定义 `DEFAULT_WORKSPACE_INIT_POLICY = 'empty-with-example-cta'`。
+   - 首次启动应用默认保持空白工作区，不自动静默写入示例数据，仅在空状态和首页提供「一键载入示例项目（纳尔维语 Narvëa + 塔尔卡语 Тарха）」引导入口。
+3. **无损外部导入与结构化校验**
+   - 运行时与导入/导出边界统一使用 `src/domain/schemas.ts` 中的 Zod Schema 校验。
+   - `LexicalEntry.extraFields`（`Record<string, unknown>`）专门用于保留从外部工具（如 FLEx、ConWorkShop、CSV/TSV、LIFT XML）导入时未被 Konla 原生字段覆盖的未知字段，防止静默丢弃用户数据。
+
+---
+
+## 2. 枚举与基础值类型
+
+| 类型名称 | Zod Schema | 可选值 / 联合类型 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `LinguisticTone` | `linguisticToneSchema` | `'sky' \| 'mist' \| 'sage' \| 'amber' \| 'ink'` | 词典领域五色语义令牌，对应 `tokens.css` 中的 `--tone-*` |
+| `WritingDirection` | `writingDirectionSchema` | `'ltr' \| 'rtl'` | 文字系统书写方向（支持左至右与右至左混排） |
+| `EntryStatus` | `entryStatusSchema` | `'draft' \| 'review' \| 'complete'` | 词条编纂状态（草稿 / 待校订 / 已完稿） |
+| `CustomFieldType` | `customFieldTypeSchema` | `'select' \| 'text' \| 'boolean' \| 'number'` | 项目自定义语言学字段类型 |
+| `CustomFieldValue` | `customFieldValueSchema` | `string \| boolean \| number` | 自定义字段值联合类型 |
+
+---
+
+## 3. 核心实体契约
+
+### 3.1 `Project`（语言项目）
+
+单个造语项目的元数据及其词典规则配置。
+
+| 字段 | 类型 | 默认值 / 必填 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `id` | `string` | 必填（非空） | 项目唯一标识（如 `proj_narvean`） |
+| `name` | `string` | 必填（非空） | 项目显示名称（如 `纳尔维语 (Narvëa)`） |
+| `autonym` | `string` | 可选 | 自称 / 原语写法 |
+| `code` | `string` | 必填（非空） | 语言代码 / 缩写 |
+| `description` | `string` | `''` | 项目简介与背景说明 |
+| `phonologySummary` | `string` | `''` | 音系与重音概览文本 |
+| `ipaQuickBar` | `string[]` | `[]` | 项目专属快捷 IPA 音标栏字符序列 |
+| `writingSystems` | `WritingSystem[]` | `[]` | 多套文字系统与正字法配置 |
+| `glossLanguages` | `GlossLanguage[]` | `[]` | 释义与例句翻译的目标语言列表 |
+| `posCategories` | `PosCategory[]` | `[]` | 词性分类体系（带语调色与排序） |
+| `relationTypes` | `RelationType[]` | `[]` | 词条关联关系类型定义 |
+| `tags` | `Tag[]` | `[]` | 语义域 / 用法标签定义 |
+| `customFields` | `CustomFieldDefinition[]` | `[]` | 项目自定义语言学字段架构 |
+| `createdAt` | `string` | 必填 | ISO 时间戳 |
+| `updatedAt` | `string` | 必填 | ISO 时间戳 |
+| `lastOpenedAt` | `string` | 可选 | 最近打开时间戳 |
+
+#### 项目内嵌子结构
+- **`WritingSystem`**：`id`、`name`、`code`、`direction`（默认 `'ltr'`）、`isPrimary`（默认 `false`）、`fontFamily?`、`notes?`
+- **`GlossLanguage`**：`code`、`label`、`isPrimary`（默认 `false`）
+- **`PosCategory`**：`id`、`name`、`abbr`、`tone`（默认 `'sky'`）、`order`（非负整数）
+- **`RelationType`**：`id`、`name`、`inverseName`、`isSymmetric`（默认 `false`）、`order`（非负整数）
+- **`Tag`**：`id`、`name`、`colorTone`（默认 `'mist'`）
+- **`CustomFieldDefinition`**：`id`、`key`、`label`、`type`（`CustomFieldType`）、`options`（默认 `[]`）、`placeholder?`、`required`（默认 `false`）、`order`（非负整数）
+
+---
+
+### 3.2 `LexicalEntry`（词条）
+
+| 字段 | 类型 | 默认值 / 必填 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `id` | `string` | 必填（非空） | 词条唯一标识 |
+| `projectId` | `string` | 必填（非空） | 所属项目 ID |
+| `headword` | `string` | 必填（非空） | 主词头（支持拉丁扩展、西里尔等全 Unicode 字符） |
+| `ipa` | `string` | `''` | 国际音标转写 |
+| `forms` | `WordForm[]` | `[]` | 异体文字系统、铭刻体或屈折词形列表 |
+| `posIds` | `string[]` | `[]` | 关联的 `PosCategory.id` 列表 |
+| `senses` | `Sense[]` | `[]` | 多义项与多语释义、例句列表 |
+| `tagIds` | `string[]` | `[]` | 关联的 `Tag.id` 列表 |
+| `etymologyNote` | `string` | `''` | 词源与派生构词笔记 |
+| `customFieldValues` | `Record<string, CustomFieldValue>` | `{}` | 以 `CustomFieldDefinition.key` 为键的字段值映射 |
+| `extraFields` | `Record<string, unknown>` | 可选 | 外部导入未知字段保留区 |
+| `status` | `EntryStatus` | `'draft'` | 编纂状态 |
+| `starred` | `boolean` | `false` | 星标收藏状态 |
+| `createdAt` | `string` | 必填 | ISO 时间戳 |
+| `updatedAt` | `string` | 必填 | ISO 时间戳 |
+
+#### 词条内嵌子结构
+- **`WordForm`**：`id`、`writingSystemId`、`form`、`label`（默认 `''`）、`ipa?`、`isPrimary`（默认 `false`）
+- **`Sense`**：`id`、`order`（非负整数）、`semanticDomain?`、`glosses`（`Record<string, string>`，按语言代码映射释义）、`definitionNotes?`、`examples`（`ExampleSentence[]`）
+- **`ExampleSentence`**：`id`、`text`、`ipa?`、`morphemeGloss?`（支持莱比锡逐词对齐标注 Interlinear Gloss）、`translations`（`Record<string, string>`）
+
+---
+
+### 3.3 `LexicalRelation`（词条语义与构词关联）
+
+独立存储项目内词条间的有向或对称关系（同源、派生、包含词根、同义/反义等），供构词谱系树与关联面板使用。
+
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `id` | `string` | 关联记录唯一标识 |
+| `projectId` | `string` | 所属项目 ID |
+| `sourceEntryId` | `string` | 源词条 ID |
+| `targetEntryId` | `string` | 目标词条 ID |
+| `relationTypeId` | `string` | 对应 `Project.relationTypes` 中的关系 ID |
+| `notes` | `string?` | 关系附注（如音变或语境说明） |
+| `createdAt` | `string` | ISO 时间戳 |
+
+---
+
+### 3.4 `KonlaWorkspaceExport`（工作区导入导出封套）
+
+用于 JSON 全量导出及示例语料 `konla-example.json`（当前包含 2 个示例项目：`proj_narvean` 15 词条、`proj_tarkha` 4 词条，共 19 词条、8 条关联关系）。
+
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `schemaVersion` | `number` | 正整数，v1 固定为 `1` |
+| `exportedAt` | `string` | 导出 ISO 时间戳 |
+| `app` | `string` | 应用标识（如 `Konla`） |
+| `projects` | `Project[]` | 项目数组 |
+| `entries` | `LexicalEntry[]` | 词条数组 |
+| `relations` | `LexicalRelation[]` | 词条关联数组 |
+
+---
+
+## 4. Phase 2 IndexedDB（Dexie.js）表结构规划
+
+在 Phase 2 中，本地数据库预计建立以下对象存储表及索引（所有访问均封装在 `LexiconRepository` 实现内）：
+
+| 表名 | 主键与索引规划 | 用途说明 |
+| :--- | :--- | :--- |
+| `projects` | `id, code, updatedAt, lastOpenedAt` | 存储造语项目及其配置规则 |
+| `entries` | `id, projectId, headword, status, starred, updatedAt, *posIds, *tagIds` | 存储词条主数据；利用多值索引支持按词性/标签筛选 |
+| `relations` | `id, projectId, sourceEntryId, targetEntryId, relationTypeId` | 支持按源词条或目标词条双向查询谱系 |
+| `settings` | `key` | 存储应用偏好（如当前激活项目、工作区初始化状态等） |
+| `assets` | `id, projectId, kind` | 存储造语自定义字体文件（如绑定到 `--konla-font-conlang-custom` 的本地字体 Blob）及媒体资产 |
+
+---
+
+## 5. v1 导入与导出格式规范（Phase 3）
+
+1. **JSON（`KonlaWorkspaceExport`）**：标准结构化交换格式，`schemaVersion: 1`，完整保留项目规则、词条与 `extraFields`。
+2. **`.konla` 归档包（ZIP）**：便于跨设备迁移与分享完整语言包（含自定义字体等资产），内部包含：
+   - `manifest.json`（包版本、导出元信息）
+   - `project.json`（项目、词条与关联数据）
+   - `assets/`（自定义字体或附属资源）
+   - `README.md`（人类可读的项目摘要说明）
+3. **CSV / TSV 与 LIFT XML**：支持通用表格与 SIL FLEx LIFT 格式互通，超出标准映射的列或节点写入 `LexicalEntry.extraFields` 避免数据丢失。

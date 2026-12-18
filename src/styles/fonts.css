@@ -1,0 +1,139 @@
+/* ============================================================================
+   Konla 本地化离线字体加载清单（注意：所有 @import 必须置于 @font-face 之前）
+   ============================================================================ */
+
+/* 1. STIX Two Text (IPA 国际音标与超音段符号专用) */
+@import "@fontsource-variable/stix-two-text/wght.css";
+@import "@fontsource-variable/stix-two-text/wght-italic.css";
+
+/* 2. Roboto Slab (义项序号与数值标引) */
+@import "@fontsource-variable/roboto-slab/wght.css";
+
+/* 3. Iosevka Charon Mono (等宽 · 莱比锡词素对齐 · 音变公式 · 词性缩写) */
+@import "@fontsource/iosevka-charon-mono/300.css";
+@import "@fontsource/iosevka-charon-mono/300-italic.css";
+@import "@fontsource/iosevka-charon-mono/400.css";
+@import "@fontsource/iosevka-charon-mono/400-italic.css";
+@import "@fontsource/iosevka-charon-mono/500.css";
+@import "@fontsource/iosevka-charon-mono/500-italic.css";
+@import "@fontsource/iosevka-charon-mono/700.css";
+@import "@fontsource/iosevka-charon-mono/700-italic.css";
+
+/* 4. 官方全量 Noto Sans (非 CJK，单文件完整包含拉丁扩展、希腊与西里尔扩展 қ/ү) */
+@font-face {
+  font-family: 'Noto Sans';
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 62.5% 100%;
+  font-display: swap;
+  src: url('../assets/fonts/noto/NotoSans-Variable.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Noto Sans';
+  font-style: italic;
+  font-weight: 100 900;
+  font-stretch: 62.5% 100%;
+  font-display: swap;
+  src: url('../assets/fonts/noto/NotoSans-Italic-Variable.ttf') format('truetype');
+}
+
+/* 5. 官方全量 Noto Serif (默认词头衬线，单文件完整包含拉丁扩展、希腊与西里尔扩展 қ/ү) */
+@font-face {
+  font-family: 'Noto Serif';
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 62.5% 100%;
+  font-display: swap;
+  src: url('../assets/fonts/noto/NotoSerif-Variable.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Noto Serif';
+  font-style: italic;
+  font-weight: 100 900;
+  font-stretch: 62.5% 100%;
+  font-display: swap;
+  src: url('../assets/fonts/noto/NotoSerif-Italic-Variable.ttf') format('truetype');
+}
+
+/* 6. 官网源 Lato 2.015 全字符集 (latofonts.com SIL OFL 1.1) */
+@font-face {
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('../assets/fonts/lato/Lato-Light.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Lato';
+  font-style: italic;
+  font-weight: 300;
+  font-display: swap;
+  src: url('../assets/fonts/lato/Lato-LightItalic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/lato/Lato-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Lato';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/lato/Lato-Italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/lato/Lato-Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Lato';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/lato/Lato-MediumItalic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/lato/Lato-Semibold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Lato';
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/lato/Lato-SemiboldItalic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/lato/Lato-Bold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Lato';
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/lato/Lato-BoldItalic.woff2') format('woff2');
+}

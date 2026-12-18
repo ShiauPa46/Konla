@@ -1,0 +1,214 @@
+import { createBlankProject } from '@/domain/project-factory';
+import type { LexiconRepository, ProjectAssetRecord } from '@/repositories/lexicon-repository';
+import { parseEntriesDelimited, serializeEntriesDelimited } from './csv-codec';
+import { parseWorkspaceJson, serializeWorkspaceJson } from './json-codec';
+import { buildKonlaArchive, parseKonlaArchive } from './konla-archive';
+import { parseLiftXml, serializeProjectToLiftXml } from './lift-codec';
+import type {
+  ExportFormat,
+  ImportExecutionOptions,
+  ImportExecutionSummary,
+  ImportFormat,
+} from './types';
+
+export * from './csv-codec';
+export * from './json-codec';
+export * from './konla-archive';
+export * from './lift-codec';
+export * from './types';
+
+export function detectImportFormat(filename: string): ImportFormat | null {
+  const lower = filename.trim().toLowerCase();
+  if (lower.endsWith('.konla') || lower.endsWith('.zip')) return 'konla';
+  if (lower.endsWith('.json')) return 'json';
+  if (lower.endsWith('.csv')) return 'csv';
+  if (lower.endsWith('.tsv')) return 'tsv';
+  if (lower.endsWith('.lift') || lower.endsWith('.xml')) return 'lift';
+  return null;
+}
+
+function makeExportSlug(label: string): string {
+  const cleaned = label
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\u4e00-\u9fff_-]+/g, '-');
+  return cleaned.replace(/^-+|-+$/g, '') || 'konla-lexicon';
+}
+
+/**
+ * 从仓储中导出指定格式的词典数据（支持 .konla 归档、JSON、CSV、TSV、LIFT XML）。
+ */
+export async function exportFromRepository(
+  repo: LexiconRepository,
+  format: ExportFormat,
+  projectId?: string
+): Promise<{ blob: Blob; filename: string; mimeType: string }> {
+  const dateStamp = new Date().toISOString().slice(0, 10);
+
+  if (format === 'json') {
+    const workspace = await repo.exportWorkspace(projectId ? [projectId] : undefined);
+    const jsonText = serializeWorkspaceJson(workspace);
+    const slug =
+      projectId && workspace.projects[0]
+        ? makeExportSlug(workspace.projects[0].code)
+        : 'konla-workspace';
+    return {
+      blob: new Blob([jsonText], { type: 'application/json;charset=utf-8' }),
+      filename: `${slug}-${dateStamp}.json`,
+      mimeType: 'application/json',
+    };
+  }
+
+  if (format === 'konla') {
+    const workspace = await repo.exportWorkspace(projectId ? [projectId] : undefined);
+    const assets: ProjectAssetRecord[] = [];
+    for (const project of workspace.projects) {
+      const projAssets = await repo.listAssets(project.id);
+      assets.push(...projAssets);
+    }
+    const zipBytes = await buildKonlaArchive(workspace, assets);
+    const slug =
+      projectId && workspace.projects[0]
+        ? makeExportSlug(workspace.projects[0].code)
+        : 'konla-workspace';
+    return {
+      blob: new Blob([zipBytes.slice().buffer], { type: 'application/zip' }),
+      filename: `${slug}-${dateStamp}.konla`,
+      mimeType: 'application/zip',
+    };
+  }
+
+  const projects = await repo.listProjects();
+  const targetProject =
+    (projectId ? projects.find((p) => p.id === projectId) : projects[0]) ?? null;
+  if (!targetProject) {
+    throw new Error('当前工作区没有可导出的语言项目。');
+  }
+
+  const entries = await repo.listEntries(targetProject.id);
+  const slug = makeExportSlug(targetProject.code);
+
+  if (format === 'csv' || format === 'tsv') {
+    const delimiter = format === 'csv' ? ',' : '\t';
+    const content = serializeEntriesDelimited(targetProject, entries, delimiter);
+    const mimeType =
+      format === 'csv' ? 'text/csv;charset=utf-8' : 'text/tab-separated-values;charset=utf-8';
+    return {
+      blob: new Blob([`\uFEFF${content}`], { type: mimeType }),
+      filename: `${slug}-${dateStamp}.${format}`,
+      mimeType,
+    };
+  }
+
+  const relations = await repo.listRelations(targetProject.id);
+  const xmlText = serializeProjectToLiftXml(targetProject, entries, relations);
+  return {
+    blob: new Blob([xmlText], { type: 'application/xml;charset=utf-8' }),
+    filename: `${slug}-${dateStamp}.lift`,
+    mimeType: 'application/xml',
+  };
+}
+
+/**
+ * 触发浏览器文件下载。
+ */
+export function triggerBrowserDownload(blob: Blob, filename: string): void {
+  if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    return;
+  }
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * 执行导入并写入 LexiconRepository，返回结构化摘要（含保留的未知字段列名）。
+ */
+export async function importIntoRepository(
+  repo: LexiconRepository,
+  input: { filename: string; bytes: Uint8Array },
+  options: ImportExecutionOptions
+): Promise<ImportExecutionSummary> {
+  const format = detectImportFormat(input.filename);
+  if (!format) {
+    throw new Error('不支持的文件后缀，请选择 .konla、.json、.csv、.tsv 或 .lift 文件。');
+  }
+
+  const decoder = new TextDecoder('utf-8');
+
+  if (format === 'json') {
+    const workspace = parseWorkspaceJson(decoder.decode(input.bytes));
+    const result = await repo.importWorkspace(workspace, options.mode);
+    return {
+      format: 'json',
+      ...result,
+      assetsImported: 0,
+      unknownFieldsPreserved: [],
+      warnings: [],
+      targetProjectId: workspace.projects[0]?.id,
+    };
+  }
+
+  if (format === 'konla') {
+    const { workspace, assets, warnings } = parseKonlaArchive(input.bytes);
+    const result = await repo.importWorkspace(workspace, options.mode);
+    for (const asset of assets) {
+      await repo.saveAsset(asset);
+    }
+    return {
+      format: 'konla',
+      ...result,
+      assetsImported: assets.length,
+      unknownFieldsPreserved: [],
+      warnings,
+      targetProjectId: workspace.projects[0]?.id,
+    };
+  }
+
+  // CSV / TSV / LIFT XML: target existing project or create a new one
+  let targetProject = options.targetProjectId
+    ? await repo.getProject(options.targetProjectId)
+    : undefined;
+  let projectsImported = 0;
+
+  if (!targetProject) {
+    const fallbackName =
+      options.newProjectName?.trim() ||
+      input.filename.replace(/\.[^.]+$/, '') ||
+      '导入语言项目';
+    const fallbackCode =
+      options.newProjectCode?.trim() ||
+      fallbackName.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase() ||
+      'IMP';
+    targetProject = await repo.saveProject(
+      createBlankProject({ name: fallbackName, code: fallbackCode })
+    );
+    projectsImported = 1;
+  }
+
+  const text = decoder.decode(input.bytes);
+  const parsed =
+    format === 'lift'
+      ? parseLiftXml(text, targetProject)
+      : parseEntriesDelimited(text, format === 'csv' ? ',' : '\t', targetProject);
+
+  await repo.bulkSaveEntries(parsed.entries);
+
+  return {
+    format,
+    projectsImported,
+    entriesImported: parsed.entries.length,
+    relationsImported: 0,
+    assetsImported: 0,
+    unknownFieldsPreserved:
+      'unknownColumns' in parsed ? parsed.unknownColumns : parsed.unknownFields,
+    warnings: parsed.warnings,
+    targetProjectId: targetProject.id,
+  };
+}

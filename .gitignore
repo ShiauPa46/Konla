@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Build & PWA artifacts
+dist/
+dist-ssr/
+dev-dist/
+
+# Test & coverage outputs
+coverage/
+playwright-report/
+test-results/
+
+# Local & OS files
+*.local
+.DS_Store
+Thumbs.db

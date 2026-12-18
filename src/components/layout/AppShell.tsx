@@ -1,0 +1,306 @@
+import {
+  BookMarked,
+  FolderKanban,
+  LayoutDashboard,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { KonlaLogo } from '@/components/brand/KonlaLogo';
+import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
+import { AlertBanner } from '@/components/ui/StatusFeedback';
+import { ThemeSwitcher } from '@/components/ui/ThemeSwitcher';
+import { zhCN } from '@/i18n/zh-CN';
+import { cn } from '@/lib/cn';
+import { useIsMobilePhoneUA } from '@/lib/device';
+import { useWorkspaceStore } from '@/stores/workspace-store';
+
+const SIDEBAR_STORAGE_KEY = 'konla-sidebar-collapsed';
+
+function readInitialSidebarCollapsed(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+interface NavItemConfig {
+  to: string;
+  label: string;
+  mobileLabel: string;
+  icon: typeof LayoutDashboard;
+  end?: boolean;
+}
+
+const DESKTOP_NAV_ITEMS: NavItemConfig[] = [
+  { to: '/', label: zhCN.nav.dashboard, mobileLabel: zhCN.nav.dashboard, icon: LayoutDashboard, end: true },
+  { to: '/projects', label: zhCN.nav.projects, mobileLabel: '项目', icon: FolderKanban },
+  { to: '/lexicon', label: zhCN.nav.lexicon, mobileLabel: '词典', icon: BookMarked },
+  { to: '/project-settings', label: zhCN.nav.projectSettings, mobileLabel: '项目设', icon: SlidersHorizontal },
+  { to: '/settings', label: zhCN.nav.settings, mobileLabel: '设置', icon: Settings },
+];
+
+const MOBILE_TAB_ITEMS: NavItemConfig[] = [
+  { to: '/', label: zhCN.nav.dashboard, mobileLabel: zhCN.nav.dashboard, icon: LayoutDashboard, end: true },
+  { to: '/projects', label: zhCN.nav.projects, mobileLabel: '项目', icon: FolderKanban },
+  { to: '/lexicon', label: zhCN.nav.lexicon, mobileLabel: '词典', icon: BookMarked },
+  { to: '/settings', label: zhCN.nav.settings, mobileLabel: '设置', icon: Settings },
+];
+
+export function AppShell() {
+  const {
+    initialized,
+    loading,
+    error,
+    projects,
+    activeProjectId,
+    entryCountsByProject,
+    bootstrap,
+    selectProject,
+    clearError,
+  } = useWorkspaceStore();
+
+  const isPhoneUA = useIsMobilePhoneUA();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readInitialSidebarCollapsed);
+
+  useEffect(() => {
+    if (!initialized && !loading) {
+      void bootstrap();
+    }
+  }, [bootstrap, initialized, loading]);
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
+      return next;
+    });
+  };
+
+  const projectOptions = projects.map((project) => ({
+    value: project.id,
+    label: project.name,
+    hint: `${project.code} · ${entryCountsByProject[project.id] ?? 0} 词`,
+  }));
+
+  return (
+    <div
+      className={cn(
+        'app-shell-viewport relative flex flex-col overflow-hidden bg-[var(--surface-page)] text-ink',
+        isPhoneUA && 'pt-[env(safe-area-inset-top)]'
+      )}
+    >
+      <a
+        href="#main-content"
+        className="visually-hidden focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-[var(--radius-sm)] focus:bg-[var(--color-primary)] focus:px-3 focus:py-1.5 focus:text-[13px] focus:font-medium focus:text-white"
+      >
+        {zhCN.nav.skipToMain}
+      </a>
+
+      {/* Top 48px Minimal App Header (hidden on phone User-Agent for native app feel) */}
+      {!isPhoneUA ? (
+        <header className="relative z-20 flex h-12 shrink-0 items-center justify-between gap-2.5 border-b border-[var(--line-hairline)] bg-[var(--surface-header)] px-3 backdrop-blur-md sm:px-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link
+              to="/"
+              className="shrink-0 rounded-[var(--radius-sm)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+            >
+              <KonlaLogo variant="spine-cyme" size={24} subtitle="Conlang Studio" />
+            </Link>
+
+            {projects.length > 0 ? (
+              <div className="hidden items-center sm:flex">
+                <span className="mr-2.5 h-4 w-px bg-[var(--line-hairline)]" aria-hidden="true" />
+                <Select
+                  ariaLabel={zhCN.shell.switchProjectAria}
+                  placeholder={zhCN.shell.switchProjectAria}
+                  value={activeProjectId ?? ''}
+                  onValueChange={(nextId) => {
+                    if (nextId && nextId !== activeProjectId) {
+                      void selectProject(nextId);
+                    }
+                  }}
+                  options={projectOptions}
+                  className="h-8 min-h-8 w-48 text-[13px] lg:w-56"
+                />
+              </div>
+            ) : null}
+          </div>
+
+          {/* Minimal right action: single icon-only daylight/twilight switch */}
+          <div className="flex shrink-0 items-center gap-1.5">
+            <ThemeSwitcher variant="icon" />
+          </div>
+        </header>
+      ) : null}
+
+      {/* Main Split Shell: Desktop Sidebar + Main Viewport */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <aside
+          aria-label="桌面侧边栏"
+          className={cn(
+            'hidden shrink-0 flex-col border-r border-[var(--line-hairline)] bg-[var(--surface-subtle)]/75 transition-[width] duration-[var(--duration-fast)] md:flex',
+            sidebarCollapsed ? 'w-[62px]' : 'w-56'
+          )}
+        >
+          <nav aria-label="主导航" className="flex-1 space-y-1 overflow-y-auto p-2">
+            {DESKTOP_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const badgeCount =
+                item.to === '/projects'
+                  ? projects.length
+                  : item.to === '/lexicon' && activeProjectId
+                    ? entryCountsByProject[activeProjectId] ?? 0
+                    : null;
+
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  title={sidebarCollapsed ? item.label : undefined}
+                  className={({ isActive }) =>
+                    cn(
+                      'group relative flex items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13.5px] transition-colors',
+                      sidebarCollapsed && 'justify-center px-2',
+                      isActive
+                        ? 'border border-[var(--line-hairline)] bg-[var(--surface-card)] font-semibold text-[var(--color-primary)] shadow-[var(--shadow-xs)]'
+                        : 'border border-transparent text-ink-secondary hover:bg-[var(--state-hover-bg)] hover:text-ink'
+                    )
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      {isActive ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-1.5 bottom-1.5 left-0.5 w-[3px] rounded-full bg-[var(--color-primary)]"
+                        />
+                      ) : null}
+                      <Icon className="size-4 shrink-0" aria-hidden="true" />
+                      {!sidebarCollapsed ? (
+                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                      ) : null}
+                      {!sidebarCollapsed && badgeCount !== null && badgeCount > 0 ? (
+                        <span className="rounded-full bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink-secondary">
+                          {badgeCount}
+                        </span>
+                      ) : null}
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
+          </nav>
+
+          <div
+            className={cn(
+              'flex items-center border-t border-[var(--line-subtle)] p-2',
+              sidebarCollapsed ? 'justify-center' : 'justify-end'
+            )}
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={toggleSidebar}
+              aria-label={sidebarCollapsed ? zhCN.nav.expandSidebar : zhCN.nav.collapseSidebar}
+              title={sidebarCollapsed ? zhCN.nav.expandSidebar : zhCN.nav.collapseSidebar}
+              className="size-7 rounded-[var(--radius-sm)]"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="size-3.5" aria-hidden="true" />
+              ) : (
+                <PanelLeftClose className="size-3.5" aria-hidden="true" />
+              )}
+            </Button>
+          </div>
+        </aside>
+
+        {/* Main View Area */}
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden focus:outline-none"
+        >
+          {error ? (
+            <div className="shrink-0 border-b border-[var(--line-hairline)] px-4 py-2">
+              <AlertBanner
+                tone="error"
+                title="操作未完成"
+                description={error}
+                action={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label="关闭错误提示"
+                    onClick={clearError}
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </Button>
+                }
+              />
+            </div>
+          ) : null}
+          <Outlet />
+        </main>
+      </div>
+
+      {/* Mobile Native-App-Like Bottom Tab Bar */}
+      <nav
+        aria-label="移动端主导航"
+        className="relative z-20 shrink-0 border-t border-[var(--line-hairline)] bg-[var(--surface-header)] backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        <div className="grid h-14 grid-cols-4">
+          {MOBILE_TAB_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  cn(
+                    'relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
+                    isActive ? 'font-semibold text-[var(--color-primary)]' : 'text-ink-muted'
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-0 h-[2.5px] w-8 rounded-b-full bg-[var(--color-primary)]"
+                      />
+                    ) : null}
+                    <span
+                      className={cn(
+                        'inline-flex h-6 w-11 items-center justify-center rounded-full transition-colors',
+                        isActive && 'bg-[var(--state-selected-bg)]'
+                      )}
+                    >
+                      <Icon className="size-4" aria-hidden="true" />
+                    </span>
+                    <span>{item.mobileLabel}</span>
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}

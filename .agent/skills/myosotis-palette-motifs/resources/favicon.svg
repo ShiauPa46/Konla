@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <style>
+    .p-main { fill: #89C3EB; }
+    .p-soft { fill: #D5E6F0; }
+    .core-bg { fill: #F8F7F2; }
+    .core-dot { fill: #263746; fill-opacity: 0.72; }
+    @media (prefers-color-scheme: dark) {
+      .p-soft { fill: #5E89AA; }
+      .core-bg { fill: #16202A; }
+      .core-dot { fill: #D5E6F0; fill-opacity: 0.85; }
+    }
+  </style>
+  <g transform="translate(16 16) scale(1.12)">
+    <ellipse class="p-main" cx="-0.4" cy="-7.6" rx="4.5" ry="6.1" transform="rotate(-4 -0.4 -7.6)" />
+    <ellipse class="p-main" cx="7.4" cy="-2.2" rx="4.4" ry="5.9" transform="rotate(68 7.4 -2.2)" opacity="0.93" />
+    <ellipse class="p-main" cx="4.5" cy="6.4" rx="4.5" ry="6.0" transform="rotate(142 4.5 6.4)" opacity="0.88" />
+    <ellipse class="p-main" cx="-4.8" cy="6.1" rx="4.3" ry="5.9" transform="rotate(-144 -4.8 6.1)" opacity="0.91" />
+    <ellipse class="p-soft" cx="-7.3" cy="-2.5" rx="4.4" ry="5.7" transform="rotate(-72 -7.3 -2.5)" />
+    <circle class="core-bg" cx="0" cy="0" r="3.0" />
+    <circle class="core-dot" cx="0" cy="0" r="1.25" />
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+Google Fonts Official Unsubsetted Variable Fonts (Noto Sans & Noto Serif)
+Source: https://github.com/google/fonts/tree/main/ofl/notosans & /ofl/notoserif
+License: SIL Open Font License (OFL) 1.1
+Files:
+- NotoSans-Variable.ttf (NotoSans[wdth,wght].ttf)
+- NotoSans-Italic-Variable.ttf (NotoSans-Italic[wdth,wght].ttf)
+- NotoSerif-Variable.ttf (NotoSerif[wdth,wght].ttf)
+- NotoSerif-Italic-Variable.ttf (NotoSerif-Italic[wdth,wght].ttf)
+Coverage: Complete Latin, Latin Extended, Greek, Cyrillic, Cyrillic Extended (including қ U+049B, ү U+04AF), IPA Extensions, Devanagari in a single unified font file per style.

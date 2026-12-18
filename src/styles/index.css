@@ -1,0 +1,240 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* Expose Design Tokens to Tailwind v4 without cyclic self-references */
+@theme inline {
+  --font-sans: var(--konla-font-ui);
+  --font-serif: var(--konla-font-lexicon-serif);
+  --font-mono: var(--konla-font-mono);
+  --font-headword: var(--konla-font-headword);
+  --font-lexicon-sans: var(--konla-font-lexicon-sans);
+  --font-ipa: var(--konla-font-ipa);
+  --font-display: var(--konla-font-display);
+  --font-conlang: var(--konla-font-conlang-custom);
+
+  --color-page: var(--surface-page);
+  --color-surface: var(--surface-card);
+  --color-subtle: var(--surface-subtle);
+  --color-muted-surface: var(--surface-muted);
+  --color-surface-high: var(--surface-container-high);
+
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+
+  --color-hairline: var(--line-hairline);
+  --color-divider: var(--line-subtle);
+  --color-mist: var(--color-mist-blue);
+
+  --color-success: var(--status-success);
+  --color-success-bg: var(--status-success-bg);
+  --color-warning: var(--status-warning);
+  --color-warning-bg: var(--status-warning-bg);
+  --color-error: var(--status-error);
+  --color-error-bg: var(--status-error-bg);
+  --color-info: var(--status-info);
+  --color-info-bg: var(--status-info-bg);
+}
+
+@layer base {
+  html {
+    font-family: var(--konla-font-ui);
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ink-primary);
+    background-color: var(--surface-page);
+    accent-color: var(--color-primary);
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--surface-page);
+    color: var(--ink-primary);
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  button,
+  a,
+  [role="button"],
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  ::selection {
+    background-color: var(--selection-bg);
+    color: var(--ink-primary);
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* App Shell viewport lock (weakens browser/blog scroll feel on desktop & mobile) */
+.app-shell-viewport {
+  height: 100dvh;
+  overscroll-behavior: none;
+}
+
+/* Visually hidden helper keeping focusable skip-links accessible */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* === Typography Role Utilities === */
+.font-ui {
+  font-family: var(--konla-font-ui);
+}
+
+.font-headword {
+  font-family: var(--konla-font-headword);
+}
+
+.font-lexicon-serif {
+  font-family: var(--konla-font-lexicon-serif);
+}
+
+.font-lexicon-sans {
+  font-family: var(--konla-font-lexicon-sans);
+}
+
+.font-ipa {
+  font-family: var(--konla-font-ipa);
+  font-variant-ligatures: none;
+  font-feature-settings: "kern" 1, "ccmp" 1, "mark" 1, "mkmk" 1;
+}
+
+.font-display-slab {
+  font-family: var(--konla-font-display);
+}
+
+.font-mono-gloss {
+  font-family: var(--konla-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "calt" 0, "liga" 0;
+}
+
+.font-conlang-custom {
+  font-family: var(--konla-font-conlang-custom);
+}
+
+/* === Myosotis Peripheral Motifs (Strictly peripheral/decorative zones only) === */
+.dot-field {
+  background-image: radial-gradient(var(--dot-color) 1.2px, transparent 1.2px);
+  background-size: 16px 16px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.halftone-edge {
+  background-image:
+    radial-gradient(var(--halftone-color) 1.35px, transparent 1.35px),
+    radial-gradient(var(--dot-color) 0.9px, transparent 0.9px);
+  background-size: 14px 14px;
+  background-position: 0 0, 7px 7px;
+  -webkit-mask-image: radial-gradient(ellipse at top right, #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 78%);
+  mask-image: radial-gradient(ellipse at top right, #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 78%);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* === Forget-Me-Not Restrained Hover Dynamics === */
+.fmn {
+  display: block;
+  overflow: visible;
+}
+
+.fmn-blossom {
+  transform-origin: 0 0;
+  transition: transform 640ms var(--ease-quiet);
+}
+
+.fmn-hero:hover .fmn-blossom {
+  transform: rotate(4deg) scale(1.015);
+}
+
+.fmn-mark-group {
+  transform-origin: 0 0;
+  transition: transform var(--duration-base) var(--ease-quiet);
+}
+
+:where(a:hover, button:hover, .group:hover) .fmn-mark-group {
+  transform: rotate(12deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fmn-blossom,
+  .fmn-mark-group {
+    transition: none;
+  }
+
+  .fmn-hero:hover .fmn-blossom,
+  :where(a:hover, button:hover, .group:hover) .fmn-mark-group {
+    transform: none;
+  }
+
+  .konla-page-enter {
+    animation: none !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Restrained route transition following Konla quiet tool motion */
+@keyframes konla-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.konla-page-enter {
+  animation: konla-view-enter var(--duration-normal) var(--ease-standard);
+}
+
+/* Ensure current-page navigation never relies on color alone under forced-colors */
+@media (forced-colors: active) {
+  [aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+}

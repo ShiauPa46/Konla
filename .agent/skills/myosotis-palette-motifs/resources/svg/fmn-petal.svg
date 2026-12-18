@@ -1,0 +1,27 @@
+<svg width="44" height="28" viewBox="0 0 64 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path
+    d="M8 32 C18 22, 34 15, 56 14"
+    stroke="var(--fmn-stem-ink, #263746)"
+    stroke-opacity="0.24"
+    stroke-width="1"
+    stroke-linecap="round"
+  />
+  <ellipse
+    cx="27"
+    cy="20"
+    rx="11"
+    ry="6.8"
+    transform="rotate(-24 27 20)"
+    fill="var(--fmn-petal-main, #89C3EB)"
+    opacity="0.82"
+  />
+  <ellipse
+    cx="43"
+    cy="17"
+    rx="7.5"
+    ry="4.8"
+    transform="rotate(14 43 17)"
+    fill="var(--fmn-petal-soft, #D5E6F0)"
+  />
+  <circle cx="56" cy="14" r="2" fill="var(--fmn-petal-main, #89C3EB)" />
+</svg>

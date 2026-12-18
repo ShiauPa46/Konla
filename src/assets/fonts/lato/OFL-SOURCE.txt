@@ -1,0 +1,5 @@
+Lato 2.015 (Full Character Set Webfonts)
+Source: https://www.latofonts.com/files/Lato2OFLWeb.zip (Lato/fonts/*.woff2)
+Author: Lukasz Dziedzic (tyPoland)
+License: SIL Open Font License (OFL) 1.1
+Coverage: 2,164+ Unicode codepoints per weight (Latin, Latin Extended, Greek, Cyrillic, Cyrillic Extended, IPA Extensions)

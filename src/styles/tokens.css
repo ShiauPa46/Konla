@@ -1,0 +1,421 @@
+/* ============================================================================
+   Konla Design System Tokens — Material 3 Expressive × Myosotis Geometry
+   Light (Daylight) & Dark (Twilight) Semantic Tokens
+   ============================================================================ */
+
+:root {
+  color-scheme: light dark;
+
+  /* === Core Palette (勿忘草核心五色) === */
+  --color-forget-me-not: #89C3EB;
+  --color-sky-tint: #EAF4FB;
+  --color-warm-white: #F8F7F2;
+  --color-ink: #263746;
+  --color-mist-blue: #D5E6F0;
+
+  /* === Typography Stacks (零同名自引用循环，明确划分 7 款字体职责) === */
+  /* 界面壳层：官网源 Lato 2.015 为主西文 + 官方全量 Noto Sans 扩展补齐 + Noto Sans CJK 中文 */
+  --konla-font-ui: 'Lato', 'Noto Sans', 'Noto Sans CJK SC', 'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  /* 词头衬线栈 */
+  --konla-font-lexicon-serif: 'Noto Serif', 'Noto Serif CJK SC', 'Noto Serif SC', 'Source Han Serif SC', Georgia, serif;
+  /* 词头无衬线栈（官方全量 Noto Sans 非 CJK 主导，供不喜欢衬线词头的用户一键切换） */
+  --konla-font-lexicon-sans: 'Noto Sans', 'Noto Sans CJK SC', 'Noto Sans SC', 'Source Han Sans SC', sans-serif;
+  /* 当前生效词头字体（随 data-headword-font 动态切换） */
+  --konla-font-headword: var(--konla-font-lexicon-serif);
+  /* IPA 音标专用栈：STIX Two Text 主导 */
+  --konla-font-ipa: 'STIX Two Text Variable', 'STIX Two Text', 'Noto Serif', 'Noto Sans', 'Noto Serif CJK SC', 'Noto Serif SC', serif;
+  /* 标引与数值点缀：Roboto Slab 主导 */
+  --konla-font-display: 'Roboto Slab Variable', 'Roboto Slab', 'Lato', 'Noto Sans CJK SC', 'Noto Sans SC', serif;
+  /* 等宽与莱比锡词素对齐：Iosevka Charon Mono 优先，西文等宽回退必须排在比例 CJK 之前 */
+  --konla-font-mono: 'Iosevka Charon Mono', ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'Noto Sans Mono CJK SC', 'Noto Sans CJK SC', 'Noto Sans SC', monospace;
+  /* 人造语言自定义文字系统预留槽 */
+  --konla-font-conlang-custom: var(--konla-font-headword);
+
+  /* === M3 Expressive × Myosotis 舒适临界点圆角 === */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-full: 9999px;
+
+  /* === 工具控件尺度 === */
+  --control-height-sm: 30px;
+  --control-height-md: 35px;
+  --control-height-lg: 40px;
+
+  /* === Motion & Easing === */
+  --ease-expressive: cubic-bezier(0.2, 0.9, 0.2, 1);
+  --ease-quiet: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 140ms;
+  --duration-base: 220ms;
+  --duration-slow: 420ms;
+
+  /* === Daylight Theme Defaults === */
+  --ink-primary: #263746;
+  --ink-secondary: #4D6173;
+  --ink-muted: #5F7486;
+  --link-color: #38719C;
+  --link-hover: #245072;
+
+  /* Primary / Secondary / Tertiary */
+  --color-primary: #38719C;
+  --color-primary-hover: #2C5E84;
+  --color-primary-active: #245072;
+  --color-on-primary: #F8F7F2;
+  --color-primary-container: #DFEEF8;
+  --color-on-primary-container: #1C394F;
+
+  --color-secondary: #4D6173;
+  --color-secondary-hover: #3D5061;
+  --color-on-secondary: #F8F7F2;
+  --color-secondary-container: #E5EEF4;
+  --color-on-secondary-container: #263746;
+
+  --color-tertiary: #4A6B5D;
+  --color-on-tertiary: #F8F7F2;
+  --color-tertiary-container: #E3EFE9;
+  --color-on-tertiary-container: #233B31;
+
+  /* Background & Surface Hierarchy */
+  --surface-page: var(--color-warm-white);
+  --surface-card: #FCFBF8;
+  --surface-subtle: var(--color-sky-tint);
+  --surface-muted: var(--color-mist-blue);
+  --surface-container-high: #E0ECF4;
+  --surface-hover: rgba(234, 244, 251, 0.72);
+  --surface-mist-soft: rgba(213, 230, 240, 0.28);
+  --surface-header: rgba(248, 247, 242, 0.90);
+  --surface-scrim: rgba(22, 32, 42, 0.42);
+
+  /* Outlines & Dividers */
+  --color-outline: #768C9E;
+  --color-outline-variant: rgba(38, 55, 70, 0.14);
+  --line-hairline: rgba(38, 55, 70, 0.12);
+  --line-subtle: rgba(38, 55, 70, 0.08);
+  --line-accent: rgba(137, 195, 235, 0.58);
+  --border-tint: rgba(137, 195, 235, 0.42);
+
+  /* Status Semantics */
+  --status-success: #2F6B4F;
+  --status-success-bg: #E5F1EA;
+  --status-success-border: rgba(47, 107, 79, 0.28);
+
+  --status-warning: #8C5819;
+  --status-warning-bg: #F9EFE0;
+  --status-warning-border: rgba(140, 88, 25, 0.28);
+
+  --status-error: #A63A3A;
+  --status-error-bg: #FCEAEA;
+  --status-error-border: rgba(166, 58, 58, 0.30);
+
+  --status-info: #2C5E84;
+  --status-info-bg: #E7F2FA;
+  --status-info-border: rgba(56, 113, 156, 0.28);
+
+  /* Linguistic Category Tones (sky | mist | sage | amber | ink) */
+  --tone-sky-bg: #E5F2FB;
+  --tone-sky-fg: #245072;
+  --tone-sky-border: rgba(56, 113, 156, 0.26);
+
+  --tone-mist-bg: #E7EEF3;
+  --tone-mist-fg: #3A4D5E;
+  --tone-mist-border: rgba(77, 97, 115, 0.22);
+
+  --tone-sage-bg: #E4EFE9;
+  --tone-sage-fg: #2B5944;
+  --tone-sage-border: rgba(74, 107, 93, 0.25);
+
+  --tone-amber-bg: #F7EDE0;
+  --tone-amber-fg: #7D4D14;
+  --tone-amber-border: rgba(140, 88, 25, 0.24);
+
+  --tone-ink-bg: #DCE4EB;
+  --tone-ink-fg: #263746;
+  --tone-ink-border: rgba(38, 55, 70, 0.24);
+
+  /* Interaction State Tokens */
+  --color-focus-ring: #38719C;
+  --state-hover-bg: rgba(56, 113, 156, 0.08);
+  --state-active-bg: rgba(56, 113, 156, 0.14);
+  --state-selected-bg: #DFEEF8;
+  --state-selected-border: #38719C;
+  --state-disabled-bg: rgba(38, 55, 70, 0.06);
+  --state-disabled-fg: rgba(38, 55, 70, 0.42);
+  --state-disabled-border: rgba(38, 55, 70, 0.10);
+
+  /* Paper Elevation Shadows */
+  --shadow-xs: 0 1px 2px rgba(38, 55, 70, 0.05);
+  --shadow-sm: 0 2px 6px rgba(38, 55, 70, 0.06), 0 1px 2px rgba(38, 55, 70, 0.04);
+  --shadow-md: 0 8px 20px rgba(38, 55, 70, 0.08), 0 2px 6px rgba(38, 55, 70, 0.04);
+  --shadow-lg: 0 18px 38px rgba(38, 55, 70, 0.12), 0 4px 12px rgba(38, 55, 70, 0.05);
+
+  /* Browser UI & Decoration Tokens */
+  --tooltip-bg: #263746;
+  --tooltip-fg: #F8F7F2;
+  --dot-color: rgba(137, 195, 235, 0.50);
+  --halftone-color: rgba(56, 113, 156, 0.14);
+  --selection-bg: #D5E6F0;
+  --scrollbar-track: #F1EFE8;
+  --scrollbar-thumb: #B2C3D1;
+
+  /* Forget-Me-Not SVG Tokens */
+  --fmn-backdrop: #EAF4FB;
+  --fmn-petal-main: #89C3EB;
+  --fmn-petal-soft: #D5E6F0;
+  --fmn-core-bg: #F8F7F2;
+  --fmn-stem-ink: #263746;
+}
+
+/* 可切换词头主字体：用户可从 Noto Serif 切换为 Noto Sans（非 CJK 主导） */
+:root[data-headword-font="sans"] {
+  --konla-font-headword: var(--konla-font-lexicon-sans);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ink-primary: #E8EFF4;
+  --ink-secondary: #B4C5D4;
+  --ink-muted: #8BA2B6;
+  --link-color: #89C3EB;
+  --link-hover: #B4DAF4;
+
+  --color-primary: #89C3EB;
+  --color-primary-hover: #9FD0F0;
+  --color-primary-active: #B4DAF4;
+  --color-on-primary: #102332;
+  --color-primary-container: #223B4F;
+  --color-on-primary-container: #DCECF7;
+
+  --color-secondary: #AFC4D6;
+  --color-secondary-hover: #C6D7E5;
+  --color-on-secondary: #15222E;
+  --color-secondary-container: #253646;
+  --color-on-secondary-container: #DCE8F2;
+
+  --color-tertiary: #95C4AE;
+  --color-on-tertiary: #12281E;
+  --color-tertiary-container: #223A30;
+  --color-on-tertiary-container: #D7EBE1;
+
+  --surface-page: #16202A;
+  --surface-card: #1B2733;
+  --surface-subtle: #1E2C39;
+  --surface-muted: #293B4C;
+  --surface-container-high: #243546;
+  --surface-hover: rgba(41, 59, 76, 0.56);
+  --surface-mist-soft: rgba(41, 59, 76, 0.36);
+  --surface-header: rgba(22, 32, 42, 0.90);
+  --surface-scrim: rgba(8, 13, 18, 0.64);
+
+  --color-outline: #6F889D;
+  --color-outline-variant: rgba(213, 230, 240, 0.14);
+  --line-hairline: rgba(213, 230, 240, 0.14);
+  --line-subtle: rgba(213, 230, 240, 0.08);
+  --line-accent: rgba(137, 195, 235, 0.44);
+  --border-tint: rgba(137, 195, 235, 0.28);
+
+  --status-success: #8AC8A8;
+  --status-success-bg: #1B3328;
+  --status-success-border: rgba(138, 200, 168, 0.30);
+
+  --status-warning: #E5B675;
+  --status-warning-bg: #362919;
+  --status-warning-border: rgba(229, 182, 117, 0.32);
+
+  --status-error: #EF9A9A;
+  --status-error-bg: #3A2024;
+  --status-error-border: rgba(239, 154, 154, 0.34);
+
+  --status-info: #89C3EB;
+  --status-info-bg: #1D3244;
+  --status-info-border: rgba(137, 195, 235, 0.30);
+
+  --tone-sky-bg: #1E3548;
+  --tone-sky-fg: #A8D4F2;
+  --tone-sky-border: rgba(137, 195, 235, 0.30);
+
+  --tone-mist-bg: #243443;
+  --tone-mist-fg: #C3D4E2;
+  --tone-mist-border: rgba(180, 197, 212, 0.24);
+
+  --tone-sage-bg: #1E352B;
+  --tone-sage-fg: #A2CEB8;
+  --tone-sage-border: rgba(149, 196, 174, 0.28);
+
+  --tone-amber-bg: #342819;
+  --tone-amber-fg: #E6BF85;
+  --tone-amber-border: rgba(229, 182, 117, 0.28);
+
+  --tone-ink-bg: #2B3D4E;
+  --tone-ink-fg: #E2ECF3;
+  --tone-ink-border: rgba(213, 230, 240, 0.26);
+
+  --color-focus-ring: #89C3EB;
+  --state-hover-bg: rgba(137, 195, 235, 0.10);
+  --state-active-bg: rgba(137, 195, 235, 0.18);
+  --state-selected-bg: #223B4F;
+  --state-selected-border: #89C3EB;
+  --state-disabled-bg: rgba(213, 230, 240, 0.06);
+  --state-disabled-fg: rgba(232, 239, 244, 0.40);
+  --state-disabled-border: rgba(213, 230, 240, 0.10);
+
+  --shadow-xs: 0 1px 2px rgba(6, 10, 14, 0.24);
+  --shadow-sm: 0 2px 8px rgba(6, 10, 14, 0.28), 0 1px 2px rgba(6, 10, 14, 0.18);
+  --shadow-md: 0 10px 24px rgba(6, 10, 14, 0.36), 0 2px 8px rgba(6, 10, 14, 0.22);
+  --shadow-lg: 0 20px 44px rgba(4, 8, 12, 0.48), 0 6px 16px rgba(4, 8, 12, 0.26);
+
+  --tooltip-bg: #E8EFF4;
+  --tooltip-fg: #16202A;
+  --dot-color: rgba(137, 195, 235, 0.32);
+  --halftone-color: rgba(137, 195, 235, 0.16);
+  --selection-bg: #2D4A63;
+  --scrollbar-track: #1A2632;
+  --scrollbar-thumb: #3D5468;
+
+  --fmn-backdrop: #1E2C39;
+  --fmn-petal-main: #89C3EB;
+  --fmn-petal-soft: #3D5972;
+  --fmn-core-bg: #16202A;
+  --fmn-stem-ink: #D5E6F0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --ink-primary: #E8EFF4;
+    --ink-secondary: #B4C5D4;
+    --ink-muted: #8BA2B6;
+    --link-color: #89C3EB;
+    --link-hover: #B4DAF4;
+
+    --color-primary: #89C3EB;
+    --color-primary-hover: #9FD0F0;
+    --color-primary-active: #B4DAF4;
+    --color-on-primary: #102332;
+    --color-primary-container: #223B4F;
+    --color-on-primary-container: #DCECF7;
+
+    --color-secondary: #AFC4D6;
+    --color-secondary-hover: #C6D7E5;
+    --color-on-secondary: #15222E;
+    --color-secondary-container: #253646;
+    --color-on-secondary-container: #DCE8F2;
+
+    --color-tertiary: #95C4AE;
+    --color-on-tertiary: #12281E;
+    --color-tertiary-container: #223A30;
+    --color-on-tertiary-container: #D7EBE1;
+
+    --surface-page: #16202A;
+    --surface-card: #1B2733;
+    --surface-subtle: #1E2C39;
+    --surface-muted: #293B4C;
+    --surface-container-high: #243546;
+    --surface-hover: rgba(41, 59, 76, 0.56);
+    --surface-mist-soft: rgba(41, 59, 76, 0.36);
+    --surface-header: rgba(22, 32, 42, 0.90);
+    --surface-scrim: rgba(8, 13, 18, 0.64);
+
+    --color-outline: #6F889D;
+    --color-outline-variant: rgba(213, 230, 240, 0.14);
+    --line-hairline: rgba(213, 230, 240, 0.14);
+    --line-subtle: rgba(213, 230, 240, 0.08);
+    --line-accent: rgba(137, 195, 235, 0.44);
+    --border-tint: rgba(137, 195, 235, 0.28);
+
+    --status-success: #8AC8A8;
+    --status-success-bg: #1B3328;
+    --status-success-border: rgba(138, 200, 168, 0.30);
+
+    --status-warning: #E5B675;
+    --status-warning-bg: #362919;
+    --status-warning-border: rgba(229, 182, 117, 0.32);
+
+    --status-error: #EF9A9A;
+    --status-error-bg: #3A2024;
+    --status-error-border: rgba(239, 154, 154, 0.34);
+
+    --status-info: #89C3EB;
+    --status-info-bg: #1D3244;
+    --status-info-border: rgba(137, 195, 235, 0.30);
+
+    --tone-sky-bg: #1E3548;
+    --tone-sky-fg: #A8D4F2;
+    --tone-sky-border: rgba(137, 195, 235, 0.30);
+
+    --tone-mist-bg: #243443;
+    --tone-mist-fg: #C3D4E2;
+    --tone-mist-border: rgba(180, 197, 212, 0.24);
+
+    --tone-sage-bg: #1E352B;
+    --tone-sage-fg: #A2CEB8;
+    --tone-sage-border: rgba(149, 196, 174, 0.28);
+
+    --tone-amber-bg: #342819;
+    --tone-amber-fg: #E6BF85;
+    --tone-amber-border: rgba(229, 182, 117, 0.28);
+
+    --tone-ink-bg: #2B3D4E;
+    --tone-ink-fg: #E2ECF3;
+    --tone-ink-border: rgba(213, 230, 240, 0.26);
+
+    --color-focus-ring: #89C3EB;
+    --state-hover-bg: rgba(137, 195, 235, 0.10);
+    --state-active-bg: rgba(137, 195, 235, 0.18);
+    --state-selected-bg: #223B4F;
+    --state-selected-border: #89C3EB;
+    --state-disabled-bg: rgba(213, 230, 240, 0.06);
+    --state-disabled-fg: rgba(232, 239, 244, 0.40);
+    --state-disabled-border: rgba(213, 230, 240, 0.10);
+
+    --shadow-xs: 0 1px 2px rgba(6, 10, 14, 0.24);
+    --shadow-sm: 0 2px 8px rgba(6, 10, 14, 0.28), 0 1px 2px rgba(6, 10, 14, 0.18);
+    --shadow-md: 0 10px 24px rgba(6, 10, 14, 0.36), 0 2px 8px rgba(6, 10, 14, 0.22);
+    --shadow-lg: 0 20px 44px rgba(4, 8, 12, 0.48), 0 6px 16px rgba(4, 8, 12, 0.26);
+
+    --tooltip-bg: #E8EFF4;
+    --tooltip-fg: #16202A;
+    --dot-color: rgba(137, 195, 235, 0.32);
+    --halftone-color: rgba(137, 195, 235, 0.16);
+    --selection-bg: #2D4A63;
+    --scrollbar-track: #1A2632;
+    --scrollbar-thumb: #3D5468;
+
+    --fmn-backdrop: #1E2C39;
+    --fmn-petal-main: #89C3EB;
+    --fmn-petal-soft: #3D5972;
+    --fmn-core-bg: #16202A;
+    --fmn-stem-ink: #D5E6F0;
+  }
+}
+
+/* Windows Forced Colors (High Contrast) Accessibility Support */
+@media (forced-colors: active) {
+  :root {
+    --color-focus-ring: Highlight;
+    --color-outline: CanvasText;
+    --color-outline-variant: CanvasText;
+    --line-hairline: CanvasText;
+    --state-selected-border: Highlight;
+    --status-error: Mark;
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control-height-sm: 36px;
+    --control-height-md: 42px;
+    --control-height-lg: 46px;
+  }
+}
