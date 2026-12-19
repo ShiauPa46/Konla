@@ -19,11 +19,12 @@ import { CreateProjectDialog } from '@/components/workspace/CreateProjectDialog'
 import { ImportExportDialog } from '@/components/workspace/ImportExportDialog';
 import { EXAMPLE_PROJECT_IDS } from '@/domain/example-data';
 import type { Project } from '@/domain/types';
-import { zhCN } from '@/i18n/zh-CN';
+import { useI18n } from '@/i18n';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 export function ProjectsPage() {
   const navigate = useNavigate();
+  const { messages } = useI18n();
   const {
     projects,
     activeProjectId,
@@ -73,7 +74,7 @@ export function ProjectsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="m-0 flex items-center gap-2.5 font-serif text-[26px] font-bold tracking-tight text-ink sm:text-[30px]">
             <FolderKanban className="size-5 text-[var(--color-primary)]" aria-hidden="true" />
-            <span>语言项目</span>
+            <span>{messages.projects.title}</span>
           </h1>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -83,27 +84,27 @@ export function ProjectsPage() {
               onClick={() => setImportExportOpen(true)}
               leadingIcon={<ArrowUpDown className="size-3.5" aria-hidden="true" />}
             >
-              导入 / 导出
+              {messages.projects.importExport}
             </Button>
             {hasExampleProjects ? (
               <Button
                 variant="tonal"
                 size="sm"
-                title={zhCN.workspace.examplePurposeHint}
+                title={messages.workspace.examplePurposeHint}
                 onClick={() => void removeExampleWorkspace()}
                 leadingIcon={<Trash2 className="size-3.5" aria-hidden="true" />}
               >
-                {zhCN.workspace.removeExampleButton}
+                {messages.workspace.removeExampleButton}
               </Button>
             ) : (
               <Button
                 variant="tonal"
                 size="sm"
-                title={zhCN.workspace.examplePurposeHint}
+                title={messages.workspace.examplePurposeHint}
                 onClick={() => void loadExampleWorkspace()}
                 leadingIcon={<Sparkles className="size-3.5" aria-hidden="true" />}
               >
-                {zhCN.workspace.loadExampleShort}
+                {messages.workspace.loadExampleShort}
               </Button>
             )}
             <Button
@@ -112,16 +113,16 @@ export function ProjectsPage() {
               onClick={() => setCreateOpen(true)}
               leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
             >
-              {zhCN.workspace.createBlankProject}
+              {messages.workspace.createBlankProject}
             </Button>
           </div>
         </div>
 
         {projects.length === 0 ? (
           <EmptyState
-            title={zhCN.workspace.emptyTitle}
-            description={zhCN.workspace.emptyDescription}
-            footnote={zhCN.workspace.loadExampleMeta}
+            title={messages.workspace.emptyTitle}
+            description={messages.workspace.emptyDescription}
+            footnote={messages.workspace.loadExampleMeta}
             primaryAction={
               <Button
                 variant="filled"
@@ -129,7 +130,7 @@ export function ProjectsPage() {
                 onClick={() => void loadExampleWorkspace()}
                 leadingIcon={<Sparkles className="size-4" aria-hidden="true" />}
               >
-                {zhCN.workspace.loadExampleButton}
+                {messages.workspace.loadExampleButton}
               </Button>
             }
             secondaryAction={
@@ -139,7 +140,7 @@ export function ProjectsPage() {
                 onClick={() => setCreateOpen(true)}
                 leadingIcon={<Plus className="size-4" aria-hidden="true" />}
               >
-                {zhCN.workspace.createBlankProject}
+                {messages.workspace.createBlankProject}
               </Button>
             }
           />
@@ -161,10 +162,10 @@ export function ProjectsPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge variant="sky">{project.code}</Badge>
-                        {isActive ? <Badge variant="success">当前激活</Badge> : null}
+                        {isActive ? <Badge variant="success">{messages.projects.activeBadge}</Badge> : null}
                       </div>
                       <span className="font-mono text-[11.5px] text-ink-muted">
-                        {entryCount} 词条
+                        {messages.projects.entriesCount(entryCount)}
                       </span>
                     </div>
 
@@ -186,13 +187,15 @@ export function ProjectsPage() {
                     ) : null}
 
                     <div className="flex flex-wrap gap-1.5 pt-1 text-[11.5px] text-ink-muted">
-                      <span>{project.writingSystems.length} 文字系统</span>
+                      <span>{messages.projects.writingSystemsCount(project.writingSystems.length)}</span>
                       <span>·</span>
                       <span>
-                        释义语：{project.glossLanguages.map((lang) => lang.code).join(' / ') || '无'}
+                        {messages.projects.glossLanguagesPrefix}
+                        {project.glossLanguages.map((lang) => lang.code).join(' / ') ||
+                          messages.projects.noGlossLanguages}
                       </span>
                       <span>·</span>
-                      <span>{project.posCategories.length} 词性</span>
+                      <span>{messages.projects.posCount(project.posCategories.length)}</span>
                     </div>
                   </div>
 
@@ -204,7 +207,7 @@ export function ProjectsPage() {
                         onClick={() => void handleOpenLexicon(project.id)}
                         leadingIcon={<BookMarked className="size-3.5" aria-hidden="true" />}
                       >
-                        打开词典
+                        {messages.projects.openLexicon}
                       </Button>
                       {!isActive ? (
                         <Button
@@ -212,7 +215,7 @@ export function ProjectsPage() {
                           size="sm"
                           onClick={() => void selectProject(project.id)}
                         >
-                          设为当前
+                          {messages.projects.setActive}
                         </Button>
                       ) : null}
                     </div>
@@ -221,8 +224,8 @@ export function ProjectsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label={`复制 ${project.name}`}
-                        title="复制项目"
+                        aria-label={messages.projects.duplicateAria(project.name)}
+                        title={messages.projects.duplicateTitle}
                         onClick={() => void duplicateProject(project.id)}
                       >
                         <Copy className="size-4" aria-hidden="true" />
@@ -230,8 +233,8 @@ export function ProjectsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label={`配置 ${project.name}`}
-                        title="项目设置"
+                        aria-label={messages.projects.settingsAria(project.name)}
+                        title={messages.projects.settingsTitle}
                         onClick={() => void handleOpenProjectSettings(project.id)}
                       >
                         <SlidersHorizontal className="size-4" aria-hidden="true" />
@@ -239,8 +242,8 @@ export function ProjectsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label={`删除 ${project.name}`}
-                        title="删除项目"
+                        aria-label={messages.projects.deleteAria(project.name)}
+                        title={messages.projects.deleteTitle}
                         onClick={() => setDeleteTarget(project)}
                       >
                         <Trash2 className="size-4 text-[var(--status-error)]" aria-hidden="true" />
@@ -264,17 +267,20 @@ export function ProjectsPage() {
 
       <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <DialogContent
-          title="确认删除语言项目"
+          title={messages.projects.deleteConfirmTitle}
           description={
             deleteTarget
-              ? `将永久删除「${deleteTarget.name}」及其全部词条（${entryCountsByProject[deleteTarget.id] ?? 0} 条）与词汇关联，此操作无法撤销。`
+              ? messages.projects.deleteConfirmDesc(
+                  deleteTarget.name,
+                  entryCountsByProject[deleteTarget.id] ?? 0
+                )
               : undefined
           }
           footer={
             <>
               <DialogClose asChild>
                 <Button type="button" variant="ghost" size="sm">
-                  取消
+                  {messages.projects.cancel}
                 </Button>
               </DialogClose>
               <Button
@@ -284,13 +290,13 @@ export function ProjectsPage() {
                 disabled={deleting}
                 onClick={() => void handleConfirmDelete()}
               >
-                {deleting ? '删除中…' : '确认删除'}
+                {deleting ? messages.projects.deleting : messages.projects.confirmDelete}
               </Button>
             </>
           }
         >
           <p className="m-0 text-[13px] text-ink-secondary">
-            如需备份，请先取消后在「导入 / 导出」中下载语言包或 JSON。
+            {messages.projects.deleteConfirmHint}
           </p>
         </DialogContent>
       </Dialog>

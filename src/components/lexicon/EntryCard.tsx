@@ -1,15 +1,9 @@
 import { BookOpen, Star } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import type { EntryStatus, LexicalEntry, PosCategory, Tag, WritingSystem } from '@/domain/types';
-import { zhCN } from '@/i18n/zh-CN';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { IpaText } from './IpaText';
-
-const statusBadgeMap: Record<EntryStatus, { label: string; variant: 'success' | 'warning' | 'neutral' }> = {
-  complete: { label: zhCN.entryStatus.complete, variant: 'success' },
-  review: { label: zhCN.entryStatus.review, variant: 'warning' },
-  draft: { label: zhCN.entryStatus.draft, variant: 'neutral' },
-};
 
 export interface EntryCardProps {
   entry: LexicalEntry;
@@ -41,13 +35,19 @@ export function EntryCard({
   onToggleStar,
   className,
 }: EntryCardProps) {
+  const { messages } = useI18n();
+  const statusBadgeMap: Record<EntryStatus, { label: string; variant: 'success' | 'warning' | 'neutral' }> = {
+    complete: { label: messages.entryStatus.complete, variant: 'success' },
+    review: { label: messages.entryStatus.review, variant: 'warning' },
+    draft: { label: messages.entryStatus.draft, variant: 'neutral' },
+  };
   const posList = posCategories.filter((pos) => entry.posIds.includes(pos.id));
   const tagList = tags.filter((tag) => entry.tagIds.includes(tag.id));
   const firstSense = entry.senses[0];
   const primaryGloss =
     firstSense?.glosses[primaryGlossLang] ??
     Object.values(firstSense?.glosses ?? {})[0] ??
-    '尚未填写释义';
+    messages.lexicon.noGlossYet;
   const secondaryGloss =
     secondaryGlossLang && firstSense?.glosses[secondaryGlossLang]
       ? firstSense.glosses[secondaryGlossLang]
@@ -187,7 +187,7 @@ export function EntryCard({
           {(firstSense?.examples.length ?? 0) > 0 ? (
             <span className="inline-flex items-center gap-1 text-[11.5px] text-ink-muted">
               <BookOpen className="size-3" aria-hidden="true" />
-              <span>{firstSense.examples.length} 例句</span>
+              <span>{messages.lexicon.exampleCount(firstSense.examples.length)}</span>
             </span>
           ) : null}
         </div>

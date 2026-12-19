@@ -1,5 +1,7 @@
 import { AlertTriangle, Home, RotateCcw } from 'lucide-react';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { getMessages } from '@/i18n';
+import { useLocaleStore } from '@/stores/locale-store';
 import { Button } from './Button';
 import { Card } from './Card';
 
@@ -48,6 +50,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return this.props.fallback;
     }
 
+    const msg = getMessages(useLocaleStore.getState().locale).errorBoundary;
     return (
       <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--surface-page)] p-6 text-ink">
         <Card variant="outlined" padding="lg" className="max-w-md space-y-4 text-center">
@@ -55,9 +58,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <AlertTriangle className="size-5" aria-hidden="true" />
           </div>
           <div className="space-y-1.5">
-            <h1 className="m-0 font-ui text-[17px] font-semibold text-ink">页面遇到意外错误</h1>
+            <h1 className="m-0 font-ui text-[17px] font-semibold text-ink">{msg.title}</h1>
             <p className="m-0 text-[13px] leading-relaxed text-ink-secondary">
-              {this.state.message}
+              {this.state.message || msg.fallbackMessage}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -73,7 +76,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               }}
               leadingIcon={<Home className="size-3.5" aria-hidden="true" />}
             >
-              返回首页
+              {msg.backHome}
             </Button>
             <Button
               type="button"
@@ -87,7 +90,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               }}
               leadingIcon={<RotateCcw className="size-3.5" aria-hidden="true" />}
             >
-              重新加载页面
+              {msg.reload}
             </Button>
           </div>
         </Card>

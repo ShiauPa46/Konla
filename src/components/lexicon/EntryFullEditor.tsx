@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/Input';
 import { SegmentedControl } from '@/components/ui/Tabs';
 import { Textarea } from '@/components/ui/Textarea';
 import type { EntryStatus, LexicalEntry, LexicalRelation, Project, Tag } from '@/domain/types';
-import { zhCN } from '@/i18n/zh-CN';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { CustomFieldEditor } from './CustomFieldEditor';
 import { DictionaryPreviewStrip } from './DictionaryPreviewStrip';
@@ -56,6 +56,7 @@ export function EntryFullEditor({
   onNavigateEntry,
   onDirtyChange,
 }: EntryFullEditorProps) {
+  const { messages } = useI18n();
   const [draft, setDraft] = useState<LexicalEntry>(() => structuredClone(entry));
   const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -153,7 +154,7 @@ export function EntryFullEditor({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line-subtle)] pb-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <h2 className="m-0 min-w-0 font-headword text-[20px] font-semibold break-all text-ink">
-              {draft.headword || '未命名词条'}
+              {draft.headword || messages.lexicon.unnamedEntry}
             </h2>
             <button
               type="button"
@@ -169,28 +170,28 @@ export function EntryFullEditor({
                 aria-hidden="true"
               />
             </button>
-            {isDirty ? <Badge variant="warning">未保存修改</Badge> : null}
+            {isDirty ? <Badge variant="warning">{messages.lexicon.unsavedBadge}</Badge> : null}
           </div>
 
           <SegmentedControl<EntryStatus>
-            ariaLabel="词条状态"
+            ariaLabel={messages.lexicon.statusAria}
             value={draft.status}
             onValueChange={(status) => patchDraft((prev) => ({ ...prev, status }))}
             options={[
-              { value: 'draft', label: '草稿' },
-              { value: 'review', label: '待校订' },
-              { value: 'complete', label: '已完稿' },
+              { value: 'draft', label: messages.entryStatus.draft },
+              { value: 'review', label: messages.entryStatus.review },
+              { value: 'complete', label: messages.entryStatus.complete },
             ]}
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="词头" required>
+        <div className="space-y-4">
+          <Field label={messages.lexicon.headwordLabel} required>
             {({ id }) => (
               <Input
                 ref={headwordInputRef}
                 id={id}
-                placeholder="输入词头…"
+                placeholder={messages.lexicon.headwordPlaceholder}
                 className="font-headword text-[15px]"
                 value={draft.headword}
                 onChange={(e) =>
@@ -200,7 +201,7 @@ export function EntryFullEditor({
             )}
           </Field>
 
-          <Field label="IPA 音标">
+          <Field label={messages.lexicon.ipaLabel}>
             {({ id }) => (
               <IpaInput
                 id={id}
@@ -214,7 +215,7 @@ export function EntryFullEditor({
 
         <div className="space-y-1.5">
           <span className="block text-[13px] font-semibold text-ink">
-            {zhCN.lexicon.posLabel}
+            {messages.lexicon.posLabel}
           </span>
           <PosSelector
             categories={project.posCategories}
@@ -226,8 +227,8 @@ export function EntryFullEditor({
 
       {/* Word Forms & Writing Systems */}
       <CollapsibleSection
-        title={zhCN.lexicon.wordFormsTitle}
-        badge={<Badge variant="mist">{`${draft.forms.length} 词形`}</Badge>}
+        title={messages.lexicon.wordFormsTitle}
+        badge={<Badge variant="mist">{`${draft.forms.length}`}</Badge>}
         defaultOpen={draft.forms.length > 0}
       >
         <WordFormList
@@ -239,8 +240,8 @@ export function EntryFullEditor({
 
       {/* Senses & Interlinear Examples */}
       <CollapsibleSection
-        title={zhCN.lexicon.sensesTitle}
-        badge={<Badge variant="mist">{`${draft.senses.length} 义项`}</Badge>}
+        title={messages.lexicon.sensesTitle}
+        badge={<Badge variant="mist">{`${draft.senses.length}`}</Badge>}
         defaultOpen
       >
         <SenseEditor
@@ -252,18 +253,19 @@ export function EntryFullEditor({
 
       {/* Etymology, Morphology Tree & Semantic Relations */}
       <CollapsibleSection
-        title={zhCN.lexicon.morphologyTitle}
-        badge={<Badge variant="mist">{`${entryRelationsCount} 关联`}</Badge>}
+        title={messages.lexicon.morphologyTitle}
+        badge={<Badge variant="mist">{`${entryRelationsCount}`}</Badge>}
         defaultOpen
       >
         <div className="space-y-4">
-          <Field label="词源与构词笔记">
+          <Field label={messages.lexicon.etymologyNoteLabel}>
             {({ id }) => (
               <Textarea
+                autoResize
                 id={id}
                 rows={2}
                 value={draft.etymologyNote}
-                placeholder="记录原始词根推导、音变规律或跨语同源附注…"
+                placeholder={messages.lexicon.etymologyNotePlaceholder}
                 onChange={(e) =>
                   patchDraft((prev) => ({ ...prev, etymologyNote: e.target.value }))
                 }
@@ -293,14 +295,14 @@ export function EntryFullEditor({
 
       {/* Tags & Project Custom Fields */}
       <CollapsibleSection
-        title="标签与自定义字段"
-        badge={<Badge variant="mist">{`${draft.tagIds.length} 标签 · ${project.customFields.length} 字段`}</Badge>}
+        title={messages.lexicon.tagsAndFieldsTitle}
+        badge={<Badge variant="mist">{`${draft.tagIds.length} · ${project.customFields.length}`}</Badge>}
         defaultOpen={false}
       >
         <div className="space-y-5">
           <div className="space-y-2">
             <span className="block text-[13px] font-semibold text-ink">
-              {zhCN.lexicon.tagsTitle}
+              {messages.lexicon.tagsTitle}
             </span>
             <TagEditor
               availableTags={project.tags}
@@ -312,7 +314,7 @@ export function EntryFullEditor({
 
           <div className="space-y-2 border-t border-[var(--line-subtle)] pt-4">
             <span className="block text-[13px] font-semibold text-ink">
-              {zhCN.lexicon.customFieldsTitle}
+              {messages.lexicon.customFieldsTitle}
             </span>
             <CustomFieldEditor
               definitions={project.customFields}
@@ -328,9 +330,9 @@ export function EntryFullEditor({
       {/* Unknown External Fields Preservation */}
       {extraEntries.length > 0 ? (
         <CollapsibleSection
-          title="附加导入字段"
-          subtitle="导入时未匹配到标准栏位的附加内容，导出时原样保留。"
-          badge={<Badge variant="mist">{`${extraEntries.length} 项`}</Badge>}
+          title={messages.lexicon.extraFieldsTitle}
+          subtitle={messages.lexicon.extraFieldsSubtitle}
+          badge={<Badge variant="mist">{`${extraEntries.length}`}</Badge>}
           defaultOpen={false}
         >
           <div className="space-y-2">
@@ -376,39 +378,39 @@ export function EntryFullEditor({
             />
           }
         >
-          {isNewDraft ? '放弃新建' : '删除词条'}
+          {isNewDraft ? messages.lexicon.discardDraft : messages.lexicon.deleteEntry}
         </Button>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {savedFlag ? (
             <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--status-success)]">
               <Check className="size-3.5" aria-hidden="true" />
-              已保存
+              {messages.lexicon.savedNotice}
             </span>
           ) : null}
           <Button
             type="button"
             variant="filled"
             size="sm"
-            title="保存 (Ctrl+S)"
+            title="Ctrl+S"
             disabled={saving || !draft.headword.trim()}
             onClick={() => void handleSave()}
             leadingIcon={<Save className="size-3.5" aria-hidden="true" />}
           >
-            {saving ? '保存中…' : '保存'}
+            {saving ? messages.lexicon.saving : messages.lexicon.save}
           </Button>
         </div>
       </Card>
 
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent
-          title="确认删除词条"
-          description={`即将永久删除词条「${draft.headword}」及其关联的构词/语义关系，此操作不可撤销。`}
+          title={messages.lexicon.deleteConfirmTitle}
+          description={messages.lexicon.deleteConfirmDesc(draft.headword)}
           footer={
             <>
               <DialogClose asChild>
                 <Button type="button" variant="ghost" size="sm">
-                  取消
+                  {messages.lexicon.cancel}
                 </Button>
               </DialogClose>
               <Button
@@ -418,13 +420,13 @@ export function EntryFullEditor({
                 disabled={deleting}
                 onClick={() => void handleConfirmDelete()}
               >
-                {deleting ? '删除中…' : '确认删除'}
+                {deleting ? messages.lexicon.deleting : messages.lexicon.deleteConfirmAction}
               </Button>
             </>
           }
         >
           <p className="m-0 text-[13px] text-ink-secondary">
-            删除后词表索引与相关派生谱系将自动更新。
+            {messages.lexicon.deleteConfirmHint}
           </p>
         </DialogContent>
       </Dialog>

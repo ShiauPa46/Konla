@@ -68,8 +68,31 @@
 
 ---
 
+## `[Unreleased]`：移动端原生体验、完整 IPA 2020 输入盘、三语国际化与节日彩蛋（已落地待发布 ✅）
+
+- **移动端体验、字号与视觉动效**：
+  - 根字号调整为移动端 `16px` / 桌面端 `14.5px`，拉齐原生应用阅读与触控比例；
+  - 移动端通过 `fonts.googleapis.cn` 引入 `Noto Sans SC/TC` 与 `Noto Serif SC/TC`（搭配 Workbox 运行时离线缓存与 `:lang(zh-TW)` 台湾字形优先）；
+  - 移动端「界面主题」三态开关改为三等分单行网格（`跟随系统` | `日间` | `夜间`），修复换行挤压；
+  - 修复全局设置页「外观与字体」内部间距不对称问题（等距 `divide-y` 行布局，标签精准垂直居中）；
+  - 补齐 `--duration-normal` / `--ease-standard` 变量，完善页面进场、移动端二级页滑入（`.konla-mobile-push`）、`Dialog` / `Popover` 缩放淡入与 `CollapsibleSection` 高度展开收起动效（遵循 `prefers-reduced-motion`）。
+- **词典工作台与完整 IPA 2020 输入盘**：
+  - 新增完整 2020 修订版国际音标输入盘（`src/data/ipa-2020.ts` + `IpaChartPad`），移除多余字体名标注，默认隐藏可展开，并同步集成至项目设置的快捷 IPA 音标栏（`toggle` 勾选模式）；
+  - 多语言释义、用法附注、例句与译文升级为自动换行全宽文本框（`Textarea autoResize`，基于 `field-sizing: content` + `scrollHeight` 回退），修复长文本截断与桌面窄分栏挤压；
+  - 例句逐词对齐预览将 IPA 音标置于词汇上方（分词数一致时实现 `IPA → 原语词 → 词素标注` 三行垂直对齐）；
+  - 词表新增排序选择器（词头 A→Z / 词头 Z→A / 最近更新 / 最早创建 / 按编纂状态）；
+  - 全站按钮统一将「互导」改为「导入/导出」；手机端进入二级词条编辑页时自动隐藏词典子工具栏与底部 4 栏导航栏。
+- **PWA 应用内即时更新**：
+  - `vite-plugin-pwa` 切换为 `registerType: 'prompt'` + `cleanupOutdatedCaches: true` 并接入 `workbox-window`（`src/lib/pwa-update.ts`），顶栏支持「发现新版本 · 立即更新」横幅，设置页「关于 Konla」提供「检查更新」按钮，无需手动清除网页数据。
+- **ISO 639 语言表、三语国际化与节日彩蛋**：
+  - 新增 `src/data/iso-languages.ts`（完整 ISO 639-1 184 项代码及常用 BCP-47/造语代码，主要语言附 `zh-CN` / `zh-TW` / `en` 译名，其余展示 ISO 代码）及项目设置页可搜索「从 ISO 语言表添加」选择器；
+  - 新增 `zh-TW`（臺灣繁體，嚴格區分「語言」與「文字 / 書寫系統」）与 `en`（English）完整界面翻译（`src/i18n/` + `src/stores/locale-store.ts`）；
+  - 新增首页本地时区与节日（元旦、春节、万圣节、圣诞节）随机问候语（`src/data/greetings.ts`），并支持圣诞节前后一周（12/18–1/1）可开关的圣诞节菜单、节日问候与轻柔飘雪（`ChristmasSeasonalMenu`）。
+
+---
+
 ## 远期演进（v2+ 探索方向 🔭）
 
-- `.po` 国际化文件与多语言界面支持；
+- 基于既有三语字典（`zh-CN` / `zh-TW` / `en`）扩展 `.po` 社区译文管线与更多界面语言；
 - 音变规则推演器（Sound Change Applier）与词形变位表生成；
 - 基于 `LexiconRepository` 的可选云同步适配器（Cloudflare Workers / EdgeOne Pages）与 Tauri 桌面端封装。

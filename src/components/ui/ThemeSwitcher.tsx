@@ -1,5 +1,5 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
-import { zhCN } from '@/i18n/zh-CN';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { useThemeStore, type ThemePreference } from '@/stores/theme-store';
 import { Button } from './Button';
@@ -11,17 +11,18 @@ export interface ThemeSwitcherProps {
 
 /**
  * 主题切换控件：
- * - tri-state（设置/个性化面板）：显式展示 跟随系统（含当前解析结果）/ 日间 / 夜间
+ * - tri-state（设置/个性化面板）：手机端采用三等分网格与精简短标签，桌面端展示完整说明，避免换行压缩
  * - compact（带文字胶囊）：图标 + 文案快速切换
- * - icon（极简顶栏图标）：纯日间/夜间图标开关，保持应用顶栏清爽
+ * - icon（极简顶栏图标）：纯日间/夜间图标开关
  */
 export function ThemeSwitcher({ variant = 'tri-state', className }: ThemeSwitcherProps) {
+  const { messages } = useI18n();
   const { preference, systemTheme, resolvedTheme, setPreference, toggleTwoState } =
     useThemeStore();
 
   if (variant === 'icon') {
     const isDark = resolvedTheme === 'dark';
-    const nextLabel = isDark ? zhCN.theme.toggleToLight : zhCN.theme.toggleToDark;
+    const nextLabel = isDark ? messages.theme.toggleToLight : messages.theme.toggleToDark;
     return (
       <Button
         variant="ghost"
@@ -42,7 +43,7 @@ export function ThemeSwitcher({ variant = 'tri-state', className }: ThemeSwitche
 
   if (variant === 'compact') {
     const isDark = resolvedTheme === 'dark';
-    const nextLabel = isDark ? zhCN.theme.toggleToLight : zhCN.theme.toggleToDark;
+    const nextLabel = isDark ? messages.theme.toggleToLight : messages.theme.toggleToDark;
     return (
       <Button
         variant="outlined"
@@ -59,43 +60,52 @@ export function ThemeSwitcher({ variant = 'tri-state', className }: ThemeSwitche
         }
         className={className}
       >
-        <span className="hidden sm:inline">{isDark ? '夜间' : '日间'}</span>
+        <span className="hidden sm:inline">
+          {isDark ? messages.theme.darkShort : messages.theme.lightShort}
+        </span>
       </Button>
     );
   }
 
   const systemHint =
-    systemTheme === 'dark' ? zhCN.theme.systemDarkHint : zhCN.theme.systemLightHint;
+    systemTheme === 'dark' ? messages.theme.systemDarkHint : messages.theme.systemLightHint;
 
   const options: Array<{
     value: ThemePreference;
-    label: string;
+    fullLabel: string;
+    shortLabel: string;
     icon: typeof Monitor;
   }> = [
-    { value: 'system', label: `${zhCN.theme.system} (${systemHint})`, icon: Monitor },
-    { value: 'light', label: zhCN.theme.light, icon: Sun },
-    { value: 'dark', label: zhCN.theme.dark, icon: Moon },
+    {
+      value: 'system',
+      fullLabel: `${messages.theme.system} (${systemHint})`,
+      shortLabel: messages.theme.systemShort,
+      icon: Monitor,
+    },
+    { value: 'light', fullLabel: messages.theme.light, shortLabel: messages.theme.lightShort, icon: Sun },
+    { value: 'dark', fullLabel: messages.theme.dark, shortLabel: messages.theme.darkShort, icon: Moon },
   ];
 
   return (
     <div
       role="group"
-      aria-label={zhCN.theme.label}
+      aria-label={messages.theme.label}
       className={cn(
-        'inline-flex flex-wrap items-center gap-0.5 rounded-[var(--radius-md)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)] p-1',
+        'grid w-full grid-cols-3 gap-1 rounded-[var(--radius-md)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)] p-1 sm:inline-flex sm:w-auto sm:items-center',
         className
       )}
     >
-      {options.map(({ value, label, icon: Icon }) => {
+      {options.map(({ value, fullLabel, shortLabel, icon: Icon }) => {
         const active = preference === value;
         return (
           <button
             key={value}
             type="button"
             aria-pressed={active}
+            title={fullLabel}
             onClick={() => setPreference(value)}
             className={cn(
-              'inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 py-1 text-[12px] font-medium transition-all duration-[var(--duration-fast)]',
+              'inline-flex min-h-[34px] cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-all duration-[var(--duration-fast)] sm:min-h-[30px] sm:py-1',
               active
                 ? 'bg-[var(--surface-card)] text-[var(--color-primary)] shadow-[var(--shadow-xs)]'
                 : 'text-ink-secondary hover:text-ink',
@@ -103,7 +113,8 @@ export function ThemeSwitcher({ variant = 'tri-state', className }: ThemeSwitche
             )}
           >
             <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>{label}</span>
+            <span className="sm:hidden">{shortLabel}</span>
+            <span className="hidden sm:inline">{fullLabel}</span>
           </button>
         );
       })}

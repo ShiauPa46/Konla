@@ -17,7 +17,7 @@ export function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          'z-50 rounded-[var(--radius-lg)] border border-[var(--line-hairline)] bg-[var(--surface-card)] p-3.5 text-ink shadow-[var(--shadow-md)]',
+          'konla-popover-content z-50 rounded-[var(--radius-lg)] border border-[var(--line-hairline)] bg-[var(--surface-card)] p-3.5 text-ink shadow-[var(--shadow-md)]',
           'focus:outline-none',
           className
         )}

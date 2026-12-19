@@ -69,8 +69,8 @@ export function CollapsibleSection({
         {actions ? <div className="flex shrink-0 items-center gap-1.5">{actions}</div> : null}
       </div>
 
-      <CollapsiblePrimitive.Content className="border-t border-[var(--line-subtle)] px-5 py-4 sm:px-6">
-        {children}
+      <CollapsiblePrimitive.Content className="konla-collapsible-content border-t border-[var(--line-subtle)]">
+        <div className="px-5 py-4 sm:px-6">{children}</div>
       </CollapsiblePrimitive.Content>
     </CollapsiblePrimitive.Root>
   );

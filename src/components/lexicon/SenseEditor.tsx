@@ -5,7 +5,7 @@ import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import type { GlossLanguage, Sense } from '@/domain/types';
-import { zhCN } from '@/i18n/zh-CN';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { ExampleEditor } from './ExampleEditor';
 import { MultilingualGlossEditor } from './MultilingualGlossEditor';
@@ -29,6 +29,7 @@ export function SenseEditor({
   disabled = false,
   className,
 }: SenseEditorProps) {
+  const { messages } = useI18n();
   const handleAddSense = () => {
     const next: Sense = {
       id: `sn_${Date.now().toString(36)}`,
@@ -55,10 +56,10 @@ export function SenseEditor({
   return (
     <div className={cn('flex flex-col gap-3', className)}>
       {senses.map((sense, index) => {
-        const primaryPreview =
-          sense.glosses[glossLanguages.find((l) => l.isPrimary)?.code ?? 'zh-CN'] ??
-          Object.values(sense.glosses)[0] ??
-          '未填写释义';
+          const primaryPreview =
+            sense.glosses[glossLanguages.find((l) => l.isPrimary)?.code ?? 'zh-CN'] ??
+            Object.values(sense.glosses)[0] ??
+            messages.lexicon.noGlossYet;
 
         return (
           <CollapsibleSection
@@ -91,15 +92,15 @@ export function SenseEditor({
             }
           >
             <div className="flex flex-col gap-3.5">
-              <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[135px_minmax(0,1fr)]">
+              <div className="flex min-w-0 flex-col gap-1.5">
                 <span className="text-[12.5px] font-semibold text-ink-secondary">
-                  语义域 / 范畴
+                  {messages.lexicon.senseDomainLabel}
                 </span>
                 <Input
                   aria-label={`义项 ${index + 1} 语义域`}
                   value={sense.semanticDomain ?? ''}
                   disabled={disabled}
-                  placeholder="例如：水文与天色、草木与民俗、诗意引申"
+                  placeholder={messages.lexicon.senseDomainPlaceholder}
                   onChange={(e) =>
                     handleUpdate(sense.id, { semanticDomain: e.target.value })
                   }
@@ -108,7 +109,7 @@ export function SenseEditor({
 
               <div className="flex flex-col gap-1.5">
                 <span className="text-[12.5px] font-semibold text-ink-secondary">
-                  多语言释义
+                  {messages.lexicon.multilingualGlossLabel}
                 </span>
                 <MultilingualGlossEditor
                   glossLanguages={glossLanguages}
@@ -120,14 +121,15 @@ export function SenseEditor({
 
               <div className="flex flex-col gap-1.5">
                 <span className="text-[12.5px] font-semibold text-ink-secondary">
-                  用法与语境附注
+                  {messages.lexicon.definitionNotesLabel}
                 </span>
                 <Textarea
+                  autoResize
                   rows={2}
                   disabled={disabled}
                   aria-label={`义项 ${index + 1} 用法附注`}
                   value={sense.definitionNotes ?? ''}
-                  placeholder="记录搭配格位、语用限制或文化注记（可选）"
+                  placeholder={messages.lexicon.definitionNotesPlaceholder}
                   onChange={(e) =>
                     handleUpdate(sense.id, { definitionNotes: e.target.value })
                   }
@@ -136,7 +138,7 @@ export function SenseEditor({
 
               <div className="flex flex-col gap-2 border-t border-[var(--line-subtle)] pt-3">
                 <span className="text-[12.5px] font-semibold text-ink-secondary">
-                  {zhCN.lexicon.examplesTitle}
+                  {messages.lexicon.examplesTitle}
                 </span>
                 <ExampleEditor
                   examples={sense.examples}
@@ -158,7 +160,7 @@ export function SenseEditor({
           leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
           onClick={handleAddSense}
         >
-          {zhCN.lexicon.addSense}
+          {messages.lexicon.addSense}
         </Button>
       </div>
     </div>

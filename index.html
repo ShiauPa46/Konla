@@ -20,12 +20,18 @@
         var meta = document.querySelector('meta[name="color-scheme"]');
         var stored = null;
         var storedHeadword = null;
+        var storedLocale = null;
         try {
           stored = localStorage.getItem('konla-color-scheme');
           storedHeadword = localStorage.getItem('konla-headword-font');
+          storedLocale = localStorage.getItem('konla-locale');
         } catch (_e) {
           stored = null;
           storedHeadword = null;
+          storedLocale = null;
+        }
+        if (storedLocale === 'zh-TW' || storedLocale === 'en' || storedLocale === 'zh-CN') {
+          document.documentElement.lang = storedLocale;
         }
         var isExplicit = stored === 'light' || stored === 'dark';
         if (meta) {
@@ -43,6 +49,12 @@
       })();
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.cn" />
+    <link rel="preconnect" href="https://fonts.gstatic.cn" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.cn/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&family=Noto+Serif+TC:wght@600;700&display=swap"
+    />
     <title>Konla · 人造语言词典工坊</title>
   </head>
   <body>

@@ -3,8 +3,10 @@ import {
   Download,
   ExternalLink,
   Palette,
+  RefreshCw,
   Settings,
   SlidersHorizontal,
+  Snowflake,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -17,15 +19,27 @@ import { Card } from '@/components/ui/Card';
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/Dialog';
 import { HeadwordFontSwitcher } from '@/components/ui/HeadwordFontSwitcher';
+import { Select } from '@/components/ui/Select';
+import { Switch } from '@/components/ui/Switch';
 import { ThemeSwitcher } from '@/components/ui/ThemeSwitcher';
 import { ImportExportDialog } from '@/components/workspace/ImportExportDialog';
 import { APP_VERSION, CHANGELOG_ENTRIES } from '@/data/changelog';
+import { isChristmasSeason } from '@/data/greetings';
 import { EXAMPLE_PROJECT_IDS } from '@/domain/example-data';
-import { zhCN } from '@/i18n/zh-CN';
+import { SUPPORTED_LOCALES, useI18n, type AppLocale } from '@/i18n';
 import { usePwaInstall } from '@/lib/pwa-install';
+import { usePwaUpdateStore } from '@/lib/pwa-update';
+import { useUiStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 export function SettingsPage() {
+  const { locale, messages, setLocale } = useI18n();
+  const {
+    christmasEnabled,
+    christmasSnowEnabled,
+    setChristmasEnabled,
+    setChristmasSnowEnabled,
+  } = useUiStore();
   const {
     driverName,
     projects,
@@ -36,6 +50,13 @@ export function SettingsPage() {
   } = useWorkspaceStore();
 
   const { isInstalled, canPromptInstall, isIosSafari, promptInstall } = usePwaInstall();
+  const {
+    needRefresh,
+    checking,
+    status: updateStatus,
+    checkForUpdate,
+    applyUpdate,
+  } = usePwaUpdateStore();
 
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [importExportOpen, setImportExportOpen] = useState(false);
@@ -44,6 +65,7 @@ export function SettingsPage() {
   const totalEntries = Object.values(entryCountsByProject).reduce((sum, n) => sum + n, 0);
   const hasExampleProjects = projects.some((p) => EXAMPLE_PROJECT_IDS.includes(p.id));
   const latestRelease = CHANGELOG_ENTRIES[0];
+  const showSeasonalSection = isChristmasSeason();
 
   const handleConfirmClear = async () => {
     setClearing(true);
@@ -60,24 +82,49 @@ export function SettingsPage() {
       <div className="mx-auto w-full max-w-4xl space-y-6">
         <h1 className="m-0 flex items-center gap-2.5 font-serif text-[26px] font-bold tracking-tight text-ink sm:text-[30px]">
           <Settings className="size-5 text-[var(--color-primary)]" aria-hidden="true" />
-          <span>全局设置</span>
+          <span>{messages.settings.title}</span>
         </h1>
 
-        {/* 1. 外观与字体 */}
-        <Card variant="outlined" padding="md" className="space-y-4">
-          <h2 className="m-0 border-b border-[var(--line-subtle)] pb-3 font-ui text-[15px] font-semibold text-ink">
-            外观与字体
-          </h2>
+        {/* 1. 外观与字体（严格等距 divide-y 行布局，确保标签居中对齐） */}
+        <Card variant="outlined" padding="none" className="overflow-hidden">
+          <div className="border-b border-[var(--line-subtle)] px-5 py-4 sm:px-6">
+            <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
+              {messages.settings.appearanceTitle}
+            </h2>
+          </div>
 
-          <div className="divide-y divide-[var(--line-subtle)]">
-            <div className="flex flex-wrap items-center justify-between gap-4 py-3 first:pt-1">
-              <span className="text-[14px] font-medium text-ink">界面主题</span>
+          <div className="divide-y divide-[var(--line-subtle)] px-5 sm:px-6">
+            {/* 界面语言 */}
+            <div className="flex flex-col gap-2.5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <span className="text-[14px] font-medium text-ink">
+                {messages.settings.interfaceLanguage}
+              </span>
+              <Select
+                ariaLabel={messages.settings.interfaceLanguage}
+                value={locale}
+                onValueChange={(next) => setLocale(next as AppLocale)}
+                options={SUPPORTED_LOCALES.map((opt) => ({
+                  value: opt.code,
+                  label: opt.nativeLabel,
+                }))}
+                className="w-full sm:w-52"
+              />
+            </div>
+
+            {/* 界面主题 */}
+            <div className="flex flex-col gap-2.5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <span className="text-[14px] font-medium text-ink">
+                {messages.settings.themeLabel}
+              </span>
               <ThemeSwitcher variant="tri-state" />
             </div>
 
-            <div className="space-y-3 pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <span className="text-[14px] font-medium text-ink">词头字体</span>
+            {/* 词头字体 */}
+            <div className="space-y-3 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="text-[14px] font-medium text-ink">
+                  {messages.settings.headwordFontLabel}
+                </span>
                 <HeadwordFontSwitcher />
               </div>
               <div className="rounded-[var(--radius-md)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/55 px-4 py-3">
@@ -89,12 +136,56 @@ export function SettingsPage() {
           </div>
         </Card>
 
+        {/* 1.5 节日氛围（仅在圣诞节前后一周展示） */}
+        {showSeasonalSection ? (
+          <Card variant="outlined" padding="none" className="overflow-hidden">
+            <div className="flex items-center gap-2 border-b border-[var(--line-subtle)] px-5 py-4 sm:px-6">
+              <Snowflake className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
+              <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
+                {messages.settings.seasonalSectionTitle}
+              </h2>
+            </div>
+
+            <div className="divide-y divide-[var(--line-subtle)] px-5 sm:px-6">
+              <div className="flex items-center justify-between gap-4 py-4">
+                <div className="min-w-0">
+                  <span className="block text-[14px] font-medium text-ink">
+                    {messages.settings.christmasLabel}
+                  </span>
+                  <span className="block text-[12px] text-ink-muted">
+                    {messages.settings.christmasDesc}
+                  </span>
+                </div>
+                <Switch
+                  checked={christmasEnabled}
+                  aria-label={messages.settings.christmasLabel}
+                  onCheckedChange={setChristmasEnabled}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-4 py-4">
+                <span className="text-[14px] font-medium text-ink">
+                  {messages.settings.christmasSnowLabel}
+                </span>
+                <Switch
+                  checked={christmasSnowEnabled}
+                  disabled={!christmasEnabled}
+                  aria-label={messages.settings.christmasSnowLabel}
+                  onCheckedChange={setChristmasSnowEnabled}
+                />
+              </div>
+            </div>
+          </Card>
+        ) : null}
+
         {/* 2. 数据与备份 */}
         <Card variant="outlined" padding="md" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line-subtle)] pb-3">
-            <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">数据与备份</h2>
+            <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
+              {messages.settings.dataTitle}
+            </h2>
             <span className="text-[12.5px] text-ink-muted">
-              {projects.length} 个项目 · {totalEntries} 条词条
+              {messages.settings.dataSummary(projects.length, totalEntries)}
             </span>
           </div>
 
@@ -105,7 +196,7 @@ export function SettingsPage() {
               onClick={() => setImportExportOpen(true)}
               leadingIcon={<ArrowUpDown className="size-3.5" aria-hidden="true" />}
             >
-              导入 / 导出
+              {messages.settings.importExport}
             </Button>
 
             {hasExampleProjects ? (
@@ -115,7 +206,7 @@ export function SettingsPage() {
                 onClick={() => void removeExampleWorkspace()}
                 leadingIcon={<Trash2 className="size-3.5" aria-hidden="true" />}
               >
-                {zhCN.workspace.removeExampleButton}
+                {messages.workspace.removeExampleButton}
               </Button>
             ) : (
               <Button
@@ -124,14 +215,14 @@ export function SettingsPage() {
                 onClick={() => void loadExampleWorkspace()}
                 leadingIcon={<Sparkles className="size-3.5" aria-hidden="true" />}
               >
-                {zhCN.workspace.loadExampleShort}
+                {messages.workspace.loadExampleShort}
               </Button>
             )}
 
             <Button variant="outlined" size="sm" asChild>
               <Link to="/project-settings">
                 <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-                <span>当前项目设置</span>
+                <span>{messages.settings.currentProjectSettings}</span>
               </Link>
             </Button>
 
@@ -142,29 +233,35 @@ export function SettingsPage() {
               onClick={() => setClearConfirmOpen(true)}
               leadingIcon={<Trash2 className="size-3.5" aria-hidden="true" />}
             >
-              清空全部数据
+              {messages.settings.clearAllData}
             </Button>
           </div>
 
-          <p className="m-0 text-[12px] text-ink-muted">{zhCN.workspace.examplePurposeHint}</p>
+          <p className="m-0 text-[12px] text-ink-muted">{messages.workspace.examplePurposeHint}</p>
         </Card>
 
         {/* 3. 开发者设置（含设计规范工坊入口） */}
-        <CollapsibleSection title="开发者设置" defaultOpen={false}>
+        <CollapsibleSection title={messages.settings.developerTitle} defaultOpen={false}>
           <div className="space-y-4">
             <div className="grid gap-3 text-[12.5px] sm:grid-cols-3">
               <div className="rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/45 px-3.5 py-2.5">
-                <span className="block text-[11px] text-ink-muted">存储方式</span>
+                <span className="block text-[11px] text-ink-muted">
+                  {messages.settings.storageDriverLabel}
+                </span>
                 <span className="font-mono font-semibold text-ink">{driverName}</span>
               </div>
               <div className="rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/45 px-3.5 py-2.5">
-                <span className="block text-[11px] text-ink-muted">项目数</span>
+                <span className="block text-[11px] text-ink-muted">
+                  {messages.settings.projectsCountLabel}
+                </span>
                 <span className="font-display text-[16px] font-semibold text-ink">
                   {projects.length}
                 </span>
               </div>
               <div className="rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/45 px-3.5 py-2.5">
-                <span className="block text-[11px] text-ink-muted">词条数</span>
+                <span className="block text-[11px] text-ink-muted">
+                  {messages.settings.entriesCountLabel}
+                </span>
                 <span className="font-display text-[16px] font-semibold text-ink">
                   {totalEntries}
                 </span>
@@ -175,14 +272,14 @@ export function SettingsPage() {
               <Button variant="outlined" size="sm" asChild>
                 <Link to="/design-system">
                   <Palette className="size-3.5" aria-hidden="true" />
-                  <span>打开设计规范工坊</span>
+                  <span>{messages.settings.openDesignSystem}</span>
                 </Link>
               </Button>
             </div>
           </div>
         </CollapsibleSection>
 
-        {/* 4. 关于 Konla 与更新日志 */}
+        {/* 4. 关于 Konla、检查更新与更新日志 */}
         <Card variant="tonal" padding="md" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <KonlaLogo
@@ -194,23 +291,62 @@ export function SettingsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="sky">{APP_VERSION}</Badge>
               <Badge variant="sage">GNU AGPL-3.0</Badge>
-              {isInstalled ? <Badge variant="mist">已作为应用运行</Badge> : null}
+              {isInstalled ? (
+                <Badge variant="mist">{messages.settings.runningAsAppBadge}</Badge>
+              ) : null}
             </div>
           </div>
 
           <p className="m-0 text-[13.5px] leading-relaxed text-ink-secondary">
-            面向人造语言创作者的离线词典工具，词典数据保存在本机。支持安装为桌面或移动应用离线独立使用。
+            {messages.settings.aboutDescription}
           </p>
+
+          {/* Check for Updates Row */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-tint)] bg-[var(--surface-card)] px-4 py-3 text-[12.5px]">
+            <div className="flex min-w-0 items-center gap-2 text-ink-secondary">
+              <RefreshCw
+                className={`size-4 shrink-0 text-[var(--color-primary)] ${checking ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span className="min-w-0">
+                {needRefresh
+                  ? messages.settings.updateReadyHint
+                  : updateStatus === 'up-to-date'
+                    ? messages.settings.upToDateHint
+                    : `${messages.settings.checkUpdateButton} · ${APP_VERSION}`}
+              </span>
+            </div>
+            {needRefresh ? (
+              <Button
+                type="button"
+                variant="filled"
+                size="sm"
+                onClick={() => void applyUpdate()}
+              >
+                {messages.shell.updateNowButton}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outlined"
+                size="sm"
+                disabled={checking}
+                onClick={() => void checkForUpdate()}
+              >
+                {checking ? messages.settings.checkingUpdate : messages.settings.checkUpdateButton}
+              </Button>
+            )}
+          </div>
 
           {!isInstalled ? (
             <div className="flex flex-wrap items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-tint)] bg-[var(--surface-card)] px-4 py-3 text-[12.5px] text-ink-secondary">
               <Download className="size-4 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 {canPromptInstall
-                  ? '当前浏览器支持将 Konla 安装为本地应用。'
+                  ? messages.settings.installPromptAvailable
                   : isIosSafari
-                    ? '在 Safari 中点击「分享」→「添加到主屏幕」，即可作为独立应用使用。'
-                    : '可通过浏览器的「安装应用 / 添加到主屏幕」功能将 Konla 安装至本机桌面。'}
+                    ? messages.settings.installPromptIos
+                    : messages.settings.installPromptDesktop}
               </span>
               {canPromptInstall ? (
                 <Button
@@ -219,7 +355,7 @@ export function SettingsPage() {
                   size="sm"
                   onClick={() => void promptInstall()}
                 >
-                  安装为应用
+                  {messages.settings.installAsAppButton}
                 </Button>
               ) : null}
             </div>
@@ -229,7 +365,7 @@ export function SettingsPage() {
             <div className="space-y-3 border-t border-[var(--line-subtle)] pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="m-0 font-ui text-[14.5px] font-semibold text-ink">
-                  更新日志 · {latestRelease.version}
+                  {messages.settings.changelogHeading(latestRelease.version)}
                 </h2>
                 <span className="font-mono text-[12px] text-ink-muted">
                   {latestRelease.date}
@@ -260,7 +396,7 @@ export function SettingsPage() {
               rel="noreferrer"
               className="inline-flex items-center gap-1 font-medium text-[var(--color-primary)] hover:underline"
             >
-              <span>作者主页 · ShiauPa.top</span>
+              <span>{messages.settings.authorSiteLabel}</span>
               <ExternalLink className="size-3.5" aria-hidden="true" />
             </a>
             <a
@@ -269,7 +405,7 @@ export function SettingsPage() {
               rel="noreferrer"
               className="inline-flex items-center gap-1 font-medium text-[var(--color-primary)] hover:underline"
             >
-              <span>GitHub · ShiauPa46/Konla</span>
+              <span>{messages.settings.githubRepoLabel}</span>
               <ExternalLink className="size-3.5" aria-hidden="true" />
             </a>
           </div>
@@ -280,13 +416,13 @@ export function SettingsPage() {
 
       <Dialog open={clearConfirmOpen} onOpenChange={setClearConfirmOpen}>
         <DialogContent
-          title="确认清空全部数据"
-          description="将删除本机保存的所有语言项目、词条、关联关系与自定义字体，且无法恢复。"
+          title={messages.settings.clearDialogTitle}
+          description={messages.settings.clearDialogDesc}
           footer={
             <>
               <DialogClose asChild>
                 <Button type="button" variant="ghost" size="sm">
-                  取消
+                  {messages.settings.cancel}
                 </Button>
               </DialogClose>
               <Button
@@ -296,13 +432,13 @@ export function SettingsPage() {
                 disabled={clearing}
                 onClick={() => void handleConfirmClear()}
               >
-                {clearing ? '清空中…' : '确认清空'}
+                {clearing ? messages.settings.clearing : messages.settings.confirmClear}
               </Button>
             </>
           }
         >
           <p className="m-0 text-[13px] text-ink-secondary">
-            清空后仍可随时重新新建项目或载入示例语言。
+            {messages.settings.clearDialogHint}
           </p>
         </DialogContent>
       </Dialog>

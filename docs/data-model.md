@@ -1,6 +1,6 @@
 # Konla 数据模型设计
 
-> 状态：`v0.1.0-alpha` 已发布。v1 Zod 契约、Dexie.js 本地仓储层（`konla-workspace-v1`）及 `.konla` / JSON / CSV / TSV / LIFT 导入导出引擎已全面落地并通过测试。
+> 状态：`v0.1.0-alpha` 已发布；`[Unreleased]` 已落地 ISO 639 释义语言表、IPA 2020 完整数据集、三语字典（`zh-CN` / `zh-TW` / `en`）、时区/节日问候语及前端 UI/PWA 更新状态。v1 Zod 契约、Dexie.js 本地仓储层（`konla-workspace-v1`）及 `.konla` / JSON / CSV / TSV / LIFT 导入导出引擎运行稳定。
 
 ## 1. 核心架构原则
 
@@ -160,3 +160,23 @@
 - `APP_VERSION`：当前发布版本字符串（`'v0.1.0-alpha'`，与 `package.json` 的 `0.1.0-alpha` 对应）。
 - `ChangelogRelease`：`{ version, date, summary, sections: Array<{ title, items }> }`。
 - `CHANGELOG_ENTRIES`：按发布倒序排列的更新日志列表。
+
+---
+
+## 7. 静态语言学数据集与前端偏好状态（`[Unreleased]`）
+
+除持久化至 IndexedDB 的核心业务实体外，应用在本地模块与 `localStorage` 中维护以下辅助数据与界面偏好：
+
+1. **ISO 639 释义语言目录**（[iso-languages.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/data/iso-languages.ts)）
+   - `IsoLanguageEntry`：`{ code: string; names?: Partial<Record<AppLocale, string>> }`，覆盖完整 **184 项 ISO 639-1** 代码及常用 BCP-47 / 造语代码（`zh-CN`、`zh-TW`、`zh-HK`、`pt-BR`、`es-419`、`yue`、`nan`、`tok`、`tlh`、`qya`、`sjn`）。
+   - 主要语言提供 `zh-CN`、`zh-TW`（严格区分语言与文字，如「中文（簡體字）」/「中文（臺灣繁體字）」）、`en` 本地化译名；其余语种直接返回 ISO 代码。
+   - 辅助函数：`getIsoLanguageLabel(code, locale)`、`searchIsoLanguages(query, locale, limit?)`。
+2. **国际音标表（2020 修订版）数据集**（[ipa-2020.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/data/ipa-2020.ts)）
+   - 收录肺部气流辅音 `11 × 8` 矩阵（含不可能格标记与清/浊配对）、非肺部气流辅音（搭嘴音、内爆音、挤喉音）、其他符号与连音弧、元音矩阵、全部附加符号（虚线圆 `◌` 展示与纯组合字符插入值分离）、超音段与声调符号。
+3. **本地时区与节日问候语**（[greetings.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/data/greetings.ts)）
+   - `FestivalKey`：`'new-year' | 'spring-festival' | 'halloween' | 'christmas'`（含 2024–2035 农历春节日期表与 `Intl` 回退）。
+   - `DayPeriod`：`'late-night' | 'morning' | 'noon' | 'afternoon' | 'evening' | 'night'`。
+   - `isChristmasSeason(date)`：覆盖圣诞节前后一周（12 月 18 日～次年 1 月 1 日），驱动圣诞节菜单与飘雪动效触发窗口。
+4. **前端偏好 Store（`localStorage`）**
+   - `src/stores/locale-store.ts`：`konla-locale`（`'zh-CN' | 'zh-TW' | 'en'`，默认 `'zh-CN'`），同步更新 `<html lang>` 与 `document.title`。
+   - `src/stores/ui-store.ts`：`mobileDetailOpen`（内存态，控制手机端二级页隐藏子工具栏与底栏）及圣诞季开关 `konla-christmas-enabled`、`konla-christmas-snow`、`konla-christmas-greeting`（默认 `'1'`）。

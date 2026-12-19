@@ -1,28 +1,35 @@
 import {
   Archive,
   Check,
+  ChevronDown,
   FileUp,
   GitBranch,
+  Globe,
+  Keyboard,
   Languages,
   Plus,
+  Search,
   SlidersHorizontal,
   Sparkles,
   Tag as TagIcon,
   Trash2,
   Type,
 } from 'lucide-react';
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { IpaChartPad } from '@/components/lexicon/IpaChartPad';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover';
 import { Select } from '@/components/ui/Select';
 import { EmptyState } from '@/components/ui/StatusFeedback';
 import { Switch } from '@/components/ui/Switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { Textarea } from '@/components/ui/Textarea';
 import { CreateProjectDialog } from '@/components/workspace/CreateProjectDialog';
+import { getIsoLanguageLabel, searchIsoLanguages } from '@/data/iso-languages';
 import { createId } from '@/domain/project-factory';
 import type {
   CustomFieldDefinition,
@@ -36,7 +43,8 @@ import type {
   WritingDirection,
   WritingSystem,
 } from '@/domain/types';
-import { zhCN } from '@/i18n/zh-CN';
+import { useI18n } from '@/i18n';
+import { cn } from '@/lib/cn';
 import { triggerBrowserDownload } from '@/services/import-export';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
@@ -56,6 +64,7 @@ const CUSTOM_FIELD_TYPE_OPTIONS: Array<{ value: CustomFieldType; label: string }
 ];
 
 export function ProjectSettingsShellPage() {
+  const { locale, messages } = useI18n();
   const {
     projects,
     activeProjectId,
@@ -71,12 +80,54 @@ export function ProjectSettingsShellPage() {
 
   const [draft, setDraft] = useState<Project | null>(null);
   const [ipaQuickText, setIpaQuickText] = useState('');
+  const [ipaPadOpen, setIpaPadOpen] = useState(false);
+  const [isoPickerOpen, setIsoPickerOpen] = useState(false);
+  const [isoSearch, setIsoSearch] = useState('');
   const [savedFlag, setSavedFlag] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [customFontFamilyInput, setCustomFontFamilyInput] = useState('');
   const [uploadingFont, setUploadingFont] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+
+  const parsedQuickSymbols = useMemo(
+    () =>
+      ipaQuickText
+        .split(/[\s,，]+/)
+        .map((item) => item.trim())
+        .filter(Boolean),
+    [ipaQuickText]
+  );
+
+  const isoResults = useMemo(
+    () => searchIsoLanguages(isoSearch, locale, 80),
+    [isoSearch, locale]
+  );
+
+  const toggleQuickIpaSymbol = (symbol: string) => {
+    const exists = parsedQuickSymbols.includes(symbol);
+    const next = exists
+      ? parsedQuickSymbols.filter((s) => s !== symbol)
+      : [...parsedQuickSymbols, symbol];
+    setIpaQuickText(next.join(' '));
+    setSavedFlag(false);
+  };
+
+  const addIsoGlossLanguage = (code: string) => {
+    patchDraft((prev) => {
+      if (prev.glossLanguages.some((item) => item.code.toLowerCase() === code.toLowerCase())) {
+        return prev;
+      }
+      const next: GlossLanguage = {
+        code,
+        label: getIsoLanguageLabel(code, locale),
+        isPrimary: prev.glossLanguages.length === 0,
+      };
+      return { ...prev, glossLanguages: [...prev.glossLanguages, next] };
+    });
+    setIsoPickerOpen(false);
+    setIsoSearch('');
+  };
 
   useEffect(() => {
     if (!activeProject) {
@@ -229,7 +280,7 @@ export function ProjectSettingsShellPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="m-0 flex items-center gap-2.5 font-serif text-[26px] font-bold tracking-tight text-ink sm:text-[30px]">
             <SlidersHorizontal className="size-5 text-[var(--color-primary)]" aria-hidden="true" />
-            <span>项目设置</span>
+            <span>{messages.projectSettings.title}</span>
           </h1>
 
           {draft ? (
@@ -237,7 +288,7 @@ export function ProjectSettingsShellPage() {
               {savedFlag ? (
                 <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--status-success)]">
                   <Check className="size-3.5" aria-hidden="true" />
-                  已保存
+                  {messages.projectSettings.savedNotice}
                 </span>
               ) : null}
               <Button
@@ -247,7 +298,7 @@ export function ProjectSettingsShellPage() {
                 onClick={() => void handleExportKonla()}
                 leadingIcon={<Archive className="size-3.5" aria-hidden="true" />}
               >
-                导出语言包 (.konla)
+                {messages.projectSettings.exportPackage}
               </Button>
               <Button
                 type="button"
@@ -256,7 +307,7 @@ export function ProjectSettingsShellPage() {
                 disabled={saving || !draft.name.trim() || !draft.code.trim()}
                 onClick={() => void handleSaveDraft()}
               >
-                {saving ? '保存中…' : '保存设置'}
+                {saving ? messages.projectSettings.saving : messages.projectSettings.saveSettings}
               </Button>
             </div>
           ) : null}
@@ -264,8 +315,8 @@ export function ProjectSettingsShellPage() {
 
         {!draft || !activeProject ? (
           <EmptyState
-            title="还没有语言项目"
-            description="新建或载入示例语言后，可在此配置文字系统、词性与自定义字段。"
+            title={messages.projectSettings.emptyTitle}
+            description={messages.projectSettings.emptyDesc}
             primaryAction={
               <Button
                 variant="filled"
@@ -273,7 +324,7 @@ export function ProjectSettingsShellPage() {
                 onClick={() => void loadExampleWorkspace()}
                 leadingIcon={<Sparkles className="size-4" aria-hidden="true" />}
               >
-                {zhCN.workspace.loadExampleButton}
+                {messages.workspace.loadExampleButton}
               </Button>
             }
             secondaryAction={
@@ -283,22 +334,26 @@ export function ProjectSettingsShellPage() {
                 onClick={() => setCreateOpen(true)}
                 leadingIcon={<Plus className="size-4" aria-hidden="true" />}
               >
-                {zhCN.workspace.createBlankProject}
+                {messages.workspace.createBlankProject}
               </Button>
             }
           />
         ) : (
           <Tabs defaultValue="general" className="space-y-4">
             <TabsList className="flex flex-wrap">
-              <TabsTrigger value="general">基本信息</TabsTrigger>
+              <TabsTrigger value="general">{messages.projectSettings.tabGeneral}</TabsTrigger>
               <TabsTrigger value="scripts">
-                文字与释义语 ({draft.writingSystems.length + draft.glossLanguages.length})
+                {messages.projectSettings.tabScripts(
+                  draft.writingSystems.length + draft.glossLanguages.length
+                )}
               </TabsTrigger>
               <TabsTrigger value="taxonomy">
-                词性 / 关系 / 标签 ({draft.posCategories.length + draft.relationTypes.length})
+                {messages.projectSettings.tabTaxonomy(
+                  draft.posCategories.length + draft.relationTypes.length
+                )}
               </TabsTrigger>
               <TabsTrigger value="fields">
-                自定义字段 ({draft.customFields.length})
+                {messages.projectSettings.tabFields(draft.customFields.length)}
               </TabsTrigger>
             </TabsList>
 
@@ -387,24 +442,57 @@ export function ProjectSettingsShellPage() {
                     )}
                   </Field>
 
-                  <Field
-                    label="项目快捷 IPA 音标栏（空格分隔）"
-                    hint="将自动显示在词条编辑器的 IPA 音标输入器下方"
-                  >
-                    {({ id, describedBy }) => (
-                      <Input
-                        id={id}
-                        aria-describedby={describedBy}
-                        className="font-ipa"
-                        value={ipaQuickText}
-                        placeholder="ˈ ː ŋ ɲ ɬ θ ʃ ɛ ɔ ə ʔ"
-                        onChange={(e) => {
-                          setIpaQuickText(e.target.value);
-                          setSavedFlag(false);
-                        }}
+                  <div className="space-y-2.5">
+                    <Field
+                      label={messages.projectSettings.ipaQuickLabel}
+                      hint={messages.projectSettings.ipaQuickHint}
+                    >
+                      {({ id, describedBy }) => (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Input
+                            id={id}
+                            aria-describedby={describedBy}
+                            className="font-ipa"
+                            containerClassName="min-w-[180px] flex-1"
+                            value={ipaQuickText}
+                            placeholder={messages.projectSettings.ipaQuickPlaceholder}
+                            onChange={(e) => {
+                              setIpaQuickText(e.target.value);
+                              setSavedFlag(false);
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            variant={ipaPadOpen ? 'tonal' : 'outlined'}
+                            size="sm"
+                            aria-expanded={ipaPadOpen}
+                            onClick={() => setIpaPadOpen((prev) => !prev)}
+                            leadingIcon={<Keyboard className="size-3.5" aria-hidden="true" />}
+                            trailingIcon={
+                              <ChevronDown
+                                className={cn(
+                                  'size-3.5 transition-transform duration-[var(--duration-fast)]',
+                                  ipaPadOpen && 'rotate-180'
+                                )}
+                                aria-hidden="true"
+                              />
+                            }
+                          >
+                            {ipaPadOpen
+                              ? messages.lexicon.ipaHideSymbols
+                              : messages.lexicon.ipaMoreSymbols}
+                          </Button>
+                        </div>
+                      )}
+                    </Field>
+                    {ipaPadOpen ? (
+                      <IpaChartPad
+                        mode="toggle"
+                        selectedSymbols={parsedQuickSymbols}
+                        onSelectSymbol={toggleQuickIpaSymbol}
                       />
-                    )}
-                  </Field>
+                    ) : null}
+                  </div>
                 </form>
               </Card>
 
@@ -603,24 +691,93 @@ export function ProjectSettingsShellPage() {
               </Card>
 
               <Card variant="outlined" padding="md" className="space-y-3.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
-                      释义语言
+                      {messages.projectSettings.glossLanguagesTitle}
                     </h2>
                     <p className="m-0 mt-0.5 text-[12px] text-ink-muted">
-                      编辑词义与例句翻译时显示的目标语言。
+                      {messages.projectSettings.glossLanguagesDesc}
                     </p>
                   </div>
-                  <Button
-                    type="button"
-                    variant="tonal"
-                    size="sm"
-                    onClick={addGlossLanguage}
-                    leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
-                  >
-                    新增释义语言
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Popover open={isoPickerOpen} onOpenChange={setIsoPickerOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="tonal"
+                          size="sm"
+                          leadingIcon={<Globe className="size-3.5" aria-hidden="true" />}
+                        >
+                          {messages.projectSettings.isoPickerButton}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent align="end" className="w-[min(92vw,340px)] space-y-2.5 p-3">
+                        <div className="relative">
+                          <Search
+                            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-muted"
+                            aria-hidden="true"
+                          />
+                          <Input
+                            value={isoSearch}
+                            onChange={(e) => setIsoSearch(e.target.value)}
+                            placeholder={messages.projectSettings.isoPickerPlaceholder}
+                            aria-label={messages.projectSettings.isoPickerPlaceholder}
+                            className="pl-8"
+                            autoFocus
+                          />
+                        </div>
+                        <div className="max-h-64 space-y-0.5 overflow-y-auto">
+                          {isoResults.length === 0 ? (
+                            <p className="m-0 px-2 py-4 text-center text-[12px] text-ink-muted">
+                              {messages.projectSettings.isoPickerEmpty}
+                            </p>
+                          ) : (
+                            isoResults.map((item) => {
+                              const localized = item.names?.[locale];
+                              const alreadyAdded = draft.glossLanguages.some(
+                                (lang) => lang.code.toLowerCase() === item.code.toLowerCase()
+                              );
+                              return (
+                                <button
+                                  key={item.code}
+                                  type="button"
+                                  disabled={alreadyAdded}
+                                  onClick={() => addIsoGlossLanguage(item.code)}
+                                  className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-xs)] px-2.5 py-1.5 text-left text-[13px] transition-colors hover:bg-[var(--state-hover-bg)] disabled:cursor-not-allowed disabled:opacity-45"
+                                >
+                                  <span className="flex min-w-0 items-center gap-2">
+                                    <span className="inline-flex min-w-12 shrink-0 items-center justify-center rounded-[4px] bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink">
+                                      {item.code}
+                                    </span>
+                                    <span className="truncate text-ink">
+                                      {localized ?? item.code}
+                                    </span>
+                                  </span>
+                                  {alreadyAdded ? (
+                                    <Check
+                                      className="size-3.5 shrink-0 text-[var(--color-primary)]"
+                                      aria-hidden="true"
+                                    />
+                                  ) : null}
+                                </button>
+                              );
+                            })
+                          )}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      size="sm"
+                      onClick={addGlossLanguage}
+                      leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
+                    >
+                      {messages.projectSettings.addGlossLanguage}
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="space-y-2">

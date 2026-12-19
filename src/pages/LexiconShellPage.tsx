@@ -25,14 +25,26 @@ import { CreateProjectDialog } from '@/components/workspace/CreateProjectDialog'
 import { ImportExportDialog } from '@/components/workspace/ImportExportDialog';
 import { createDraftEntry, createId } from '@/domain/project-factory';
 import type { EntryStatus, LexicalEntry, LexicalRelation, Tag } from '@/domain/types';
-import { zhCN } from '@/i18n/zh-CN';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
+import { useUiStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type StatusFilter = 'all' | EntryStatus;
 type LexiconViewMode = 'list' | 'table';
+type EntrySortKey = 'headword-asc' | 'headword-desc' | 'updated-desc' | 'created-asc' | 'status-asc';
+
+const STATUS_SORT_ORDER: Record<EntryStatus, number> = {
+  draft: 0,
+  review: 1,
+  complete: 2,
+};
+
+const headwordCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
 export function LexiconShellPage() {
+  const { messages } = useI18n();
+  const setMobileDetailOpen = useUiStore((state) => state.setMobileDetailOpen);
   const [searchParams, setSearchParams] = useSearchParams();
   const {
     projects,
@@ -51,6 +63,7 @@ export function LexiconShellPage() {
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null;
 
   const [viewMode, setViewMode] = useState<LexiconViewMode>('list');
+  const [sortBy, setSortBy] = useState<EntrySortKey>('headword-asc');
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -74,10 +87,19 @@ export function LexiconShellPage() {
 
   const requestedEntryId = searchParams.get('entry');
 
+  // Notify AppShell to hide mobile bottom Tab Bar when viewing the secondary entry editor
+  useEffect(() => {
+    const isEditor = Boolean(activeProject) && mobileView === 'editor';
+    setMobileDetailOpen(isEditor);
+    return () => setMobileDetailOpen(false);
+  }, [activeProject, mobileView, setMobileDetailOpen]);
+
   useEffect(() => {
     if (entries.length === 0) {
       setSelectedId('');
-      setMobileView('list');
+      if (!draftNewEntry) {
+        setMobileView('list');
+      }
       return;
     }
 
@@ -88,9 +110,8 @@ export function LexiconShellPage() {
     }
 
     setSelectedId((prev) => (prev && entries.some((e) => e.id === prev) ? prev : entries[0]!.id));
-  }, [entries, requestedEntryId]);
+  }, [entries, requestedEntryId, draftNewEntry]);
 
-  // Reset POS/Tag facet filters and batch size when switching projects or filters
   useEffect(() => {
     setPosFilter('all');
     setTagFilter('all');
@@ -99,11 +120,11 @@ export function LexiconShellPage() {
 
   useEffect(() => {
     setVisibleCount(100);
-  }, [activeProjectId, deferredQuery, statusFilter, posFilter, tagFilter, starredOnly]);
+  }, [activeProjectId, deferredQuery, statusFilter, posFilter, tagFilter, starredOnly, sortBy]);
 
-  const filteredEntries = useMemo(() => {
+  const filteredAndSortedEntries = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase();
-    return entries.filter((entry) => {
+    const filtered = entries.filter((entry) => {
       if (statusFilter !== 'all' && entry.status !== statusFilter) return false;
       if (posFilter !== 'all' && !entry.posIds.includes(posFilter)) return false;
       if (tagFilter !== 'all' && !entry.tagIds.includes(tagFilter)) return false;
@@ -120,11 +141,29 @@ export function LexiconShellPage() {
         glossBlob.includes(q)
       );
     });
-  }, [entries, deferredQuery, statusFilter, posFilter, tagFilter, starredOnly]);
+
+    return [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case 'headword-desc':
+          return headwordCollator.compare(b.headword, a.headword);
+        case 'updated-desc':
+          return b.updatedAt.localeCompare(a.updatedAt);
+        case 'created-asc':
+          return a.createdAt.localeCompare(b.createdAt);
+        case 'status-asc': {
+          const diff = STATUS_SORT_ORDER[a.status] - STATUS_SORT_ORDER[b.status];
+          return diff !== 0 ? diff : headwordCollator.compare(a.headword, b.headword);
+        }
+        case 'headword-asc':
+        default:
+          return headwordCollator.compare(a.headword, b.headword);
+      }
+    });
+  }, [entries, deferredQuery, statusFilter, posFilter, tagFilter, starredOnly, sortBy]);
 
   const visibleEntries = useMemo(
-    () => filteredEntries.slice(0, visibleCount),
-    [filteredEntries, visibleCount]
+    () => filteredAndSortedEntries.slice(0, visibleCount),
+    [filteredAndSortedEntries, visibleCount]
   );
 
   const selectedEntry = useMemo(
@@ -169,7 +208,7 @@ export function LexiconShellPage() {
     setPendingEntry(null);
   }, [activeProject]);
 
-  // Global keyboard shortcuts inside /lexicon: `/` or `Ctrl/Cmd+K` focus search; `Alt+N` new entry
+  // Global keyboard shortcuts inside /lexicon
   useEffect(() => {
     if (!activeProject) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -234,11 +273,11 @@ export function LexiconShellPage() {
 
   if (!activeProject) {
     return (
-      <div className="konla-page-enter flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+      <div className="konla-page-enter flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         <div className="mx-auto max-w-3xl">
           <EmptyState
-            title="请先选择一个语言项目"
-            description="词典工作台围绕当前激活的语言项目运转。你可以新建空白语言项目、载入示例语料，或直接导入已有词典。"
+            title={messages.lexicon.selectProjectFirstTitle}
+            description={messages.lexicon.selectProjectFirstDesc}
             primaryAction={
               <Button
                 variant="filled"
@@ -246,7 +285,7 @@ export function LexiconShellPage() {
                 onClick={() => void loadExampleWorkspace()}
                 leadingIcon={<Sparkles className="size-4" aria-hidden="true" />}
               >
-                {zhCN.workspace.loadExampleButton}
+                {messages.workspace.loadExampleButton}
               </Button>
             }
             secondaryAction={
@@ -257,7 +296,7 @@ export function LexiconShellPage() {
                   onClick={() => setCreateOpen(true)}
                   leadingIcon={<Plus className="size-4" aria-hidden="true" />}
                 >
-                  {zhCN.workspace.createBlankProject}
+                  {messages.workspace.createBlankProject}
                 </Button>
                 <Button
                   variant="tonal"
@@ -265,7 +304,7 @@ export function LexiconShellPage() {
                   onClick={() => setImportExportOpen(true)}
                   leadingIcon={<ArrowUpDown className="size-4" aria-hidden="true" />}
                 >
-                  导入已有词典
+                  {messages.workspace.importExisting}
                 </Button>
               </div>
             }
@@ -289,7 +328,7 @@ export function LexiconShellPage() {
     activeProject.glossLanguages.find((l) => l.code !== primaryGlossLang)?.code ?? 'en';
 
   const posOptions = [
-    { value: 'all', label: '全部词性' },
+    { value: 'all', label: messages.lexicon.allPos },
     ...activeProject.posCategories.map((p) => ({
       value: p.id,
       label: `${p.abbr} ${p.name}`,
@@ -297,23 +336,36 @@ export function LexiconShellPage() {
   ];
 
   const tagOptions = [
-    { value: 'all', label: '全部标签' },
+    { value: 'all', label: messages.lexicon.allTags },
     ...activeProject.tags.map((tag) => ({
       value: tag.id,
       label: `#${tag.name}`,
     })),
   ];
 
+  const sortOptions: Array<{ value: EntrySortKey; label: string }> = [
+    { value: 'headword-asc', label: messages.lexicon.sortHeadwordAsc },
+    { value: 'headword-desc', label: messages.lexicon.sortHeadwordDesc },
+    { value: 'updated-desc', label: messages.lexicon.sortUpdatedDesc },
+    { value: 'created-asc', label: messages.lexicon.sortCreatedAsc },
+    { value: 'status-asc', label: messages.lexicon.sortStatusAsc },
+  ];
+
   return (
     <div className="konla-page-enter flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Compact Workspace Sub-toolbar */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[var(--line-hairline)] bg-[var(--surface-card)] px-4 py-3 sm:px-6">
+      {/* Compact Workspace Sub-toolbar (hidden on mobile when viewing secondary entry editor) */}
+      <div
+        className={cn(
+          'shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[var(--line-hairline)] bg-[var(--surface-card)] px-4 py-3 sm:px-6',
+          mobileView === 'editor' ? 'hidden md:flex' : 'flex'
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2.5">
           <BookMarked className="size-4.5 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
           {projects.length > 1 ? (
             <div className="sm:hidden">
               <Select
-                ariaLabel={zhCN.shell.switchProjectAria}
+                ariaLabel={messages.shell.switchProjectAria}
                 value={activeProject.id}
                 onValueChange={(nextId) => {
                   if (nextId && nextId !== activeProject.id) {
@@ -335,24 +387,24 @@ export function LexiconShellPage() {
           </span>
           <Badge variant="sky">{activeProject.code}</Badge>
           <span className="hidden text-[12.5px] text-ink-muted sm:inline">
-            {filteredEntries.length} / {entries.length} 条记录
+            {messages.lexicon.recordsRatio(filteredAndSortedEntries.length, entries.length)}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <SegmentedControl<LexiconViewMode>
-            ariaLabel="切换词表视图"
+            ariaLabel={messages.lexicon.switchViewAria}
             value={viewMode}
             onValueChange={setViewMode}
             options={[
               {
                 value: 'list',
-                label: '列表',
+                label: messages.lexicon.viewList,
                 icon: <LayoutList className="size-3.5" aria-hidden="true" />,
               },
               {
                 value: 'table',
-                label: '数据表',
+                label: messages.lexicon.viewTable,
                 icon: <Table2 className="size-3.5" aria-hidden="true" />,
               },
             ]}
@@ -363,8 +415,7 @@ export function LexiconShellPage() {
             onClick={() => setImportExportOpen(true)}
             leadingIcon={<ArrowUpDown className="size-3.5" aria-hidden="true" />}
           >
-            <span className="hidden sm:inline">导入 / 导出</span>
-            <span className="sm:hidden">互导</span>
+            <span>{messages.lexicon.importExport}</span>
           </Button>
           <Button
             variant="filled"
@@ -372,7 +423,7 @@ export function LexiconShellPage() {
             onClick={() => void handleCreateEntry()}
             leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
           >
-            新建词条
+            {messages.lexicon.newEntry}
           </Button>
         </div>
       </div>
@@ -386,7 +437,7 @@ export function LexiconShellPage() {
             : 'md:grid-cols-[minmax(0,1.15fr)_minmax(380px,1fr)]'
         )}
       >
-        {/* Left Pane: Filter Bar + Card List OR Database Table */}
+        {/* Left Pane: Filter + Sort Bar + Card List OR Database Table */}
         <section
           aria-label="词条索引工作区"
           className={cn(
@@ -418,8 +469,8 @@ export function LexiconShellPage() {
                     slashShortcutMetaRef.current = null;
                     setQuery(nextVal);
                   }}
-                  placeholder="检索词头、IPA 或释义…（/）"
-                  aria-label="检索词表"
+                  placeholder={messages.lexicon.searchPlaceholder}
+                  aria-label={messages.lexicon.searchAria}
                   className="pl-8"
                 />
               </div>
@@ -427,9 +478,13 @@ export function LexiconShellPage() {
                 type="button"
                 variant={starredOnly ? 'tonal' : 'outlined'}
                 size="icon"
-                aria-label={starredOnly ? '显示全部词条' : '仅看星标词条'}
+                aria-label={
+                  starredOnly
+                    ? messages.lexicon.showAllEntriesAria
+                    : messages.lexicon.starredOnlyAria
+                }
                 aria-pressed={starredOnly}
-                title="仅看星标词条"
+                title={messages.lexicon.starredOnlyAria}
                 onClick={() => setStarredOnly((prev) => !prev)}
               >
                 <Star
@@ -444,32 +499,39 @@ export function LexiconShellPage() {
 
             <div className="flex flex-wrap items-center gap-1.5">
               <SegmentedControl<StatusFilter>
-                ariaLabel="按词条状态筛选"
+                ariaLabel={messages.lexicon.filterStatusAria}
                 value={statusFilter}
                 onValueChange={setStatusFilter}
                 options={[
-                  { value: 'all', label: '全部' },
-                  { value: 'draft', label: '草稿' },
-                  { value: 'review', label: '待校订' },
-                  { value: 'complete', label: '已完稿' },
+                  { value: 'all', label: messages.lexicon.allStatus },
+                  { value: 'draft', label: messages.entryStatus.draft },
+                  { value: 'review', label: messages.entryStatus.review },
+                  { value: 'complete', label: messages.entryStatus.complete },
                 ]}
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-3 gap-1.5">
               <Select
-                ariaLabel="按词性筛选"
+                ariaLabel={messages.lexicon.filterPosAria}
                 value={posFilter}
                 onValueChange={setPosFilter}
                 options={posOptions}
-                className="min-h-8 py-1 text-[12.5px]"
+                className="min-h-8 py-1 text-[12px]"
               />
               <Select
-                ariaLabel="按标签筛选"
+                ariaLabel={messages.lexicon.filterTagAria}
                 value={tagFilter}
                 onValueChange={setTagFilter}
                 options={tagOptions}
-                className="min-h-8 py-1 text-[12.5px]"
+                className="min-h-8 py-1 text-[12px]"
+              />
+              <Select
+                ariaLabel={messages.lexicon.sortAria}
+                value={sortBy}
+                onValueChange={(next) => setSortBy(next as EntrySortKey)}
+                options={sortOptions}
+                className="min-h-8 py-1 text-[12px]"
               />
             </div>
           </div>
@@ -481,7 +543,7 @@ export function LexiconShellPage() {
             >
               {visibleEntries.length === 0 ? (
                 <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--line-hairline)] p-4 text-center text-[13px] text-ink-muted">
-                  没有匹配当前检索条件的词条。
+                  {messages.lexicon.emptyFilterResult}
                 </div>
               ) : (
                 <>
@@ -499,7 +561,7 @@ export function LexiconShellPage() {
                       onToggleStar={(item) => void handleToggleStar(item)}
                     />
                   ))}
-                  {filteredEntries.length > visibleEntries.length ? (
+                  {filteredAndSortedEntries.length > visibleEntries.length ? (
                     <Button
                       type="button"
                       variant="outlined"
@@ -507,7 +569,9 @@ export function LexiconShellPage() {
                       className="w-full"
                       onClick={() => setVisibleCount((prev) => prev + 100)}
                     >
-                      加载更多（剩余 {filteredEntries.length - visibleEntries.length} 条）
+                      {messages.lexicon.loadMore(
+                        filteredAndSortedEntries.length - visibleEntries.length
+                      )}
                     </Button>
                   ) : null}
                 </>
@@ -522,7 +586,7 @@ export function LexiconShellPage() {
                 onSelect={handleSelectEntry}
                 onToggleStar={(item) => void handleToggleStar(item)}
               />
-              {filteredEntries.length > visibleEntries.length ? (
+              {filteredAndSortedEntries.length > visibleEntries.length ? (
                 <div className="shrink-0 border-t border-[var(--line-hairline)] bg-[var(--surface-card)] px-3 py-2 text-center">
                   <Button
                     type="button"
@@ -530,7 +594,9 @@ export function LexiconShellPage() {
                     size="sm"
                     onClick={() => setVisibleCount((prev) => prev + 100)}
                   >
-                    加载更多（剩余 {filteredEntries.length - visibleEntries.length} 条）
+                    {messages.lexicon.loadMore(
+                      filteredAndSortedEntries.length - visibleEntries.length
+                    )}
                   </Button>
                 </div>
               ) : null}
@@ -543,7 +609,7 @@ export function LexiconShellPage() {
           aria-label="词条编辑区"
           data-testid="lexicon-editor-scroll"
           className={cn(
-            'min-h-0 flex-1 flex-col overflow-y-auto bg-[var(--surface-page)]',
+            'konla-mobile-push min-h-0 flex-1 flex-col overflow-y-auto bg-[var(--surface-page)]',
             mobileView === 'list' ? 'hidden md:flex' : 'flex'
           )}
         >
@@ -556,10 +622,11 @@ export function LexiconShellPage() {
               onClick={() => setMobileView('list')}
               leadingIcon={<ArrowLeft className="size-4" aria-hidden="true" />}
             >
-              {zhCN.shell.backToList}
+              {messages.shell.backToList}
             </Button>
-            <span className="truncate font-headword text-[14px] font-semibold text-ink">
-              {displayedEntry?.headword || (isEditingNewDraft ? '新建词条' : '词条编辑')}
+            <span className="truncate font-headword text-[15px] font-semibold text-ink">
+              {displayedEntry?.headword ||
+                (isEditingNewDraft ? messages.lexicon.newEntry : messages.lexicon.unnamedEntry)}
             </span>
           </div>
 
@@ -596,8 +663,8 @@ export function LexiconShellPage() {
           ) : (
             <div className="p-6">
               <EmptyState
-                title="暂无词条"
-                description="点击右上角「新建词条」，为当前语言项目添加第一条词典记录。"
+                title={messages.lexicon.emptyEntriesTitle}
+                description={messages.lexicon.emptyEntriesDesc}
                 primaryAction={
                   <Button
                     variant="filled"
@@ -605,7 +672,7 @@ export function LexiconShellPage() {
                     onClick={() => void handleCreateEntry()}
                     leadingIcon={<Plus className="size-4" aria-hidden="true" />}
                   >
-                    新建词条
+                    {messages.lexicon.newEntry}
                   </Button>
                 }
               />
@@ -618,16 +685,16 @@ export function LexiconShellPage() {
 
       <Dialog open={Boolean(pendingEntry)} onOpenChange={(open) => !open && setPendingEntry(null)}>
         <DialogContent
-          title="当前词条有未保存的修改"
+          title={messages.lexicon.unsavedSwitchTitle}
           description={
             pendingEntry
-              ? `是否放弃当前编辑，切换至「${pendingEntry.headword}」？`
+              ? messages.lexicon.unsavedSwitchDesc(pendingEntry.headword)
               : undefined
           }
           footer={
             <>
               <Button type="button" variant="ghost" size="sm" onClick={() => setPendingEntry(null)}>
-                继续编辑
+                {messages.lexicon.continueEditing}
               </Button>
               <Button
                 type="button"
@@ -639,13 +706,13 @@ export function LexiconShellPage() {
                   }
                 }}
               >
-                放弃修改并切换
+                {messages.lexicon.discardAndSwitch}
               </Button>
             </>
           }
         >
           <p className="m-0 text-[13px] text-ink-secondary">
-            可先取消返回，按 Ctrl+S 或点击「保存」后再切换词条。
+            {messages.lexicon.unsavedSwitchHint}
           </p>
         </DialogContent>
       </Dialog>

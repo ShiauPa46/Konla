@@ -24,10 +24,10 @@ export function DialogContent({
 }: DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[var(--surface-scrim)] backdrop-blur-[2px]" />
+      <DialogPrimitive.Overlay className="konla-dialog-overlay fixed inset-0 z-50 bg-[var(--surface-scrim)] backdrop-blur-[2px]" />
       <DialogPrimitive.Content
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 w-[min(92vw,540px)] -translate-x-1/2 -translate-y-1/2',
+          'konla-dialog-content fixed top-1/2 left-1/2 z-50 w-[min(92vw,540px)] -translate-x-1/2 -translate-y-1/2',
           'rounded-[var(--radius-xl)] border border-[var(--line-hairline)] bg-[var(--surface-card)] p-6 text-ink shadow-[var(--shadow-lg)]',
           'focus:outline-none',
           className

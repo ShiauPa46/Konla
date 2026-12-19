@@ -36,10 +36,21 @@
   --color-info-bg: var(--status-info-bg);
 }
 
+:root {
+  interpolate-size: allow-keywords;
+}
+
+:root:lang(zh-TW) {
+  --konla-font-ui: 'Lato', 'Noto Sans', 'Noto Sans TC', 'Noto Sans CJK TC', 'Source Han Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans SC', system-ui, sans-serif;
+  --konla-font-lexicon-serif: 'Noto Serif', 'Noto Serif TC', 'Noto Serif CJK TC', 'Source Han Serif TC', 'Noto Serif SC', Georgia, serif;
+  --konla-font-lexicon-sans: 'Noto Sans', 'Noto Sans TC', 'Noto Sans CJK TC', 'Source Han Sans TC', 'Noto Sans SC', sans-serif;
+  --konla-font-display: 'Roboto Slab Variable', 'Roboto Slab', 'Lato', 'Noto Sans TC', 'Noto Sans CJK TC', serif;
+}
+
 @layer base {
   html {
     font-family: var(--konla-font-ui);
-    font-size: 14px;
+    font-size: 16px;
     line-height: 1.55;
     color: var(--ink-primary);
     background-color: var(--surface-page);
@@ -49,6 +60,12 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (min-width: 768px) {
+    html {
+      font-size: 14.5px;
+    }
   }
 
   body {
@@ -190,8 +207,18 @@
     transform: none;
   }
 
-  .konla-page-enter {
+  .konla-page-enter,
+  .konla-mobile-push,
+  .konla-dialog-overlay,
+  .konla-dialog-content,
+  .konla-popover-content,
+  .konla-collapsible-content {
     animation: none !important;
+    transition: none !important;
+  }
+
+  .konla-snowflake {
+    display: none !important;
   }
 
   ::view-transition-group(*),
@@ -201,11 +228,21 @@
   }
 }
 
-/* Restrained route transition following Konla quiet tool motion */
+/* Auto-growing textarea powered by modern CSS field-sizing */
+.konla-auto-textarea {
+  field-sizing: content;
+  width: 100%;
+  height: auto;
+  min-block-size: 2.5rem;
+  max-block-size: 12lh;
+  resize: none;
+}
+
+/* Restrained route & interactive motion following Konla quiet tool motion */
 @keyframes konla-view-enter {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -213,8 +250,162 @@
   }
 }
 
+@keyframes konla-mobile-slide-in {
+  from {
+    opacity: 0.7;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes konla-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes konla-overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes konla-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes konla-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes konla-collapsible-down {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+}
+
+@keyframes konla-collapsible-up {
+  from {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes konla-snowfall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--flake-opacity, 0.55);
+  }
+  88% {
+    opacity: var(--flake-opacity, 0.45);
+  }
+  100% {
+    transform: translate3d(var(--flake-drift, 18px), 106vh, 0) rotate(220deg);
+    opacity: 0;
+  }
+}
+
 .konla-page-enter {
-  animation: konla-view-enter var(--duration-normal) var(--ease-standard);
+  animation: konla-view-enter var(--duration-base) var(--ease-expressive) both;
+}
+
+.konla-mobile-push {
+  animation: konla-mobile-slide-in var(--duration-base) var(--ease-expressive) both;
+}
+
+@media (min-width: 768px) {
+  .konla-mobile-push {
+    animation: none;
+  }
+}
+
+.konla-dialog-overlay[data-state='open'] {
+  animation: konla-overlay-in 180ms var(--ease-quiet) both;
+}
+
+.konla-dialog-overlay[data-state='closed'] {
+  animation: konla-overlay-out 140ms var(--ease-quiet) both;
+}
+
+.konla-dialog-content[data-state='open'] {
+  animation: konla-dialog-in 220ms var(--ease-expressive) both;
+}
+
+.konla-popover-content[data-state='open'] {
+  animation: konla-popover-in 160ms var(--ease-expressive) both;
+}
+
+.konla-collapsible-content {
+  overflow: hidden;
+}
+
+.konla-collapsible-content[data-state='open'] {
+  animation: konla-collapsible-down 240ms var(--ease-expressive);
+}
+
+.konla-collapsible-content[data-state='closed'] {
+  animation: konla-collapsible-up 180ms var(--ease-quiet);
+}
+
+.konla-panel-expand {
+  block-size: auto;
+  overflow: hidden;
+  transition:
+    block-size var(--duration-base) var(--ease-expressive),
+    opacity var(--duration-fast) var(--ease-quiet);
+}
+
+@starting-style {
+  .konla-panel-expand {
+    opacity: 0;
+    block-size: 0;
+  }
+}
+
+.konla-snowflake {
+  position: fixed;
+  top: 0;
+  pointer-events: none;
+  user-select: none;
+  z-index: 40;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: konla-snowfall var(--flake-duration, 12s) linear var(--flake-delay, 0s) infinite;
 }
 
 /* Ensure current-page navigation never relies on color alone under forced-colors */

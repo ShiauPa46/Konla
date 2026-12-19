@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   PanelLeftClose,
   PanelLeftOpen,
+  RefreshCw,
   Settings,
   SlidersHorizontal,
   X,
@@ -14,15 +15,18 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { KonlaLogo } from '@/components/brand/KonlaLogo';
+import { ChristmasMenuButton, ChristmasSnowOverlay } from '@/components/seasonal/ChristmasSeasonalMenu';
 import { Button } from '@/components/ui/Button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover';
 import { Select } from '@/components/ui/Select';
 import { AlertBanner } from '@/components/ui/StatusFeedback';
 import { ThemeSwitcher } from '@/components/ui/ThemeSwitcher';
-import { zhCN } from '@/i18n/zh-CN';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { useIsMobilePhoneUA } from '@/lib/device';
 import { usePwaInstall } from '@/lib/pwa-install';
+import { usePwaUpdateStore } from '@/lib/pwa-update';
+import { useUiStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 const SIDEBAR_STORAGE_KEY = 'konla-sidebar-collapsed';
@@ -35,31 +39,11 @@ function readInitialSidebarCollapsed(): boolean {
   }
 }
 
-interface NavItemConfig {
-  to: string;
-  label: string;
-  mobileLabel: string;
-  icon: typeof LayoutDashboard;
-  end?: boolean;
-}
-
-const DESKTOP_NAV_ITEMS: NavItemConfig[] = [
-  { to: '/', label: zhCN.nav.dashboard, mobileLabel: zhCN.nav.dashboard, icon: LayoutDashboard, end: true },
-  { to: '/projects', label: zhCN.nav.projects, mobileLabel: '项目', icon: FolderKanban },
-  { to: '/lexicon', label: zhCN.nav.lexicon, mobileLabel: '词典', icon: BookMarked },
-  { to: '/project-settings', label: zhCN.nav.projectSettings, mobileLabel: '项目设', icon: SlidersHorizontal },
-  { to: '/settings', label: zhCN.nav.settings, mobileLabel: '设置', icon: Settings },
-];
-
-const MOBILE_TAB_ITEMS: NavItemConfig[] = [
-  { to: '/', label: zhCN.nav.dashboard, mobileLabel: zhCN.nav.dashboard, icon: LayoutDashboard, end: true },
-  { to: '/projects', label: zhCN.nav.projects, mobileLabel: '项目', icon: FolderKanban },
-  { to: '/lexicon', label: zhCN.nav.lexicon, mobileLabel: '词典', icon: BookMarked },
-  { to: '/settings', label: zhCN.nav.settings, mobileLabel: '设置', icon: Settings },
-];
-
 export function AppShell() {
   const navigate = useNavigate();
+  const { messages } = useI18n();
+  const mobileDetailOpen = useUiStore((state) => state.mobileDetailOpen);
+  const { needRefresh, init: initPwaUpdate, applyUpdate, dismissUpdate } = usePwaUpdateStore();
   const {
     initialized,
     loading,
@@ -85,6 +69,10 @@ export function AppShell() {
     }
   }, [bootstrap, initialized, loading]);
 
+  useEffect(() => {
+    initPwaUpdate();
+  }, [initPwaUpdate]);
+
   const toggleSidebar = () => {
     setSidebarCollapsed((prev) => {
       const next = !prev;
@@ -97,13 +85,28 @@ export function AppShell() {
     });
   };
 
+  const desktopNavItems = [
+    { to: '/', label: messages.nav.dashboard, icon: LayoutDashboard, end: true },
+    { to: '/projects', label: messages.nav.projects, icon: FolderKanban },
+    { to: '/lexicon', label: messages.nav.lexicon, icon: BookMarked },
+    { to: '/project-settings', label: messages.nav.projectSettings, icon: SlidersHorizontal },
+    { to: '/settings', label: messages.nav.settings, icon: Settings },
+  ];
+
+  const mobileTabItems = [
+    { to: '/', label: messages.nav.dashboard, icon: LayoutDashboard, end: true },
+    { to: '/projects', label: messages.nav.projectsMobile, icon: FolderKanban },
+    { to: '/lexicon', label: messages.nav.lexiconMobile, icon: BookMarked },
+    { to: '/settings', label: messages.nav.settingsMobile, icon: Settings },
+  ];
+
   const activeProject = projects.find((project) => project.id === activeProjectId) ?? null;
   const showInstallBanner = !isInstalled && !dismissed && (canPromptInstall || isIosSafari);
 
   const projectOptions = projects.map((project) => ({
     value: project.id,
     label: project.name,
-    hint: `${project.code} · ${entryCountsByProject[project.id] ?? 0} 词`,
+    hint: `${project.code} · ${entryCountsByProject[project.id] ?? 0}`,
   }));
 
   return (
@@ -113,14 +116,16 @@ export function AppShell() {
         isPhoneUA && 'pt-[env(safe-area-inset-top)]'
       )}
     >
+      <ChristmasSnowOverlay />
+
       <a
         href="#main-content"
         className="visually-hidden focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-[var(--radius-sm)] focus:bg-[var(--color-primary)] focus:px-3 focus:py-1.5 focus:text-[13px] focus:font-medium focus:text-white"
       >
-        {zhCN.nav.skipToMain}
+        {messages.nav.skipToMain}
       </a>
 
-      {/* Tablet / Mobile Header Bar (Desktop integrates brand + project switcher directly in the Sidebar; hidden on phone UA) */}
+      {/* Tablet / Mobile Header Bar (hidden on desktop and phone UA) */}
       {!isPhoneUA ? (
         <header className="relative z-20 flex h-13 shrink-0 items-center justify-between gap-2.5 border-b border-[var(--line-hairline)] bg-[var(--surface-header)] px-4 backdrop-blur-md md:hidden">
           <div className="flex min-w-0 items-center gap-3">
@@ -135,8 +140,8 @@ export function AppShell() {
               <div className="hidden items-center sm:flex">
                 <span className="mr-2.5 h-4 w-px bg-[var(--line-hairline)]" aria-hidden="true" />
                 <Select
-                  ariaLabel={zhCN.shell.switchProjectAria}
-                  placeholder={zhCN.shell.switchProjectAria}
+                  ariaLabel={messages.shell.switchProjectAria}
+                  placeholder={messages.shell.switchProjectAria}
                   value={activeProjectId ?? ''}
                   onValueChange={(nextId) => {
                     if (nextId && nextId !== activeProjectId) {
@@ -151,6 +156,7 @@ export function AppShell() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
+            <ChristmasMenuButton />
             <ThemeSwitcher variant="icon" />
           </div>
         </header>
@@ -159,13 +165,13 @@ export function AppShell() {
       {/* Main Split Shell: Full-height Desktop Sidebar + Main Viewport */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <aside
-          aria-label="桌面侧边栏"
+          aria-label={messages.nav.desktopSidebarAria}
           className={cn(
-            'hidden shrink-0 flex-col border-r border-[var(--line-hairline)] bg-[var(--surface-subtle)]/70 transition-[width] duration-[var(--duration-fast)] md:flex',
+            'hidden shrink-0 flex-col border-r border-[var(--line-hairline)] bg-[var(--surface-subtle)]/70 transition-[width] duration-[var(--duration-base)] ease-[var(--ease-expressive)] md:flex',
             sidebarCollapsed ? 'w-[72px]' : 'w-64'
           )}
         >
-          {/* Sidebar Brand Header (Figure 5 layout) */}
+          {/* Sidebar Brand Header */}
           <div
             className={cn(
               'flex shrink-0 items-center border-b border-[var(--line-hairline)]',
@@ -200,8 +206,8 @@ export function AppShell() {
                 variant="ghost"
                 size="icon"
                 onClick={toggleSidebar}
-                aria-label={zhCN.nav.collapseSidebar}
-                title={zhCN.nav.collapseSidebar}
+                aria-label={messages.nav.collapseSidebar}
+                title={messages.nav.collapseSidebar}
                 className="size-8 shrink-0 rounded-[var(--radius-sm)]"
               >
                 <PanelLeftClose className="size-4" aria-hidden="true" />
@@ -221,7 +227,7 @@ export function AppShell() {
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    aria-label={zhCN.shell.switchProjectAria}
+                    aria-label={messages.shell.switchProjectAria}
                     className={cn(
                       'flex w-full cursor-pointer items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--line-hairline)] bg-[var(--surface-card)] text-left shadow-[var(--shadow-xs)] transition-colors',
                       'hover:border-[var(--color-primary)] hover:bg-[var(--surface-hover)]',
@@ -241,7 +247,9 @@ export function AppShell() {
                           </span>
                           <span className="block truncate font-headword text-[12px] text-ink-muted">
                             {activeProject.autonym ||
-                              `${entryCountsByProject[activeProject.id] ?? 0} 条词条`}
+                              messages.dashboard.entriesCount(
+                                entryCountsByProject[activeProject.id] ?? 0
+                              )}
                           </span>
                         </span>
                         <ChevronsUpDown
@@ -254,7 +262,7 @@ export function AppShell() {
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-64 space-y-1.5 p-2">
                   <div className="px-2 py-1 text-[11.5px] font-medium text-ink-muted">
-                    切换语言项目
+                    {messages.shell.switchProjectTitle}
                   </div>
                   <div className="max-h-60 space-y-1 overflow-y-auto">
                     {projects.map((project) => {
@@ -284,7 +292,9 @@ export function AppShell() {
                               {project.name}
                             </span>
                             <span className="block truncate text-[11px] text-ink-muted">
-                              {entryCountsByProject[project.id] ?? 0} 条词条
+                              {messages.dashboard.entriesCount(
+                                entryCountsByProject[project.id] ?? 0
+                              )}
                             </span>
                           </span>
                           {isActive ? (
@@ -306,7 +316,7 @@ export function AppShell() {
                       }}
                       className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-sm)] px-2.5 py-1.5 text-[12.5px] font-medium text-[var(--color-primary)] hover:bg-[var(--state-hover-bg)]"
                     >
-                      <span>管理全部项目</span>
+                      <span>{messages.nav.manageAllProjects}</span>
                       <FolderKanban className="size-3.5" aria-hidden="true" />
                     </button>
                   </div>
@@ -315,7 +325,7 @@ export function AppShell() {
             ) : (
               <Link
                 to="/projects"
-                title={zhCN.shell.noProjectPlaceholder}
+                title={messages.shell.noProjectPlaceholder}
                 className={cn(
                   'flex w-full items-center gap-2.5 rounded-[var(--radius-lg)] border border-dashed border-[var(--line-hairline)] bg-[var(--surface-card)]/60 text-left text-ink-muted transition-colors hover:border-[var(--color-primary)] hover:text-ink',
                   sidebarCollapsed ? 'justify-center p-2.5' : 'px-3.5 py-2.5'
@@ -324,7 +334,7 @@ export function AppShell() {
                 <FolderKanban className="size-4 shrink-0" aria-hidden="true" />
                 {!sidebarCollapsed ? (
                   <span className="min-w-0 flex-1 truncate text-[12.5px]">
-                    {zhCN.shell.noProjectPlaceholder}
+                    {messages.shell.noProjectPlaceholder}
                   </span>
                 ) : null}
               </Link>
@@ -332,8 +342,11 @@ export function AppShell() {
           </div>
 
           {/* Primary Navigation */}
-          <nav aria-label="主导航" className="flex-1 space-y-1.5 overflow-y-auto px-3 py-3">
-            {DESKTOP_NAV_ITEMS.map((item) => {
+          <nav
+            aria-label={messages.nav.primaryNavAria}
+            className="flex-1 space-y-1.5 overflow-y-auto px-3 py-3"
+          >
+            {desktopNavItems.map((item) => {
               const Icon = item.icon;
               const badgeCount =
                 item.to === '/projects'
@@ -382,22 +395,25 @@ export function AppShell() {
             })}
           </nav>
 
-          {/* Sidebar Footer: Theme Switch & Expand Control when collapsed */}
+          {/* Sidebar Footer: Theme Switch, Seasonal Menu & Expand Control */}
           <div
             className={cn(
               'flex items-center border-t border-[var(--line-subtle)] px-3.5 py-3',
-              sidebarCollapsed ? 'flex-col gap-2 px-2' : 'justify-between'
+              sidebarCollapsed ? 'flex-col gap-2 px-2' : 'justify-between gap-2'
             )}
           >
-            <ThemeSwitcher variant="icon" />
+            <div className={cn('flex items-center gap-1', sidebarCollapsed && 'flex-col')}>
+              <ThemeSwitcher variant="icon" />
+              <ChristmasMenuButton />
+            </div>
             {sidebarCollapsed ? (
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
                 onClick={toggleSidebar}
-                aria-label={zhCN.nav.expandSidebar}
-                title={zhCN.nav.expandSidebar}
+                aria-label={messages.nav.expandSidebar}
+                title={messages.nav.expandSidebar}
                 className="size-8 rounded-[var(--radius-sm)]"
               >
                 <PanelLeftOpen className="size-4" aria-hidden="true" />
@@ -412,6 +428,38 @@ export function AppShell() {
           tabIndex={-1}
           className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden focus:outline-none"
         >
+          {/* PWA Instant Update Banner */}
+          {needRefresh ? (
+            <div
+              role="status"
+              aria-label={messages.shell.updateAvailableBanner}
+              className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--color-primary)]/35 bg-[var(--color-primary-container)] px-4 py-2.5 text-[var(--color-on-primary-container)] sm:px-6"
+            >
+              <div className="flex min-w-0 items-center gap-2 text-[13px] font-medium">
+                <RefreshCw className="size-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0">{messages.shell.updateAvailableBanner}</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="filled"
+                  size="sm"
+                  onClick={() => void applyUpdate()}
+                >
+                  {messages.shell.updateNowButton}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={dismissUpdate}
+                >
+                  {messages.shell.dismissUpdate}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
           {showInstallBanner ? (
             <div
               role="region"
@@ -425,8 +473,8 @@ export function AppShell() {
                 />
                 <span className="min-w-0">
                   {canPromptInstall
-                    ? '可将 Konla 安装为本地应用，以独立窗口运行并随时离线使用。'
-                    : '点击 Safari 底部「分享」并选择「添加到主屏幕」，即可作为独立应用使用。'}
+                    ? messages.shell.installBannerPrompt
+                    : messages.shell.installBannerIos}
                 </span>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
@@ -437,14 +485,14 @@ export function AppShell() {
                     size="sm"
                     onClick={() => void promptInstall()}
                   >
-                    安装应用
+                    {messages.shell.installAppButton}
                   </Button>
                 ) : null}
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label="关闭安装提示"
+                  aria-label={messages.shell.closeInstallBanner}
                   onClick={dismissBanner}
                 >
                   <X className="size-4" aria-hidden="true" />
@@ -457,14 +505,14 @@ export function AppShell() {
             <div className="shrink-0 border-b border-[var(--line-hairline)] px-4 py-2.5 sm:px-6">
               <AlertBanner
                 tone="error"
-                title="操作未完成"
+                title={messages.shell.operationFailed}
                 description={error}
                 action={
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label="关闭错误提示"
+                    aria-label={messages.shell.closeError}
                     onClick={clearError}
                   >
                     <X className="size-4" aria-hidden="true" />
@@ -477,13 +525,16 @@ export function AppShell() {
         </main>
       </div>
 
-      {/* Mobile Native-App-Like Bottom Tab Bar */}
+      {/* Mobile Native-App-Like Bottom Tab Bar (hidden when inside secondary detail page like entry editor) */}
       <nav
-        aria-label="移动端主导航"
-        className="relative z-20 shrink-0 border-t border-[var(--line-hairline)] bg-[var(--surface-header)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        aria-label={messages.nav.mobileNavAria}
+        className={cn(
+          'relative z-20 shrink-0 border-t border-[var(--line-hairline)] bg-[var(--surface-header)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md transition-all duration-[var(--duration-fast)] md:hidden',
+          mobileDetailOpen && 'hidden'
+        )}
       >
         <div className="grid h-16 grid-cols-4">
-          {MOBILE_TAB_ITEMS.map((item) => {
+          {mobileTabItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -513,7 +564,7 @@ export function AppShell() {
                     >
                       <Icon className="size-4" aria-hidden="true" />
                     </span>
-                    <span>{item.mobileLabel}</span>
+                    <span>{item.label}</span>
                   </>
                 )}
               </NavLink>

@@ -98,7 +98,7 @@ describe('Phase 3 Core Screens & Full Editors', () => {
     const user = userEvent.setup();
     renderAt('/project-settings', repo);
 
-    await user.click(await screen.findByRole('tab', { name: /文字与释义语/ }));
+    await user.click(await screen.findByRole('tab', { name: /文字系统与释义语言/ }));
     await user.click(screen.getByRole('button', { name: '新增文字系统' }));
     await user.click(screen.getByRole('button', { name: '保存设置' }));
 

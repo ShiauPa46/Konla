@@ -1,6 +1,7 @@
 import { BookText } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import type { LexicalEntry, PosCategory, WritingSystem } from '@/domain/types';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { IpaText } from './IpaText';
 
@@ -25,6 +26,7 @@ export function DictionaryPreviewStrip({
   secondaryGlossLang = 'en',
   className,
 }: DictionaryPreviewStripProps) {
+  const { messages } = useI18n();
   const posList = posCategories.filter((pos) => entry.posIds.includes(pos.id));
 
   return (
@@ -38,7 +40,7 @@ export function DictionaryPreviewStrip({
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-[var(--color-primary)] uppercase">
           <BookText className="size-3.5" aria-hidden="true" />
-          <span>辞书实时排版预览</span>
+          <span>{messages.lexicon.previewTitle}</span>
         </span>
         {entry.forms.length > 0 ? (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -70,7 +72,7 @@ export function DictionaryPreviewStrip({
         ))}
 
         {entry.senses.length === 0 ? (
-          <span className="text-ink-muted">（暂无义项）</span>
+          <span className="text-ink-muted">{messages.lexicon.noSensesPreview}</span>
         ) : (
           <span className="inline">
             {entry.senses.map((sense, index) => {

@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Star } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import type { EntryStatus, LexicalEntry, Project } from '@/domain/types';
-import { zhCN } from '@/i18n/zh-CN';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { IpaText } from './IpaText';
 
@@ -44,6 +44,7 @@ export function LexiconDataTable({
   onToggleStar,
   className,
 }: LexiconDataTableProps) {
+  const { messages } = useI18n();
   const captionId = useId();
   const [sortKey, setSortKey] = useState<SortKey>('headword');
   const [sortDir, setSortDir] = useState<SortDirection>('ascending');
@@ -338,7 +339,7 @@ export function LexiconDataTable({
                     className="cursor-pointer border-b border-[var(--line-subtle)] px-3 py-2.5 whitespace-nowrap"
                   >
                     <Badge variant={statusVariantMap[entry.status]} className="whitespace-nowrap">
-                      {zhCN.entryStatus[entry.status]}
+                      {messages.entryStatus[entry.status]}
                     </Badge>
                   </td>
 

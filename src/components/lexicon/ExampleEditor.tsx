@@ -1,9 +1,10 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
+import { getIsoLanguageLabel } from '@/data/iso-languages';
 import type { ExampleSentence, GlossLanguage } from '@/domain/types';
-import { zhCN } from '@/i18n/zh-CN';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { IpaText } from './IpaText';
 
@@ -17,7 +18,8 @@ export interface ExampleEditorProps {
 
 /**
  * 例句与莱比锡词素对齐（Interlinear Morpheme Gloss）编辑器：
- * 使用 Iosevka Charon Mono 实现语段与词素逐词垂直对齐，并支持多语言句意翻译。
+ * - 所有输入域支持自动换行增高
+ * - 例句 IPA 音标置于词汇上方（按词数匹配时实现三行垂直对齐：IPA → 原语词 → 词素标注）
  */
 export function ExampleEditor({
   examples,
@@ -26,6 +28,8 @@ export function ExampleEditor({
   disabled = false,
   className,
 }: ExampleEditorProps) {
+  const { locale, messages } = useI18n();
+
   const handleAdd = () => {
     const next: ExampleSentence = {
       id: `ex_${Date.now().toString(36)}`,
@@ -59,17 +63,21 @@ export function ExampleEditor({
     <div className={cn('flex flex-col gap-3', className)}>
       {examples.map((ex, idx) => {
         const textTokens = ex.text.trim() ? ex.text.trim().split(/\s+/) : [];
+        const rawIpa = ex.ipa?.trim().replace(/^\/|\/$/g, '') ?? '';
+        const ipaTokens = rawIpa ? rawIpa.split(/\s+/) : [];
         const glossTokens = ex.morphemeGloss?.trim() ? ex.morphemeGloss.trim().split(/\s+/) : [];
+        const hasAlignedIpa =
+          ipaTokens.length > 0 && textTokens.length > 0 && ipaTokens.length === textTokens.length;
         const maxCols = Math.max(textTokens.length, glossTokens.length);
 
         return (
           <div
             key={ex.id}
-            className="flex flex-col gap-2.5 rounded-[var(--radius-md)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/55 p-3"
+            className="flex flex-col gap-2.5 rounded-[var(--radius-md)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/55 p-3.5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-display-slab text-[12px] font-semibold text-ink-secondary">
-                例句 #{idx + 1}
+                {messages.lexicon.exampleLabel(idx + 1)}
               </span>
               <Button
                 variant="ghost"
@@ -82,49 +90,65 @@ export function ExampleEditor({
               </Button>
             </div>
 
-            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-              <Input
-                aria-label={`例句 ${idx + 1} 原语文本`}
-                value={ex.text}
-                disabled={disabled}
-                placeholder="输入原语例句，如 Lúmen séla-va nára."
-                className="font-headword"
-                onChange={(e) => handleUpdate(ex.id, { text: e.target.value })}
-              />
-              <Input
+            <div className="grid grid-cols-1 gap-2">
+              <Textarea
+                autoResize
+                rows={1}
                 aria-label={`例句 ${idx + 1} IPA 音标`}
                 value={ex.ipa ?? ''}
                 disabled={disabled}
-                placeholder="整句 IPA（可选）"
+                placeholder={messages.lexicon.exampleIpaPlaceholder}
                 className="font-ipa"
                 onChange={(e) => handleUpdate(ex.id, { ipa: e.target.value })}
               />
+              <Textarea
+                autoResize
+                rows={1}
+                aria-label={`例句 ${idx + 1} 原语文本`}
+                value={ex.text}
+                disabled={disabled}
+                placeholder={messages.lexicon.exampleTextPlaceholder}
+                className="font-headword"
+                onChange={(e) => handleUpdate(ex.id, { text: e.target.value })}
+              />
+              <Textarea
+                autoResize
+                rows={1}
+                aria-label={`例句 ${idx + 1} 词素逐词标注`}
+                value={ex.morphemeGloss ?? ''}
+                disabled={disabled}
+                placeholder={messages.lexicon.exampleGlossPlaceholder}
+                className="font-mono-gloss text-[12.5px]"
+                onChange={(e) => handleUpdate(ex.id, { morphemeGloss: e.target.value })}
+              />
             </div>
 
-            <Input
-              aria-label={`例句 ${idx + 1} 词素逐词标注`}
-              value={ex.morphemeGloss ?? ''}
-              disabled={disabled}
-              placeholder="莱比锡词素对齐（空格分词），如 twilight still.lake-LOC rest.3SG.PRES"
-              className="font-mono-gloss text-[12.5px]"
-              onChange={(e) => handleUpdate(ex.id, { morphemeGloss: e.target.value })}
-            />
-
             {maxCols > 0 ? (
-              <div className="rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-card)] px-3 py-2">
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-ink-muted">
-                    逐词对齐预览（Interlinear Gloss）
-                  </span>
-                  {ex.ipa ? <IpaText value={ex.ipa} className="text-[12px]" /> : null}
-                </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-2">
+              <div className="rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-card)] px-3.5 py-2.5">
+                <span className="mb-2 block text-[11px] font-medium text-ink-muted">
+                  {messages.lexicon.interlinearPreview}
+                </span>
+
+                {/* IPA sits cleanly ABOVE the lexical words */}
+                {rawIpa && !hasAlignedIpa ? (
+                  <IpaText
+                    value={rawIpa}
+                    className="mb-2 block max-w-full break-words text-[12.5px]"
+                  />
+                ) : null}
+
+                <div className="flex flex-wrap gap-x-4 gap-y-2.5">
                   {Array.from({ length: maxCols }).map((_, colIdx) => (
                     <div
                       key={colIdx}
                       className="flex flex-col border-b border-[var(--line-subtle)] pb-1"
                     >
-                      <span className="font-headword text-[13.5px] font-medium text-ink">
+                      {hasAlignedIpa ? (
+                        <span className="font-ipa text-[11.5px] leading-tight text-ink-muted">
+                          {ipaTokens[colIdx]}
+                        </span>
+                      ) : null}
+                      <span className="font-headword text-[14px] font-medium text-ink">
                         {textTokens[colIdx] ?? '—'}
                       </span>
                       <span className="font-mono-gloss text-[11.5px] font-medium text-[var(--color-primary)]">
@@ -136,27 +160,29 @@ export function ExampleEditor({
               </div>
             ) : null}
 
-            <div className="flex flex-col gap-1.5">
-              {glossLanguages.map((lang) => (
-                <div
-                  key={lang.code}
-                  className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[110px_minmax(0,1fr)]"
-                >
-                  <Badge variant={lang.isPrimary ? 'sky' : 'mist'} className="w-fit">
-                    {lang.label}
-                  </Badge>
-                  <Input
-                    lang={lang.code}
-                    disabled={disabled}
-                    aria-label={`例句 ${idx + 1} ${lang.label}译文`}
-                    value={ex.translations[lang.code] ?? ''}
-                    placeholder={`填写 ${lang.label} 译文…`}
-                    onChange={(e) =>
-                      handleUpdateTranslation(ex.id, lang.code, e.target.value)
-                    }
-                  />
-                </div>
-              ))}
+            <div className="flex flex-col gap-2">
+              {glossLanguages.map((lang) => {
+                const displayName = lang.label.trim() || getIsoLanguageLabel(lang.code, locale);
+                return (
+                  <div key={lang.code} className="flex min-w-0 flex-col gap-1.5">
+                    <Badge variant={lang.isPrimary ? 'sky' : 'mist'} className="w-fit">
+                      {displayName}
+                    </Badge>
+                    <Textarea
+                      autoResize
+                      rows={1}
+                      lang={lang.code}
+                      disabled={disabled}
+                      aria-label={`例句 ${idx + 1} ${displayName}译文`}
+                      value={ex.translations[lang.code] ?? ''}
+                      placeholder={messages.lexicon.exampleTranslationPlaceholder(displayName)}
+                      onChange={(e) =>
+                        handleUpdateTranslation(ex.id, lang.code, e.target.value)
+                      }
+                    />
+                  </div>
+                );
+              })}
             </div>
           </div>
         );
@@ -170,7 +196,7 @@ export function ExampleEditor({
           leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
           onClick={handleAdd}
         >
-          {zhCN.lexicon.addExample}
+          {messages.lexicon.addExample}
         </Button>
       </div>
     </div>

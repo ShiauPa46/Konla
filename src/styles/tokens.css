@@ -14,20 +14,20 @@
   --color-mist-blue: #D5E6F0;
 
   /* === Typography Stacks (零同名自引用循环，明确划分 7 款字体职责) === */
-  /* 界面壳层：官网源 Lato 2.015 为主西文 + 官方全量 Noto Sans 扩展补齐 + Noto Sans CJK 中文 */
-  --konla-font-ui: 'Lato', 'Noto Sans', 'Noto Sans CJK SC', 'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  /* 界面壳层：官网源 Lato 2.015 为主西文 + 官方全量 Noto Sans 扩展补齐 + 思源黑体 */
+  --konla-font-ui: 'Lato', 'Noto Sans', 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
   /* 词头衬线栈 */
-  --konla-font-lexicon-serif: 'Noto Serif', 'Noto Serif CJK SC', 'Noto Serif SC', 'Source Han Serif SC', Georgia, serif;
+  --konla-font-lexicon-serif: 'Noto Serif', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif;
   /* 词头无衬线栈（官方全量 Noto Sans 非 CJK 主导，供不喜欢衬线词头的用户一键切换） */
-  --konla-font-lexicon-sans: 'Noto Sans', 'Noto Sans CJK SC', 'Noto Sans SC', 'Source Han Sans SC', sans-serif;
+  --konla-font-lexicon-sans: 'Noto Sans', 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif;
   /* 当前生效词头字体（随 data-headword-font 动态切换） */
   --konla-font-headword: var(--konla-font-lexicon-serif);
   /* IPA 音标专用栈：STIX Two Text 主导 */
-  --konla-font-ipa: 'STIX Two Text Variable', 'STIX Two Text', 'Noto Serif', 'Noto Sans', 'Noto Serif CJK SC', 'Noto Serif SC', serif;
+  --konla-font-ipa: 'STIX Two Text Variable', 'STIX Two Text', 'Noto Serif', 'Noto Sans', 'Noto Serif SC', 'Noto Serif CJK SC', serif;
   /* 标引与数值点缀：Roboto Slab 主导 */
-  --konla-font-display: 'Roboto Slab Variable', 'Roboto Slab', 'Lato', 'Noto Sans CJK SC', 'Noto Sans SC', serif;
+  --konla-font-display: 'Roboto Slab Variable', 'Roboto Slab', 'Lato', 'Noto Sans SC', 'Noto Sans CJK SC', serif;
   /* 等宽与莱比锡词素对齐：Iosevka Charon Mono 优先，西文等宽回退必须排在比例 CJK 之前 */
-  --konla-font-mono: 'Iosevka Charon Mono', ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'Noto Sans Mono CJK SC', 'Noto Sans CJK SC', 'Noto Sans SC', monospace;
+  --konla-font-mono: 'Iosevka Charon Mono', ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'Noto Sans Mono CJK SC', 'Noto Sans SC', 'Noto Sans CJK SC', monospace;
   /* 人造语言自定义文字系统预留槽 */
   --konla-font-conlang-custom: var(--konla-font-headword);
 
@@ -40,15 +40,17 @@
   --radius-full: 9999px;
 
   /* === 工具控件尺度 === */
-  --control-height-sm: 30px;
-  --control-height-md: 35px;
-  --control-height-lg: 40px;
+  --control-height-sm: 32px;
+  --control-height-md: 38px;
+  --control-height-lg: 44px;
 
   /* === Motion & Easing === */
   --ease-expressive: cubic-bezier(0.2, 0.9, 0.2, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-quiet: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 140ms;
   --duration-base: 220ms;
+  --duration-normal: 220ms;
   --duration-slow: 420ms;
 
   /* === Daylight Theme Defaults === */
