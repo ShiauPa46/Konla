@@ -1,6 +1,6 @@
 # Konla 开发路线图
 
-本文档记录 Konla 四阶段渐进式交付进度与已落地的能力。
+本文档记录 Konla 四阶段渐进式交付进度、`v0.1.0-alpha` 首发内容与后续演进方向。
 
 ---
 
@@ -17,7 +17,7 @@
 
 - **仓储抽象层**：定义 `LexiconRepository` 接口与 `DexieLexiconRepository`（`konla-workspace-v1`），UI 与 Zustand Store 全程隔离底层存储细节。
 - **空白起步契约**：遵循 `empty-with-example-cta`，首次打开保持空白工作区并提供「载入示例项目」按钮。
-- **响应式应用壳层**：桌面端可折叠侧边栏 + 极简 48px 顶栏（手机 UA 自动隐藏顶栏呈现原生应用视野）；移动端固定底部 4 栏 Tab Bar 与词表/编辑页 Push/Back 单屏交互。
+- **响应式应用壳层**：桌面端采用全高可折叠侧边栏（顶部品牌 + 卡片式项目切换器 + 底部日夜图标开关）；平板与非手机 UA 移动端保留精简顶栏（手机 UA 自动隐藏顶栏呈现原生应用视野）；移动端固定底部 4 栏 Tab Bar 与词表/编辑页 Push/Back 单屏交互。
 
 ---
 
@@ -45,6 +45,26 @@
 - **性能与构建分包**：
   - 词表启用 `useDeferredValue` 检索防抖与 100 条分批加载；
   - Vite 配置 `react-vendor` / `ui-vendor` / `data-vendor` 拆包优化离线缓存命中率。
+
+---
+
+## `v0.1.0-alpha`：首个公开测试版与交互精修（已完成 ✅ · 2026-12-18）
+
+- **词条交互与长词防溢出**：
+  - 修复 `EntryCard` 点击正文无反应的问题（整张卡片可点击，星标按钮独立阻止冒泡）；
+  - 词条卡片、数据库表格（`table-fixed` + `truncate`）、辞书实时排版预览、编辑器顶栏、`MorphologyRelationPanel` 构词谱系与移动端工作台均补全折行/截断保护，避免超长词头撑破版式；
+  - 修复浏览器按 `/` 快捷键聚焦搜索框时误键入 `/` 字符的问题。
+- **空白草稿与示例管理**：
+  - 新增 `createDraftEntry`，点击「新建词条」进入无占位符空白草稿（不预填「新词条」），保存后再写入 IndexedDB，支持「放弃新建」；
+  - IPA 输入框占位提示简化为「输入IPA音标」；
+  - 导出 `EXAMPLE_PROJECT_IDS` 并新增 `removeExampleWorkspace()`，在项目管理与全局设置中支持「载入示例 / 取消示例」一键切换（仅移除示例项目，保留自建项目）。
+- **MD3 舒展视觉改版与 PWA 安装提示**：
+  - 桌面侧边栏重构为顶部堆叠 `KonlaLogo`（`Conlang Studio`）+ Popover 卡片式项目切换器 + 底部图标主题开关；
+  - 全局主标题升级为大号衬线字体并扩大容器/卡片留白，统一 `Card` 与 `CollapsibleSection` 水平内边距修复设置页错位；
+  - 工作台「当前词表速览」升级为按 `updatedAt` 倒序排列的 **「最近编辑的词条」**；
+  - 新增 `usePwaInstall`（`src/lib/pwa-install.ts`），支持应用安装横幅与 iOS Safari 添加主屏幕引导；
+  - 新增根目录 `CHANGELOG.md` 与 `src/data/changelog.ts`，并在全局设置「关于 Konla」卡片内直接展示 `v0.1.0-alpha` 更新日志。
+- **发布记录**：版本更新为 `0.1.0-alpha`，已打附注标签 `v0.1.0-alpha`（提交 `2e8d32c`）。
 
 ---
 
