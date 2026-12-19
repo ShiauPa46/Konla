@@ -1,6 +1,6 @@
 # Konla 技术栈与工程规范
 
-> 状态：Phases 1–4 已全部落地并验收通过（8 个测试文件 / 29 项单元测试、PWA 离线预缓存与桌面/移动双端实测）。
+> 状态：`v0.1.0-alpha` 已发布（Phases 1–4 落地，9 个测试文件 / 35 项单元测试全部通过、PWA 离线预缓存 208 项资产、桌面与移动端双端实测通过）。
 
 ## 1. 核心前端与构建栈
 
@@ -12,9 +12,9 @@
 | **UI 原语层** | Radix UI + shadcn/ui 模式 | `@radix-ui/react-*`（Dialog / Popover / Select / Tabs / Switch / Checkbox / Collapsible / Tooltip） | 放弃 `mdui` Web Components，避免 Shadow DOM 隔离导致词典嵌套表单、自定义字体与 IPA 输入器样式割裂 |
 | **样式工具** | `class-variance-authority` + `clsx` + `tailwind-merge` | — | 统一组件变体与类名合并 |
 | **图标库** | `lucide-react` | — | 通用 UI 图标；品牌主标识采用自研 SVG「书脊花序 · Spine Cyme」 |
-| **路由与容错** | `react-router-dom` + `ErrorBoundary` | `BrowserRouter` + `public/_redirects` SPA 回退 | 管理 `/` 工作台、`/projects`、`/lexicon`、`/project-settings`、`/settings` 与 `/design-system`（收纳于开发者设置） |
+| **路由与容错** | `react-router-dom` + `ErrorBoundary` | `BrowserRouter` + SPA 回退 | 管理 `/` 工作台、`/projects`、`/lexicon`、`/project-settings`、`/settings` 与 `/design-system`（收纳于开发者设置） |
 | **压缩归档** | `fflate` | `0.8.4` | 零依赖轻量 ZIP 打包与解包，支撑 `.konla` 语言包导入导出 |
-| **PWA 离线能力** | `vite-plugin-pwa` | `globPatterns: ['**/*.{js,css,html,svg,woff2,woff,ttf,json}']`，单文件上限 `5 MiB` | 全字体与核心资源本地预缓存（208 项资源），确保断网与弱网环境离线可用 |
+| **PWA 离线与安装** | `vite-plugin-pwa` + `usePwaInstall` | `globPatterns: ['**/*.{js,css,html,svg,woff2,woff,ttf,json}']`，单文件上限 `5 MiB` | 全字体与核心资源本地预缓存（208 项资源）；[pwa-install.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/lib/pwa-install.ts) 监听 `beforeinstallprompt` / `appinstalled` / `standalone` 并提供 iOS Safari 引导 |
 
 ---
 
@@ -23,8 +23,9 @@
 | 模块 | 选型 | 位置 / 规划 | 说明 |
 | :--- | :--- | :--- | :--- |
 | **UI / 主题状态** | Zustand | `src/stores/theme-store.ts` | 管理三态主题偏好（`system \| light \| dark`）、解析后主题、词头字体（`serif \| sans`）、跨标签页 `storage` 同步及系统主题监听 |
-| **业务工作区状态** | Zustand | `src/stores/workspace-store.ts` | 管理激活项目、词表/关联、项目复制、自定义字体注册与互导入口（不直接耦合 Dexie） |
-| **契约校验** | Zod | `src/domain/schemas.ts` | 对 `Project`、`LexicalEntry`、`LexicalRelation` 与导入 JSON 进行严格边界校验 |
+| **业务工作区状态** | Zustand | `src/stores/workspace-store.ts` | 管理激活项目、词表/关联、项目复制、示例载入与取消（`removeExampleWorkspace`）、自定义字体注册与互导入口（不直接耦合 Dexie） |
+| **契约与工厂** | Zod | `src/domain/schemas.ts` / `project-factory.ts` | 对 `Project`、`LexicalEntry`、`LexicalRelation` 与导入 JSON 进行边界校验；提供 `createDraftEntry` 创建无占位符空白草稿 |
+| **版本与更新日志** | TypeScript 静态数据 | `src/data/changelog.ts` + `CHANGELOG.md` | 向设置页「关于 Konla」提供 `APP_VERSION`（`v0.1.0-alpha`）与结构化更新日志 |
 | **本地数据库** | Dexie.js (`dexie`) | `src/repositories/` | 封装于 `DexieLexiconRepository` 内，对外仅暴露 `LexiconRepository` 抽象接口 |
 | **多语言架构** | 结构化词典对象 | `src/i18n/zh-CN.ts` | 默认 `zh-CN`，后续可扩展 `.po` 或多语包 |
 
@@ -51,9 +52,12 @@ Konla 针对造语词典的混合文字系统（拉丁扩展、国际音标 IPA�
 
 ## 4. 测试、质量与部署
 
-- **单元测试**：Vitest + `@testing-library/react` + `jsdom`（`vitest.config.ts`，`src/test/setup.ts` 包含 Node 26 `localStorage` 内存 Polyfill 及 `matchMedia`/`ResizeObserver` mock），当前共 8 个测试文件 / 29 项单元测试全部通过。
-- **响应式与设备适配**：[device.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/lib/device.ts) 识别手机 UA 并自动隐藏顶部 Toolbar，搭配移动端底部 4 栏 Tab Bar 与词表/编辑页 Push/Back 单屏流。
-- **部署兼容性**：纯客户端构建产物（`dist/`）可直接托管于 **Cloudflare Workers / Pages** 与 **腾讯云 EdgeOne Pages**（已配置 `public/_redirects`）；架构保持面向未来 **Tauri** 桌面端打包与可选云同步扩展的兼容性。
+- **单元测试**：Vitest + `@testing-library/react` + `jsdom`（`vitest.config.ts`，`src/test/setup.ts` 包含 Node 26 `localStorage` 内存 Polyfill 及 `matchMedia`/`ResizeObserver` mock），当前共 **9 个测试文件 / 35 项单元测试**（含 `v010-alpha.test.tsx`）全部通过。
+- **响应式与壳层适配**：桌面端使用全高侧边栏（顶部堆叠 `KonlaLogo` + 卡片式项目切换器 + 底部图标主题开关），主标题使用大号衬线字体并采用舒展 MD3 间距；[device.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/lib/device.ts) 识别手机 UA 并自动隐藏顶部 Toolbar，搭配移动端底部 4 栏 Tab Bar 与词表/编辑页 Push/Back 单屏流。
+- **部署兼容性与 Cloudflare 工具链**：
+  - 纯客户端构建产物（`dist/`）可托管于 **Cloudflare Workers Static Assets** 或 **腾讯云 EdgeOne Pages**；架构保持面向未来 **Tauri** 桌面端打包与可选云同步扩展的兼容性。
+  - **SPA 路由配置**：已移除触发 Cloudflare API 错误 `100324` 的 `public/_redirects`，改用根目录 [wrangler.jsonc](file:///c:/Users/Shiau/Documents/codeInGit/Konla/wrangler.jsonc)（`assets.directory: "./dist"`、`assets.not_found_handling: "single-page-application"`）处理前端路由回退。
+  - 本机环境已安装 **Cloudflare CLI（`cf` `1.2.0`）**（Windows PowerShell 需使用 `cf.cmd` 调用）及 Antigravity 官方 **Cloudflare 插件**。
 - **开源仓库与协议**：`https://github.com/ShiauPa46/Konla` · GNU Affero General Public License v3.0（`LICENSE`）。
 
 ### Windows PowerShell 常用开发命令

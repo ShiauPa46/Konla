@@ -1,15 +1,16 @@
 # Konla 数据模型设计
 
-> 状态：v1 Zod 契约、Dexie.js 本地仓储层（`konla-workspace-v1`）及 `.konla` / JSON / CSV / TSV / LIFT 导入导出引擎已全面落地并通过测试。
+> 状态：`v0.1.0-alpha` 已发布。v1 Zod 契约、Dexie.js 本地仓储层（`konla-workspace-v1`）及 `.konla` / JSON / CSV / TSV / LIFT 导入导出引擎已全面落地并通过测试。
 
 ## 1. 核心架构原则
 
 1. **本地优先与仓储抽象（Local-First & Repository Abstraction）**
    - 所有词典数据默认持久化在浏览器本地 IndexedDB（`DexieLexiconRepository`，数据库实例 `konla-workspace-v1`）。
    - UI 与 Zustand 状态层严格通过 `src/repositories/index.ts` 暴露的 `LexiconRepository` 接口读写数据，不直接依赖 Dexie API（测试与无 IndexedDB 环境自动使用 `InMemoryLexiconRepository`），为未来扩展至 Cloudflare Workers / EdgeOne Pages 云端同步或 Tauri 桌面端保留清晰边界。
-2. **空白启动契约（Workspace Init Policy）**
+2. **空白启动契约与示例数据管理（Workspace Init Policy）**
    - 在 `src/domain/types.ts` 中定义 `DEFAULT_WORKSPACE_INIT_POLICY = 'empty-with-example-cta'`。
    - 首次启动应用默认保持空白工作区，不自动静默写入示例数据，仅在空状态和首页提供「一键载入示例项目（纳尔维语 Narvëa + 塔尔卡语 Тарха）」引导入口。
+   - [example-data.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/domain/example-data.ts) 导出 `EXAMPLE_PROJECT_IDS`，配合 `useWorkspaceStore.removeExampleWorkspace()` 支持在已载入示例时一键切换为「取消示例」（仅清理内置示例项目并保留用户自建项目，示例数据明确用于教学体验与开发调试）。
 3. **无损外部导入与结构化校验**
    - 运行时与导入/导出边界统一使用 `src/domain/schemas.ts` 中的 Zod Schema 校验。
    - `LexicalEntry.extraFields`（`Record<string, unknown>`）专门用于保留从外部工具（如 FLEx、ConWorkShop、CSV/TSV、LIFT XML）导入时未被 Konla 原生字段覆盖的未知字段，防止静默丢弃用户数据。
@@ -88,6 +89,11 @@
 - **`Sense`**：`id`、`order`（非负整数）、`semanticDomain?`、`glosses`（`Record<string, string>`，按语言代码映射释义）、`definitionNotes?`、`examples`（`ExampleSentence[]`）
 - **`ExampleSentence`**：`id`、`text`、`ipa?`、`morphemeGloss?`（支持莱比锡逐词对齐标注 Interlinear Gloss）、`translations`（`Record<string, string>`）
 
+#### 草稿与入库工厂（`src/domain/project-factory.ts`）
+- **`createBlankProject(input)`**：生成带默认拉丁正字法、释义语、词性体系与关系类型的空白项目（经 `projectSchema.parse` 校验）。
+- **`createBlankEntry(projectId, headword, ipa?)`**：生成可直接入库的完整词条记录（经 `lexicalEntrySchema.parse` 校验，用于测试或明确带词头的创建）。
+- **`createDraftEntry(projectId)`**：生成未入库的内存空白草稿（`headword: ''`、`ipa: ''`、空义项，不预填「新词条」占位符，跳过非空 Schema 校验）；待用户输入词头并点击保存时才经 `saveEntry` 与 Zod 校验写入 IndexedDB。
+
 ---
 
 ### 3.3 `LexicalRelation`（词条语义与构词关联）
@@ -144,3 +150,13 @@
    - `assets/`（自定义字体等二进制资产）
    - `README.md`（人类可读的项目摘要）
 3. **CSV / TSV 与 LIFT 0.13 XML**：分别实现于 [csv-codec.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/services/import-export/csv-codec.ts) 与 [lift-codec.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/services/import-export/lift-codec.ts)，兼容 Excel 与 SIL FLEx；超出标准映射的未知列或 `<trait>` / `<field>` 节点自动无损写入 `LexicalEntry.extraFields`。
+
+---
+
+## 6. 版本与更新日志元数据（`src/data/changelog.ts`）
+
+应用内置结构化版本与更新日志数据源，与根目录 [CHANGELOG.md](file:///c:/Users/Shiau/Documents/codeInGit/Konla/CHANGELOG.md) 保持同步，供「全局设置 > 关于 Konla」直接渲染：
+
+- `APP_VERSION`：当前发布版本字符串（`'v0.1.0-alpha'`，与 `package.json` 的 `0.1.0-alpha` 对应）。
+- `ChangelogRelease`：`{ version, date, summary, sections: Array<{ title, items }> }`。
+- `CHANGELOG_ENTRIES`：按发布倒序排列的更新日志列表。
