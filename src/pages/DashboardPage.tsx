@@ -93,8 +93,8 @@ export function DashboardPage() {
       />
 
       <div className="relative z-10 mx-auto flex max-w-5xl flex-col gap-6">
-        {/* Hero Random Greeting Headline (replaces page title; mobile left, desktop centered) */}
-        <h1 className="m-0 pt-1 pb-1 font-serif text-[26px] leading-snug font-bold tracking-tight text-ink sm:text-[32px] md:pt-3 md:pb-2 md:text-center">
+        {/* Hero Random Greeting Headline (replaces page title; left-aligned on all viewports) */}
+        <h1 className="m-0 pt-1 pb-1 font-serif text-[26px] leading-snug font-bold tracking-tight text-ink sm:text-[32px] md:pt-2">
           {greeting.text}
         </h1>
 
