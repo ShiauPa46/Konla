@@ -1,7 +1,7 @@
 {
   "name": "konla",
   "private": true,
-  "version": "0.1.0-alpha",
+  "version": "0.2.0-alpha",
   "description": "Konla — 面向人造语言创作者的一站式词典制作工具（Local-first PWA）",
   "license": "AGPL-3.0-only",
   "type": "module",

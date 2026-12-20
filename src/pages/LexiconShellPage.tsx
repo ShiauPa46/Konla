@@ -3,13 +3,27 @@ import {
   ArrowUpDown,
   BookMarked,
   LayoutList,
+  Maximize2,
+  Minimize2,
+  PanelRightClose,
+  PanelRightOpen,
   Plus,
   Search,
   Sparkles,
   Star,
   Table2,
 } from 'lucide-react';
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { EntryCard } from '@/components/lexicon/EntryCard';
 import { EntryFullEditor } from '@/components/lexicon/EntryFullEditor';
@@ -32,7 +46,46 @@ import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type StatusFilter = 'all' | EntryStatus;
 type LexiconViewMode = 'list' | 'table';
+type DesktopEditorMode = 'split' | 'hidden' | 'expanded';
 type EntrySortKey = 'headword-asc' | 'headword-desc' | 'updated-desc' | 'created-asc' | 'status-asc';
+
+const DESKTOP_MODE_STORAGE_KEY = 'konla-lexicon-desktop-mode';
+const DESKTOP_LIST_WIDTH_STORAGE_KEY = 'konla-lexicon-list-width';
+const DESKTOP_LIST_MIN_WIDTH = 280;
+const DESKTOP_LIST_MAX_WIDTH = 680;
+const DESKTOP_LIST_DEFAULT_WIDTH = 360;
+const DESKTOP_TABLE_DEFAULT_WIDTH = 480;
+
+function clampDesktopListWidth(width: number): number {
+  return Math.min(DESKTOP_LIST_MAX_WIDTH, Math.max(DESKTOP_LIST_MIN_WIDTH, Math.round(width)));
+}
+
+function readInitialDesktopEditorMode(): DesktopEditorMode {
+  try {
+    const raw =
+      typeof localStorage !== 'undefined' ? localStorage.getItem(DESKTOP_MODE_STORAGE_KEY) : null;
+    if (raw === 'split' || raw === 'hidden' || raw === 'expanded') return raw;
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'split';
+}
+
+function readInitialDesktopListWidth(): number {
+  try {
+    const raw =
+      typeof localStorage !== 'undefined'
+        ? localStorage.getItem(DESKTOP_LIST_WIDTH_STORAGE_KEY)
+        : null;
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return clampDesktopListWidth(parsed);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return DESKTOP_LIST_DEFAULT_WIDTH;
+}
 
 const STATUS_SORT_ORDER: Record<EntryStatus, number> = {
   draft: 0,
@@ -75,15 +128,96 @@ export function LexiconShellPage() {
   const [selectedId, setSelectedId] = useState<string>('');
   const [draftNewEntry, setDraftNewEntry] = useState<LexicalEntry | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'editor'>('list');
+  const [desktopEditorMode, setDesktopEditorMode] = useState<DesktopEditorMode>(
+    readInitialDesktopEditorMode
+  );
+  const [desktopListWidth, setDesktopListWidth] = useState<number>(readInitialDesktopListWidth);
+  const [isResizing, setIsResizing] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [importExportOpen, setImportExportOpen] = useState(false);
   const [editorDirty, setEditorDirty] = useState(false);
   const [pendingEntry, setPendingEntry] = useState<LexicalEntry | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const splitContainerRef = useRef<HTMLDivElement>(null);
   const slashShortcutMetaRef = useRef<{ time: number; prevQuery: string } | null>(null);
   const queryRef = useRef(query);
   queryRef.current = query;
+
+  const persistDesktopEditorMode = useCallback((mode: DesktopEditorMode) => {
+    setDesktopEditorMode(mode);
+    try {
+      localStorage.setItem(DESKTOP_MODE_STORAGE_KEY, mode);
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  const persistDesktopListWidth = useCallback((width: number) => {
+    const clamped = clampDesktopListWidth(width);
+    setDesktopListWidth(clamped);
+    try {
+      localStorage.setItem(DESKTOP_LIST_WIDTH_STORAGE_KEY, String(clamped));
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  const handleSplitterPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    const container = splitContainerRef.current;
+    if (!container) return;
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = desktopListWidth;
+    const containerWidth = container.getBoundingClientRect().width;
+    const maxAllowed = Math.max(
+      DESKTOP_LIST_MIN_WIDTH,
+      Math.min(DESKTOP_LIST_MAX_WIDTH, Math.round(containerWidth - 360))
+    );
+
+    setIsResizing(true);
+    const prevUserSelect = document.body.style.userSelect;
+    document.body.style.userSelect = 'none';
+
+    const onMove = (moveEvent: PointerEvent) => {
+      const next = Math.min(maxAllowed, Math.max(DESKTOP_LIST_MIN_WIDTH, startWidth + (moveEvent.clientX - startX)));
+      setDesktopListWidth(Math.round(next));
+    };
+
+    const onUp = (upEvent: PointerEvent) => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      document.body.style.userSelect = prevUserSelect;
+      setIsResizing(false);
+      const finalWidth = Math.min(
+        maxAllowed,
+        Math.max(DESKTOP_LIST_MIN_WIDTH, startWidth + (upEvent.clientX - startX))
+      );
+      persistDesktopListWidth(finalWidth);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
+
+  const handleSplitterKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      persistDesktopListWidth(desktopListWidth - 24);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      persistDesktopListWidth(desktopListWidth + 24);
+    }
+  };
+
+  const handleSplitterDoubleClick = () => {
+    persistDesktopListWidth(
+      viewMode === 'table' ? DESKTOP_TABLE_DEFAULT_WIDTH : DESKTOP_LIST_DEFAULT_WIDTH
+    );
+  };
 
   const requestedEntryId = searchParams.get('entry');
 
@@ -204,9 +338,12 @@ export function LexiconShellPage() {
     if (!activeProject) return;
     setDraftNewEntry(createDraftEntry(activeProject.id));
     setMobileView('editor');
+    if (desktopEditorMode === 'hidden') {
+      persistDesktopEditorMode('split');
+    }
     setEditorDirty(false);
     setPendingEntry(null);
-  }, [activeProject]);
+  }, [activeProject, desktopEditorMode, persistDesktopEditorMode]);
 
   // Global keyboard shortcuts inside /lexicon
   useEffect(() => {
@@ -385,7 +522,9 @@ export function LexiconShellPage() {
           >
             {activeProject.name}
           </span>
-          <Badge variant="sky">{activeProject.code}</Badge>
+          <Badge variant="sky" className="uppercase">
+            {activeProject.code.toUpperCase()}
+          </Badge>
           <span className="hidden text-[12.5px] text-ink-muted sm:inline">
             {messages.lexicon.recordsRatio(filteredAndSortedEntries.length, entries.length)}
           </span>
@@ -409,6 +548,18 @@ export function LexiconShellPage() {
               },
             ]}
           />
+          {desktopEditorMode === 'hidden' ? (
+            <Button
+              type="button"
+              variant="tonal"
+              size="sm"
+              className="hidden md:inline-flex"
+              onClick={() => persistDesktopEditorMode('split')}
+              leadingIcon={<PanelRightOpen className="size-3.5" aria-hidden="true" />}
+            >
+              <span>{messages.lexicon.showEditor}</span>
+            </Button>
+          ) : null}
           <Button
             variant="outlined"
             size="sm"
@@ -428,21 +579,23 @@ export function LexiconShellPage() {
         </div>
       </div>
 
-      {/* Dual Independent Scrollbars on Desktop; Single-screen Push/Back on Mobile */}
+      {/* Dual Independent Scrollbars on Desktop (resizable/hideable/expandable); Single-screen Push/Back on Mobile */}
       <div
-        className={cn(
-          'grid min-h-0 flex-1 grid-cols-1 overflow-hidden',
-          viewMode === 'list'
-            ? 'md:grid-cols-[360px_minmax(0,1fr)]'
-            : 'md:grid-cols-[minmax(0,1.15fr)_minmax(380px,1fr)]'
-        )}
+        ref={splitContainerRef}
+        style={{ '--lexicon-list-w': `${desktopListWidth}px` } as CSSProperties}
+        className="flex min-h-0 flex-1 overflow-hidden"
       >
         {/* Left Pane: Filter + Sort Bar + Card List OR Database Table */}
         <section
           aria-label="词条索引工作区"
           className={cn(
-            'min-h-0 flex-col border-r border-[var(--line-hairline)] bg-[var(--surface-subtle)]/35',
-            mobileView === 'editor' ? 'hidden md:flex' : 'flex'
+            'min-h-0 min-w-0 flex-col border-r border-[var(--line-hairline)] bg-[var(--surface-subtle)]/35',
+            mobileView === 'editor' ? 'hidden' : 'flex flex-1',
+            desktopEditorMode === 'expanded'
+              ? 'md:hidden'
+              : desktopEditorMode === 'hidden'
+                ? 'md:flex md:flex-1 md:border-r-0'
+                : 'md:flex md:flex-none md:shrink-0 md:w-[var(--lexicon-list-w)]'
           )}
         >
           <div className="shrink-0 space-y-2.5 border-b border-[var(--line-subtle)] p-3.5">
@@ -604,15 +757,84 @@ export function LexiconShellPage() {
           )}
         </section>
 
+        {/* Desktop Interactive Splitter Handle */}
+        {desktopEditorMode === 'split' ? (
+          <div
+            role="separator"
+            tabIndex={0}
+            aria-orientation="vertical"
+            aria-label={messages.lexicon.resizeSplitterAria}
+            aria-valuemin={DESKTOP_LIST_MIN_WIDTH}
+            aria-valuemax={DESKTOP_LIST_MAX_WIDTH}
+            aria-valuenow={desktopListWidth}
+            title={messages.lexicon.resizeSplitterAria}
+            onPointerDown={handleSplitterPointerDown}
+            onKeyDown={handleSplitterKeyDown}
+            onDoubleClick={handleSplitterDoubleClick}
+            className={cn(
+              'group hidden w-2 shrink-0 cursor-col-resize items-center justify-center bg-transparent transition-colors md:flex',
+              'hover:bg-[var(--state-selected-bg)] focus-visible:bg-[var(--state-selected-bg)] focus-visible:outline-none',
+              isResizing && 'bg-[var(--state-selected-bg)]'
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                'h-10 w-1 rounded-full bg-[var(--line-hairline)] transition-colors group-hover:bg-[var(--color-primary)]',
+                isResizing && 'bg-[var(--color-primary)]'
+              )}
+            />
+          </div>
+        ) : null}
+
         {/* Right Pane: Independent Scrollable Full Entry Editor */}
         <section
           aria-label="词条编辑区"
           data-testid="lexicon-editor-scroll"
           className={cn(
-            'konla-mobile-push min-h-0 flex-1 flex-col overflow-y-auto bg-[var(--surface-page)]',
-            mobileView === 'list' ? 'hidden md:flex' : 'flex'
+            'konla-mobile-push min-h-0 min-w-0 flex-col overflow-y-auto bg-[var(--surface-page)]',
+            mobileView === 'list' ? 'hidden' : 'flex flex-1',
+            desktopEditorMode === 'hidden' ? 'md:hidden' : 'md:flex md:flex-1'
           )}
         >
+          {/* Desktop Editor Pane Controls: Expand/Restore + Hide */}
+          <div className="sticky top-0 z-10 hidden items-center justify-between gap-2 border-b border-[var(--line-subtle)] bg-[var(--surface-page)]/92 px-5 py-2 backdrop-blur-sm md:flex">
+            <span className="truncate font-headword text-[13.5px] font-medium text-ink-secondary">
+              {displayedEntry?.headword ||
+                (isEditingNewDraft ? messages.lexicon.newEntry : messages.lexicon.unnamedEntry)}
+            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  persistDesktopEditorMode(desktopEditorMode === 'expanded' ? 'split' : 'expanded')
+                }
+                leadingIcon={
+                  desktopEditorMode === 'expanded' ? (
+                    <Minimize2 className="size-3.5" aria-hidden="true" />
+                  ) : (
+                    <Maximize2 className="size-3.5" aria-hidden="true" />
+                  )
+                }
+              >
+                {desktopEditorMode === 'expanded'
+                  ? messages.lexicon.restoreSplit
+                  : messages.lexicon.expandEditor}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => persistDesktopEditorMode('hidden')}
+                leadingIcon={<PanelRightClose className="size-3.5" aria-hidden="true" />}
+              >
+                {messages.lexicon.hideEditor}
+              </Button>
+            </div>
+          </div>
+
           {/* Mobile Push/Back Header */}
           <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[var(--line-hairline)] bg-[var(--surface-header)] px-3.5 py-2.5 backdrop-blur-md md:hidden">
             <Button
@@ -634,6 +856,7 @@ export function LexiconShellPage() {
             <EntryFullEditor
               entry={displayedEntry}
               isNewDraft={isEditingNewDraft}
+              expanded={desktopEditorMode === 'expanded'}
               project={activeProject}
               allEntries={entries}
               relations={relations}

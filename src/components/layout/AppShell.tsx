@@ -106,7 +106,7 @@ export function AppShell() {
   const projectOptions = projects.map((project) => ({
     value: project.id,
     label: project.name,
-    hint: `${project.code} · ${entryCountsByProject[project.id] ?? 0}`,
+    hint: `${project.code.toUpperCase()} · ${entryCountsByProject[project.id] ?? 0}`,
   }));
 
   return (
@@ -235,8 +235,8 @@ export function AppShell() {
                       sidebarCollapsed ? 'justify-center p-2' : 'px-3.5 py-2.5'
                     )}
                   >
-                    <span className="inline-flex h-8 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary-container)] px-2 font-display-slab text-[11.5px] font-bold tracking-wide text-[var(--color-on-primary-container)]">
-                      {activeProject.code}
+                    <span className="inline-flex h-8 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary-container)] px-2 font-display-slab text-[11.5px] font-bold tracking-wide uppercase text-[var(--color-on-primary-container)]">
+                      {activeProject.code.toUpperCase()}
                     </span>
 
                     {!sidebarCollapsed ? (
@@ -284,8 +284,8 @@ export function AppShell() {
                               : 'hover:bg-[var(--state-hover-bg)] text-ink-secondary'
                           )}
                         >
-                          <span className="inline-flex min-w-9 shrink-0 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--surface-muted)] px-1.5 py-0.5 font-display-slab text-[11px] font-semibold text-ink">
-                            {project.code}
+                          <span className="inline-flex min-w-9 shrink-0 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--surface-muted)] px-1.5 py-0.5 font-display-slab text-[11px] font-semibold uppercase text-ink">
+                            {project.code.toUpperCase()}
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate font-headword text-[13.5px] font-semibold text-ink">

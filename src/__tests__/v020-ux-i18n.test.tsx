@@ -5,9 +5,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppShell } from '@/components/layout/AppShell';
 import { ExampleEditor } from '@/components/lexicon/ExampleEditor';
 import { IpaInput } from '@/components/lexicon/IpaInput';
+import { MorphologyRelationPanel } from '@/components/lexicon/MorphologyRelationPanel';
 import { MultilingualGlossEditor } from '@/components/lexicon/MultilingualGlossEditor';
-import { detectFestival, getGreeting, isChristmasSeason } from '@/data/greetings';
+import { CreateProjectDialog } from '@/components/workspace/CreateProjectDialog';
+import { detectFestival, getGreeting, isChristmasSeason, isFestivalSeason } from '@/data/greetings';
 import { getIsoLanguageLabel, searchIsoLanguages } from '@/data/iso-languages';
+import { POS_TEMPLATES } from '@/data/pos-templates';
 import { KONLA_EXAMPLE_DATASET } from '@/domain/example-data';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { LexiconShellPage } from '@/pages/LexiconShellPage';
@@ -224,5 +227,109 @@ describe('Mobile UX, Full IPA 2020, Auto-resize, Sorting, i18n & Seasonal Featur
 
     await user.click(await screen.findByRole('button', { name: '国际音标表' }));
     expect(await screen.findByRole('tab', { name: '肺部辅音' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '其他辅音' })).toBeInTheDocument();
+  });
+
+  it('shows greeting as Dashboard h1 without refresh button and gates festival season ±7 days', async () => {
+    expect(isFestivalSeason(new Date(2026, 11, 20))).toBe(true); // Christmas window
+    expect(isFestivalSeason(new Date(2027, 0, 5))).toBe(true); // New Year window
+    expect(isFestivalSeason(new Date(2026, 9, 25))).toBe(true); // Halloween window
+    expect(isFestivalSeason(new Date(2026, 1, 12))).toBe(true); // Spring Festival window
+    expect(isFestivalSeason(new Date(2026, 6, 15))).toBe(false); // Regular summer day
+
+    const repo = new InMemoryLexiconRepository();
+    renderAt('/', repo);
+
+    const h1 = await screen.findByRole('heading', { level: 1 });
+    expect(h1.textContent?.trim().length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: '换一句问候语' })).not.toBeInTheDocument();
+  });
+
+  it('renders uppercase project codes in sidebar and 主语言 in project settings', async () => {
+    const user = userEvent.setup();
+    const repo = new InMemoryLexiconRepository();
+    await repo.importWorkspace(KONLA_EXAMPLE_DATASET, 'replace');
+    await repo.setSetting('workspace.activeProjectId', 'proj_narvean');
+
+    renderAt('/project-settings', repo);
+
+    const aside = await screen.findByLabelText('桌面侧边栏');
+    expect(within(aside).getByText('NRV')).toBeInTheDocument();
+
+    await user.click(await screen.findByRole('tab', { name: /文字系统与释义语言/ }));
+    expect(await screen.findAllByText('主语言')).not.toHaveLength(0);
+    expect(screen.queryByText('主语')).not.toBeInTheDocument();
+  });
+
+  it('supports desktop hide/show/expand editor controls in lexicon workspace', async () => {
+    const user = userEvent.setup();
+    const repo = new InMemoryLexiconRepository();
+    await repo.importWorkspace(KONLA_EXAMPLE_DATASET, 'replace');
+    await repo.setSetting('workspace.activeProjectId', 'proj_narvean');
+
+    renderAt('/lexicon', repo);
+
+    expect(await screen.findByRole('separator', { name: '拖动调整词表与编辑区宽度' })).toBeInTheDocument();
+    const editorPane = screen.getByTestId('lexicon-editor-scroll');
+
+    await user.click(screen.getByRole('button', { name: '放大编辑区' }));
+    expect(screen.getByRole('button', { name: '还原分栏' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '隐藏编辑区' }));
+    expect(editorPane).toHaveClass('md:hidden');
+    await user.click(screen.getByRole('button', { name: '展开编辑区' }));
+    expect(editorPane).not.toHaveClass('md:hidden');
+  });
+
+  it('creates a project with a selected POS template and applies POS templates in project settings', async () => {
+    const user = userEvent.setup();
+    const repo = new InMemoryLexiconRepository();
+    setLexiconRepository(repo);
+
+    render(
+      <MemoryRouter>
+        <CreateProjectDialog open onOpenChange={() => {}} />
+      </MemoryRouter>
+    );
+
+    await user.type(screen.getByLabelText(/^语言名称/), '草原黏着语');
+    await user.type(screen.getByLabelText(/^语言代码/), 'agg');
+    await user.click(screen.getByRole('combobox', { name: '词性模板' }));
+    await user.click(await screen.findByRole('option', { name: '黏着语模板' }));
+    await user.click(screen.getByRole('button', { name: '创建语言项目' }));
+
+    const expectedAggCount = POS_TEMPLATES.find((t) => t.id === 'agglutinative')!.items.length;
+    await waitFor(async () => {
+      const list = await repo.listProjects();
+      expect(list).toHaveLength(1);
+      expect(list[0]?.posCategories).toHaveLength(expectedAggCount);
+      expect(list[0]?.posCategories.some((p) => p.abbr === 'cvb.')).toBe(true);
+    });
+  });
+
+  it('renders mind-map SVG Bezier curves and clickable nodes in MorphologyRelationPanel', async () => {
+    const user = userEvent.setup();
+    const project = KONLA_EXAMPLE_DATASET.projects[0]!;
+    const entries = KONLA_EXAMPLE_DATASET.entries.filter((e) => e.projectId === project.id);
+    const relations = KONLA_EXAMPLE_DATASET.relations.filter((r) => r.projectId === project.id);
+    const focus = entries.find((e) => e.headword === 'lúmen')!;
+    let navigatedHeadword = '';
+
+    const { container } = render(
+      <MorphologyRelationPanel
+        currentEntry={focus}
+        allEntries={entries}
+        relations={relations}
+        relationTypes={project.relationTypes}
+        onNavigateEntry={(entry) => {
+          navigatedHeadword = entry.headword;
+        }}
+      />
+    );
+
+    expect(container.querySelectorAll('svg path').length).toBeGreaterThanOrEqual(2);
+    const rootNodeBtn = screen.getByRole('button', { name: /\*luH-/ });
+    await user.click(rootNodeBtn);
+    expect(navigatedHeadword).toBe('*luH-');
   });
 });

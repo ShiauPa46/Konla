@@ -225,6 +225,37 @@ export interface LocaleMessages {
     exampleGlossPlaceholder: string;
     exampleTranslationPlaceholder: (label: string) => string;
     exampleLabel: (index: number) => string;
+    hideEditor: string;
+    showEditor: string;
+    expandEditor: string;
+    restoreSplit: string;
+    resizeSplitterAria: string;
+    morphologyPanelTitle: string;
+    morphologyAncestorsEmpty: string;
+    morphologyDescendantsEmpty: string;
+    morphologyCurrentBadge: string;
+    morphologyZoomOut: string;
+    morphologyZoomIn: string;
+    morphologyZoomReset: string;
+  };
+  createProject: {
+    title: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    codeLabel: string;
+    codePlaceholder: string;
+    autonymLabel: string;
+    autonymPlaceholder: string;
+    descriptionLabel: string;
+    descriptionPlaceholder: string;
+    posTemplateLabel: string;
+    posTemplateHint: string;
+    cancel: string;
+    submit: string;
+    submitting: string;
+    errorMissingName: string;
+    errorMissingCode: string;
+    errorFallback: string;
   };
   projectSettings: {
     title: string;
@@ -273,6 +304,11 @@ export interface LocaleMessages {
     isoPickerPlaceholder: string;
     isoPickerEmpty: string;
     isoPickerButton: string;
+    posTemplatesButton: string;
+    posTemplatesTitle: string;
+    posTemplatesHint: string;
+    posTemplateAppend: string;
+    posTemplateReplace: string;
   };
   settings: {
     title: string;
@@ -291,6 +327,7 @@ export interface LocaleMessages {
     entriesCountLabel: string;
     openDesignSystem: string;
     seasonalSectionTitle: string;
+    seasonalGreetingDesc: string;
     christmasLabel: string;
     christmasDesc: string;
     christmasSnowLabel: string;

@@ -72,7 +72,7 @@ describe('Phase 4 Polish, UA Chrome, Developer Settings & Safety Guards', () => 
 
     const repo = new InMemoryLexiconRepository();
     renderShellRoute('/', repo);
-    await screen.findByRole('heading', { name: '工作台' });
+    await screen.findByRole('heading', { level: 1 });
     expect(screen.queryByRole('banner')).not.toBeInTheDocument();
   });
 

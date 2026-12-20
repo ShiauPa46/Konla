@@ -194,8 +194,8 @@ describe('v0.1.0-alpha Fixes, Layout & Release Checks', () => {
     useWorkspaceStore.setState({ initialized: false, loading: false });
     renderRoute('/settings', repo);
 
-    expect(await screen.findByText('v0.1.0-alpha')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /更新日志 · v0\.1\.0-alpha/ })).toBeInTheDocument();
+    expect(await screen.findByText('v0.2.0-alpha')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /更新日志 · v0\.2\.0-alpha/ })).toBeInTheDocument();
   });
 
   it('shows dismissible PWA install prompt when beforeinstallprompt fires', async () => {
@@ -203,7 +203,7 @@ describe('v0.1.0-alpha Fixes, Layout & Release Checks', () => {
     const repo = new InMemoryLexiconRepository();
     renderRoute('/', repo);
 
-    await screen.findByRole('heading', { name: '工作台' });
+    await screen.findByRole('heading', { level: 1 });
 
     const installEvent = new Event('beforeinstallprompt', { cancelable: true }) as Event & {
       prompt: () => Promise<void>;

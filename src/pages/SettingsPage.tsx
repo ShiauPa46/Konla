@@ -24,7 +24,7 @@ import { Switch } from '@/components/ui/Switch';
 import { ThemeSwitcher } from '@/components/ui/ThemeSwitcher';
 import { ImportExportDialog } from '@/components/workspace/ImportExportDialog';
 import { APP_VERSION, CHANGELOG_ENTRIES } from '@/data/changelog';
-import { isChristmasSeason } from '@/data/greetings';
+import { isChristmasSeason, isFestivalSeason } from '@/data/greetings';
 import { EXAMPLE_PROJECT_IDS } from '@/domain/example-data';
 import { SUPPORTED_LOCALES, useI18n, type AppLocale } from '@/i18n';
 import { usePwaInstall } from '@/lib/pwa-install';
@@ -37,8 +37,10 @@ export function SettingsPage() {
   const {
     christmasEnabled,
     christmasSnowEnabled,
+    christmasGreetingEnabled,
     setChristmasEnabled,
     setChristmasSnowEnabled,
+    setChristmasGreetingEnabled,
   } = useUiStore();
   const {
     driverName,
@@ -65,7 +67,8 @@ export function SettingsPage() {
   const totalEntries = Object.values(entryCountsByProject).reduce((sum, n) => sum + n, 0);
   const hasExampleProjects = projects.some((p) => EXAMPLE_PROJECT_IDS.includes(p.id));
   const latestRelease = CHANGELOG_ENTRIES[0];
-  const showSeasonalSection = isChristmasSeason();
+  const inChristmasSeason = isChristmasSeason();
+  const showSeasonalSection = isFestivalSeason();
 
   const handleConfirmClear = async () => {
     setClearing(true);
@@ -79,7 +82,7 @@ export function SettingsPage() {
 
   return (
     <div className="konla-page-enter flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-8">
-      <div className="mx-auto w-full max-w-4xl space-y-6">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
         <h1 className="m-0 flex items-center gap-2.5 font-serif text-[26px] font-bold tracking-tight text-ink sm:text-[30px]">
           <Settings className="size-5 text-[var(--color-primary)]" aria-hidden="true" />
           <span>{messages.settings.title}</span>
@@ -136,7 +139,7 @@ export function SettingsPage() {
           </div>
         </Card>
 
-        {/* 1.5 节日氛围（仅在圣诞节前后一周展示） */}
+        {/* 1.5 节日氛围（仅在节日前后一周展示；圣诞彩蛋/飘雪仅在圣诞季展示） */}
         {showSeasonalSection ? (
           <Card variant="outlined" padding="none" className="overflow-hidden">
             <div className="flex items-center gap-2 border-b border-[var(--line-subtle)] px-5 py-4 sm:px-6">
@@ -150,36 +153,56 @@ export function SettingsPage() {
               <div className="flex items-center justify-between gap-4 py-4">
                 <div className="min-w-0">
                   <span className="block text-[14px] font-medium text-ink">
-                    {messages.settings.christmasLabel}
+                    {messages.seasonal.enableGreeting}
                   </span>
                   <span className="block text-[12px] text-ink-muted">
-                    {messages.settings.christmasDesc}
+                    {messages.settings.seasonalGreetingDesc}
                   </span>
                 </div>
                 <Switch
-                  checked={christmasEnabled}
-                  aria-label={messages.settings.christmasLabel}
-                  onCheckedChange={setChristmasEnabled}
+                  checked={christmasGreetingEnabled}
+                  aria-label={messages.seasonal.enableGreeting}
+                  onCheckedChange={setChristmasGreetingEnabled}
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-4 py-4">
-                <span className="text-[14px] font-medium text-ink">
-                  {messages.settings.christmasSnowLabel}
-                </span>
-                <Switch
-                  checked={christmasSnowEnabled}
-                  disabled={!christmasEnabled}
-                  aria-label={messages.settings.christmasSnowLabel}
-                  onCheckedChange={setChristmasSnowEnabled}
-                />
-              </div>
+              {inChristmasSeason ? (
+                <>
+                  <div className="flex items-center justify-between gap-4 py-4">
+                    <div className="min-w-0">
+                      <span className="block text-[14px] font-medium text-ink">
+                        {messages.settings.christmasLabel}
+                      </span>
+                      <span className="block text-[12px] text-ink-muted">
+                        {messages.settings.christmasDesc}
+                      </span>
+                    </div>
+                    <Switch
+                      checked={christmasEnabled}
+                      aria-label={messages.settings.christmasLabel}
+                      onCheckedChange={setChristmasEnabled}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 py-4">
+                    <span className="text-[14px] font-medium text-ink">
+                      {messages.settings.christmasSnowLabel}
+                    </span>
+                    <Switch
+                      checked={christmasSnowEnabled}
+                      disabled={!christmasEnabled}
+                      aria-label={messages.settings.christmasSnowLabel}
+                      onCheckedChange={setChristmasSnowEnabled}
+                    />
+                  </div>
+                </>
+              ) : null}
             </div>
           </Card>
         ) : null}
 
         {/* 2. 数据与备份 */}
-        <Card variant="outlined" padding="md" className="space-y-4">
+        <Card variant="outlined" padding="md" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line-subtle)] pb-3">
             <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
               {messages.settings.dataTitle}
@@ -242,7 +265,7 @@ export function SettingsPage() {
 
         {/* 3. 开发者设置（含设计规范工坊入口） */}
         <CollapsibleSection title={messages.settings.developerTitle} defaultOpen={false}>
-          <div className="space-y-4">
+          <div className="flex flex-col gap-4">
             <div className="grid gap-3 text-[12.5px] sm:grid-cols-3">
               <div className="rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/45 px-3.5 py-2.5">
                 <span className="block text-[11px] text-ink-muted">
@@ -280,7 +303,7 @@ export function SettingsPage() {
         </CollapsibleSection>
 
         {/* 4. 关于 Konla、检查更新与更新日志 */}
-        <Card variant="tonal" padding="md" className="space-y-4">
+        <Card variant="tonal" padding="md" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <KonlaLogo
               variant="spine-cyme"
@@ -362,7 +385,7 @@ export function SettingsPage() {
           ) : null}
 
           {latestRelease ? (
-            <div className="space-y-3 border-t border-[var(--line-subtle)] pt-4">
+            <div className="flex flex-col gap-3.5 border-t border-[var(--line-subtle)] pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="m-0 font-ui text-[14.5px] font-semibold text-ink">
                   {messages.settings.changelogHeading(latestRelease.version)}
@@ -371,10 +394,12 @@ export function SettingsPage() {
                   {latestRelease.date}
                 </span>
               </div>
-              <p className="m-0 text-[13px] text-ink-secondary">{latestRelease.summary}</p>
-              <div className="space-y-3">
+              <p className="m-0 text-[13px] leading-relaxed text-ink-secondary">
+                {latestRelease.summary}
+              </p>
+              <div className="flex flex-col gap-3.5">
                 {latestRelease.sections.map((section) => (
-                  <div key={section.title} className="space-y-1.5">
+                  <div key={section.title} className="flex flex-col gap-1.5">
                     <h3 className="m-0 text-[12.5px] font-semibold text-ink">
                       {section.title}
                     </h3>

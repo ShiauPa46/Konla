@@ -1,11 +1,12 @@
 import { lexicalEntrySchema, projectSchema } from './schemas';
-import type { LexicalEntry, Project } from './types';
+import type { LexicalEntry, PosCategory, Project } from './types';
 
 export interface CreateBlankProjectInput {
   name: string;
   code: string;
   autonym?: string;
   description?: string;
+  posCategories?: PosCategory[];
 }
 
 /**
@@ -51,13 +52,16 @@ export function createBlankProject(input: CreateBlankProjectInput): Project {
       { code: 'zh-CN', label: '简体中文', isPrimary: true },
       { code: 'en', label: 'English', isPrimary: false },
     ],
-    posCategories: [
-      { id: 'pos_noun', name: '名词', abbr: 'n.', tone: 'sky', order: 0 },
-      { id: 'pos_verb', name: '动词', abbr: 'v.', tone: 'mist', order: 1 },
-      { id: 'pos_adj', name: '形容词', abbr: 'adj.', tone: 'sage', order: 2 },
-      { id: 'pos_root', name: '原始词根', abbr: 'root', tone: 'amber', order: 3 },
-      { id: 'pos_aff', name: '构词词缀', abbr: 'aff.', tone: 'ink', order: 4 },
-    ],
+    posCategories:
+      input.posCategories && input.posCategories.length > 0
+        ? input.posCategories
+        : [
+            { id: 'pos_noun', name: '名词', abbr: 'n.', tone: 'sky', order: 0 },
+            { id: 'pos_verb', name: '动词', abbr: 'v.', tone: 'mist', order: 1 },
+            { id: 'pos_adj', name: '形容词', abbr: 'adj.', tone: 'sage', order: 2 },
+            { id: 'pos_root', name: '原始词根', abbr: 'root', tone: 'amber', order: 3 },
+            { id: 'pos_aff', name: '构词词缀', abbr: 'aff.', tone: 'ink', order: 4 },
+          ],
     relationTypes: [
       {
         id: 'rel_derived_from',

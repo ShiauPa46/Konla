@@ -1,10 +1,19 @@
 import { useState, type FormEvent } from 'react';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/Dialog';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
+import {
+  buildPosCategoriesFromTemplate,
+  getPosTemplate,
+  POS_TEMPLATES,
+  type PosTemplateId,
+} from '@/data/pos-templates';
 import type { Project } from '@/domain/types';
+import { useI18n } from '@/i18n';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 export interface CreateProjectDialogProps {
@@ -18,19 +27,24 @@ export function CreateProjectDialog({
   onOpenChange,
   onCreated,
 }: CreateProjectDialogProps) {
+  const { locale, messages } = useI18n();
   const createProject = useWorkspaceStore((state) => state.createProject);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [autonym, setAutonym] = useState('');
   const [description, setDescription] = useState('');
+  const [posTemplateId, setPosTemplateId] = useState<PosTemplateId>('standard');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const selectedTemplate = getPosTemplate(posTemplateId);
 
   const resetForm = () => {
     setName('');
     setCode('');
     setAutonym('');
     setDescription('');
+    setPosTemplateId('standard');
     setError(null);
   };
 
@@ -44,11 +58,11 @@ export function CreateProjectDialog({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setError('请填写语言项目名称');
+      setError(messages.createProject.errorMissingName);
       return;
     }
     if (!code.trim()) {
-      setError('请填写语言代码（如 NRV、TRK）');
+      setError(messages.createProject.errorMissingCode);
       return;
     }
 
@@ -60,12 +74,13 @@ export function CreateProjectDialog({
         code,
         autonym,
         description,
+        posCategories: buildPosCategoriesFromTemplate(posTemplateId, locale),
       });
       resetForm();
       onOpenChange(false);
       onCreated?.(created);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '创建项目失败，请重试。');
+      setError(err instanceof Error ? err.message : messages.createProject.errorFallback);
     } finally {
       setSubmitting(false);
     }
@@ -73,30 +88,38 @@ export function CreateProjectDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent title="新建语言项目">
-        <form id="create-project-form" onSubmit={handleSubmit} className="space-y-3.5">
+      <DialogContent title={messages.createProject.title}>
+        <form id="create-project-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="语言名称" required error={error && !name.trim() ? error : undefined}>
+            <Field
+              label={messages.createProject.nameLabel}
+              required
+              error={error && !name.trim() ? error : undefined}
+            >
               {({ id, describedBy, hasError }) => (
                 <Input
                   id={id}
                   aria-describedby={describedBy}
                   error={hasError}
-                  placeholder="如：纳尔维语"
+                  placeholder={messages.createProject.namePlaceholder}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   autoFocus
                 />
               )}
             </Field>
-            <Field label="语言代码" required error={error && name.trim() && !code.trim() ? error : undefined}>
+            <Field
+              label={messages.createProject.codeLabel}
+              required
+              error={error && name.trim() && !code.trim() ? error : undefined}
+            >
               {({ id, describedBy, hasError }) => (
                 <Input
                   id={id}
                   aria-describedby={describedBy}
                   error={hasError}
                   className="font-mono uppercase"
-                  placeholder="如：NRV、TRK"
+                  placeholder={messages.createProject.codePlaceholder}
                   value={code}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
                 />
@@ -104,25 +127,58 @@ export function CreateProjectDialog({
             </Field>
           </div>
 
-          <Field label="自称（可选）">
+          <Field label={messages.createProject.autonymLabel}>
             {({ id }) => (
               <Input
                 id={id}
                 className="font-headword"
-                placeholder="如：Narvëa / Тарха"
+                placeholder={messages.createProject.autonymPlaceholder}
                 value={autonym}
                 onChange={(e) => setAutonym(e.target.value)}
               />
             )}
           </Field>
 
-          <Field label="语言简介（可选）">
+          <Field
+            label={messages.createProject.posTemplateLabel}
+            hint={messages.createProject.posTemplateHint}
+          >
+            {({ id, describedBy }) => (
+              <div className="flex flex-col gap-2">
+                <Select
+                  id={id}
+                  ariaLabel={messages.createProject.posTemplateLabel}
+                  aria-describedby={describedBy}
+                  value={posTemplateId}
+                  onValueChange={(next) => setPosTemplateId(next as PosTemplateId)}
+                  options={POS_TEMPLATES.map((tpl) => ({
+                    value: tpl.id,
+                    label: tpl.names[locale],
+                  }))}
+                />
+                <div className="flex flex-col gap-1.5 rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/55 px-3 py-2">
+                  <p className="m-0 text-[12px] text-ink-secondary">
+                    {selectedTemplate.descriptions[locale]}
+                  </p>
+                  <div className="flex flex-wrap gap-1">
+                    {selectedTemplate.items.map((item) => (
+                      <Badge key={item.key} variant="mist" className="font-mono text-[11px]">
+                        {item.abbr}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </Field>
+
+          <Field label={messages.createProject.descriptionLabel}>
             {({ id, describedBy }) => (
               <Textarea
                 id={id}
                 aria-describedby={describedBy}
                 rows={3}
-                placeholder="简述该造语的世界观背景、语系归属或语法特征…"
+                placeholder={messages.createProject.descriptionPlaceholder}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
@@ -138,11 +194,11 @@ export function CreateProjectDialog({
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--line-subtle)] pt-4">
             <DialogClose asChild>
               <Button type="button" variant="ghost" size="sm">
-                取消
+                {messages.createProject.cancel}
               </Button>
             </DialogClose>
             <Button type="submit" variant="filled" size="sm" disabled={submitting}>
-              {submitting ? '正在创建…' : '创建语言项目'}
+              {submitting ? messages.createProject.submitting : messages.createProject.submit}
             </Button>
           </div>
         </form>

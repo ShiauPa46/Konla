@@ -7,6 +7,7 @@ import {
   Globe,
   Keyboard,
   Languages,
+  Layers,
   Plus,
   Search,
   SlidersHorizontal,
@@ -30,6 +31,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { Textarea } from '@/components/ui/Textarea';
 import { CreateProjectDialog } from '@/components/workspace/CreateProjectDialog';
 import { getIsoLanguageLabel, searchIsoLanguages } from '@/data/iso-languages';
+import {
+  buildPosCategoriesFromTemplate,
+  POS_TEMPLATES,
+  type PosTemplateId,
+} from '@/data/pos-templates';
 import { createId } from '@/domain/project-factory';
 import type {
   CustomFieldDefinition,
@@ -83,6 +89,7 @@ export function ProjectSettingsShellPage() {
   const [ipaPadOpen, setIpaPadOpen] = useState(false);
   const [isoPickerOpen, setIsoPickerOpen] = useState(false);
   const [isoSearch, setIsoSearch] = useState('');
+  const [posTemplateOpen, setPosTemplateOpen] = useState(false);
   const [savedFlag, setSavedFlag] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -233,6 +240,26 @@ export function ProjectSettingsShellPage() {
     });
   };
 
+  const applyPosTemplate = (templateId: PosTemplateId, mode: 'append' | 'replace') => {
+    const incoming = buildPosCategoriesFromTemplate(templateId, locale);
+    patchDraft((prev) => {
+      if (mode === 'replace') {
+        return { ...prev, posCategories: incoming };
+      }
+      const existingAbbrs = new Set(prev.posCategories.map((p) => p.abbr.trim().toLowerCase()));
+      const additions = incoming
+        .filter((item) => !existingAbbrs.has(item.abbr.trim().toLowerCase()))
+        .map((item, offset) => ({
+          ...item,
+          id: createId('pos'),
+          order: prev.posCategories.length + offset,
+        }));
+      if (additions.length === 0) return prev;
+      return { ...prev, posCategories: [...prev.posCategories, ...additions] };
+    });
+    setPosTemplateOpen(false);
+  };
+
   const addRelationType = () => {
     patchDraft((prev) => {
       const next: RelationType = {
@@ -276,7 +303,7 @@ export function ProjectSettingsShellPage() {
 
   return (
     <div className="konla-page-enter flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-8">
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="mx-auto flex max-w-4xl flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="m-0 flex items-center gap-2.5 font-serif text-[26px] font-bold tracking-tight text-ink sm:text-[30px]">
             <SlidersHorizontal className="size-5 text-[var(--color-primary)]" aria-hidden="true" />
@@ -339,7 +366,7 @@ export function ProjectSettingsShellPage() {
             }
           />
         ) : (
-          <Tabs defaultValue="general" className="space-y-4">
+          <Tabs defaultValue="general" className="flex flex-col gap-4">
             <TabsList className="flex flex-wrap">
               <TabsTrigger value="general">{messages.projectSettings.tabGeneral}</TabsTrigger>
               <TabsTrigger value="scripts">
@@ -358,14 +385,16 @@ export function ProjectSettingsShellPage() {
             </TabsList>
 
             {/* Tab 1: General Metadata + IPA QuickBar + Custom Font */}
-            <TabsContent value="general" className="space-y-4">
+            <TabsContent value="general" className="flex flex-col gap-4">
               <Card variant="outlined" padding="md">
-                <form onSubmit={handleSaveDraft} className="space-y-4">
+                <form onSubmit={handleSaveDraft} className="flex flex-col gap-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line-subtle)] pb-2.5">
                     <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
                       基本信息
                     </h2>
-                    <Badge variant="sky">{draft.code}</Badge>
+                    <Badge variant="sky" className="uppercase">
+                      {draft.code.toUpperCase()}
+                    </Badge>
                   </div>
 
                   <div className="grid gap-3.5 sm:grid-cols-3">
@@ -496,7 +525,7 @@ export function ProjectSettingsShellPage() {
                 </form>
               </Card>
 
-              <Card variant="outlined" padding="md" className="space-y-4">
+              <Card variant="outlined" padding="md" className="flex flex-col gap-4">
                 <div className="border-b border-[var(--line-subtle)] pb-2.5">
                   <h2 className="m-0 flex items-center gap-1.5 font-ui text-[15px] font-semibold text-ink">
                     <Type className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
@@ -570,8 +599,8 @@ export function ProjectSettingsShellPage() {
             </TabsContent>
 
             {/* Tab 2: Writing Systems & Gloss Languages */}
-            <TabsContent value="scripts" className="space-y-4">
-              <Card variant="outlined" padding="md" className="space-y-3.5">
+            <TabsContent value="scripts" className="flex flex-col gap-4">
+              <Card variant="outlined" padding="md" className="flex flex-col gap-3.5">
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="m-0 flex items-center gap-1.5 font-ui text-[15px] font-semibold text-ink">
@@ -668,7 +697,9 @@ export function ProjectSettingsShellPage() {
                             }))
                           }
                         />
-                        <span className="text-[12px] text-ink-secondary">主文</span>
+                        <span className="text-[12px] text-ink-secondary">
+                          {messages.projectSettings.wsPrimaryLabel}
+                        </span>
                       </div>
                       <Button
                         type="button"
@@ -690,7 +721,7 @@ export function ProjectSettingsShellPage() {
                 </div>
               </Card>
 
-              <Card variant="outlined" padding="md" className="space-y-3.5">
+              <Card variant="outlined" padding="md" className="flex flex-col gap-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
@@ -833,7 +864,9 @@ export function ProjectSettingsShellPage() {
                             }))
                           }
                         />
-                        <span className="text-[12px] text-ink-secondary">主语</span>
+                        <span className="text-[12px] text-ink-secondary">
+                          {messages.projectSettings.langPrimaryLabel}
+                        </span>
                       </div>
                       <Button
                         type="button"
@@ -857,21 +890,90 @@ export function ProjectSettingsShellPage() {
             </TabsContent>
 
             {/* Tab 3: POS Categories, Relation Types & Tags */}
-            <TabsContent value="taxonomy" className="space-y-4">
-              <Card variant="outlined" padding="md" className="space-y-3">
-                <div className="flex items-center justify-between">
+            <TabsContent value="taxonomy" className="flex flex-col gap-4">
+              <Card variant="outlined" padding="md" className="flex flex-col gap-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
                     词性分类
                   </h2>
-                  <Button
-                    type="button"
-                    variant="tonal"
-                    size="sm"
-                    onClick={addPosCategory}
-                    leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
-                  >
-                    新增词性
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Popover open={posTemplateOpen} onOpenChange={setPosTemplateOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outlined"
+                          size="sm"
+                          leadingIcon={<Layers className="size-3.5" aria-hidden="true" />}
+                        >
+                          {messages.projectSettings.posTemplatesButton}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent align="end" className="w-[min(92vw,380px)] flex flex-col gap-2.5 p-3">
+                        <div className="border-b border-[var(--line-subtle)] pb-2">
+                          <div className="text-[13.5px] font-semibold text-ink">
+                            {messages.projectSettings.posTemplatesTitle}
+                          </div>
+                          <p className="m-0 mt-0.5 text-[11.5px] text-ink-muted">
+                            {messages.projectSettings.posTemplatesHint}
+                          </p>
+                        </div>
+                        <div className="flex max-h-72 flex-col gap-2 overflow-y-auto pr-0.5">
+                          {POS_TEMPLATES.map((tpl) => (
+                            <div
+                              key={tpl.id}
+                              className="flex flex-col gap-2 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/45 p-2.5"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="text-[13px] font-semibold text-ink">
+                                    {tpl.names[locale]}
+                                  </div>
+                                  <p className="m-0 text-[11.5px] text-ink-secondary">
+                                    {tpl.descriptions[locale]}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                {tpl.items.map((item) => (
+                                  <Badge key={item.key} variant="mist" className="font-mono text-[10.5px]">
+                                    {item.abbr}
+                                  </Badge>
+                                ))}
+                              </div>
+                              <div className="flex items-center justify-end gap-1.5 border-t border-[var(--line-subtle)] pt-1.5">
+                                <Button
+                                  type="button"
+                                  variant="tonal"
+                                  size="sm"
+                                  onClick={() => applyPosTemplate(tpl.id, 'append')}
+                                >
+                                  {messages.projectSettings.posTemplateAppend}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outlined"
+                                  size="sm"
+                                  onClick={() => applyPosTemplate(tpl.id, 'replace')}
+                                >
+                                  {messages.projectSettings.posTemplateReplace}
+                                </Button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+
+                    <Button
+                      type="button"
+                      variant="tonal"
+                      size="sm"
+                      onClick={addPosCategory}
+                      leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
+                    >
+                      新增词性
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -949,7 +1051,7 @@ export function ProjectSettingsShellPage() {
                 </div>
               </Card>
 
-              <Card variant="outlined" padding="md" className="space-y-3">
+              <Card variant="outlined" padding="md" className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <h2 className="m-0 flex items-center gap-1.5 font-ui text-[15px] font-semibold text-ink">
                     <GitBranch className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
@@ -1038,7 +1140,7 @@ export function ProjectSettingsShellPage() {
                 </div>
               </Card>
 
-              <Card variant="outlined" padding="md" className="space-y-3">
+              <Card variant="outlined" padding="md" className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <h2 className="m-0 flex items-center gap-1.5 font-ui text-[15px] font-semibold text-ink">
                     <TagIcon className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
@@ -1123,8 +1225,8 @@ export function ProjectSettingsShellPage() {
             </TabsContent>
 
             {/* Tab 4: Custom Linguistic Fields */}
-            <TabsContent value="fields" className="space-y-4">
-              <Card variant="outlined" padding="md" className="space-y-3.5">
+            <TabsContent value="fields" className="flex flex-col gap-4">
+              <Card variant="outlined" padding="md" className="flex flex-col gap-3.5">
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">

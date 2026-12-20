@@ -26,7 +26,7 @@ export interface IpaChartPadProps {
 const TAB_LABELS: Record<IpaTabKey, { 'zh-CN': string; 'zh-TW': string; en: string }> = {
   pulmonic: { 'zh-CN': '肺部辅音', 'zh-TW': '肺部輔音', en: 'Pulmonic' },
   vowels: { 'zh-CN': '元音', 'zh-TW': '母音', en: 'Vowels' },
-  'non-pulmonic': { 'zh-CN': '非肺部 / 其他', 'zh-TW': '非肺部 / 其他', en: 'Other' },
+  'non-pulmonic': { 'zh-CN': '其他辅音', 'zh-TW': '其他輔音', en: 'Other Consonants' },
   diacritics: { 'zh-CN': '附加符号', 'zh-TW': '附加符號', en: 'Diacritics' },
   supra: { 'zh-CN': '超音段与声调', 'zh-TW': '超音段與聲調', en: 'Supra & Tones' },
 };

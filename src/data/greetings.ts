@@ -1,5 +1,11 @@
 import type { AppLocale } from '@/i18n/types';
 
+/**
+ * 首页随机问候语与节日语录词库（可直接编辑本文件中的文本列表来自定义语录）：
+ * - `FESTIVAL_GREETINGS`：节日语录（新年/元旦、春节、万圣节、圣诞节）
+ * - `PERIOD_GREETINGS`：按用户本地时区分时段的日常语录（凌晨 / 清晨 / 中午 / 下午 / 傍晚 / 夜晚）
+ */
+
 export type FestivalKey = 'new-year' | 'spring-festival' | 'halloween' | 'christmas';
 
 export type DayPeriod =
@@ -65,6 +71,54 @@ export function isChristmasSeason(date: Date = new Date()): boolean {
   if (month === 12 && day >= 18) return true;
   if (month === 1 && day === 1) return true;
   return false;
+}
+
+/**
+ * 判断日期是否处于任意支持节日的前后一周（±7 天）内：
+ * - 圣诞节：12/18 ~ 1/1
+ * - 元旦 / 新年：12/25 ~ 1/8
+ * - 春节：农历正月初一前后 7 天
+ * - 万圣节：10/24 ~ 11/7
+ * 仅在节日期间才显示全局设置里的「节日氛围」开关卡片。
+ */
+export function isFestivalSeason(date: Date = new Date()): boolean {
+  if (isChristmasSeason(date)) return true;
+
+  const year = date.getFullYear();
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+
+  // New Year: Dec 25 – Jan 8
+  if ((month === 12 && day >= 25) || (month === 1 && day <= 8)) {
+    return true;
+  }
+
+  // Halloween: Oct 24 – Nov 7
+  if ((month === 10 && day >= 24) || (month === 11 && day <= 7)) {
+    return true;
+  }
+
+  // Spring Festival: Lunar New Year ±7 days
+  const cny = LUNAR_NEW_YEAR_DATES[year];
+  if (cny) {
+    const today = startOfLocalDay(year, month, day);
+    const cnyDay = startOfLocalDay(year, cny[0], cny[1]);
+    const diffDays = Math.round((today - cnyDay) / 86_400_000);
+    return diffDays >= -7 && diffDays <= 7;
+  }
+
+  try {
+    const formatter = new Intl.DateTimeFormat('en-u-ca-chinese', {
+      month: 'numeric',
+      day: 'numeric',
+    });
+    const parts = formatter.formatToParts(date);
+    const lMonth = Number(parts.find((p) => p.type === 'month')?.value);
+    const lDay = Number(parts.find((p) => p.type === 'day')?.value);
+    return (lMonth === 12 && lDay >= 23) || (lMonth === 1 && lDay <= 8);
+  } catch {
+    return false;
+  }
 }
 
 export function detectFestival(date: Date = new Date()): FestivalKey | null {
@@ -215,6 +269,8 @@ export interface GreetingResult {
   period: DayPeriod;
 }
 
+let lastGreetingText: string | null = null;
+
 export function getGreeting(options: {
   locale: AppLocale;
   date?: Date;
@@ -227,12 +283,27 @@ export function getGreeting(options: {
   const pool = festival
     ? FESTIVAL_GREETINGS[festival][locale]
     : PERIOD_GREETINGS[period][locale];
-  const idx =
-    seed !== undefined
-      ? Math.abs(Math.floor(seed)) % pool.length
-      : Math.floor(Math.random() * pool.length);
+
+  let idx: number;
+  if (seed !== undefined) {
+    idx = Math.abs(Math.floor(seed)) % pool.length;
+  } else if (pool.length > 1) {
+    const candidates = pool
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => item !== lastGreetingText);
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    idx = pick ? pick.index : Math.floor(Math.random() * pool.length);
+  } else {
+    idx = 0;
+  }
+
+  const text = pool[idx] ?? pool[0]!;
+  if (seed === undefined) {
+    lastGreetingText = text;
+  }
+
   return {
-    text: pool[idx] ?? pool[0]!,
+    text,
     festival,
     period,
   };

@@ -40,9 +40,13 @@
 
 ## 四、Conlang Studio 工具架构与移动端规范
 
-- **取消「宽屏紧凑」切换**：桌面与平板统一采用单一、比例克制的专业生产力工具密度（基准 `14px`、控件高度 `35px`），触屏端（`pointer: coarse`）自动放宽至 `42px`。
-- **去博客化 Conlang Studio 壳层**：工作区采用固定视口（`h-dvh`、`overscroll-behavior: none`），顶栏仅保留图标式日/夜快捷开关，三态主题与词头主字体切换统一收归「个性化设置」模块；桌面端采用左侧视图导航轨 + 词表/编辑区**双独立滚动分屏**（消除左侧下方留白与内外双滑条冲突），手机端采用底部原生 4-Tab Bar + 词表点进编辑与返回列表的单屏推入交互。
+- **取消「宽屏紧凑」切换**：桌面与平板统一采用单一、比例克制的专业生产力工具密度（移动端根字号 `16px`，桌面端 `14.5px`），触屏端（`pointer: coarse`）自动放宽控件触控高度。
+- **去博客化 Conlang Studio 壳层**：工作区采用固定视口（`h-dvh`、`overscroll-behavior: none`），首页大标题为随本地时段/节日每次进入随机切换的语录（`src/data/greetings.ts`，移动端左对齐、桌面端居中）；三态主题与词头主字体切换统一收归「全局设置」；桌面端采用左侧可折叠侧边栏（语言代码统一大写）+ 词表/编辑区**双独立滚动且支持拖拽调节宽度、放大编辑区、隐藏编辑区**的分屏交互；手机端采用底部原生 4-Tab Bar + 词表点进编辑（隐藏底部导航与子工具栏）与返回列表的单屏推入交互。
+- **间距与弹窗约束**：Tailwind v4 中避免在带 `m-0` 子元素的纵向容器使用 `space-y-*`，统一采用 `flex flex-col gap-*`；弹窗（`Dialog`）使用 `fixed inset-0 m-auto h-fit` 居中，避免与进场动画 `transform` 叠加偏移。
 - **FLEx × Notion × ConWorkShop 协同组件**：
-  - 词表支持 **卡片列表 / 数据库表格** 双视图切换。
+  - 词表支持 **卡片列表 / 数据库表格** 双视图切换及 5 种排序方式。
   - 词条检查器顶部嵌入 [DictionaryPreviewStrip.tsx](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/components/lexicon/DictionaryPreviewStrip.tsx) 实时合成辞书排版预览。
+  - [IpaChartPad.tsx](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/components/lexicon/IpaChartPad.tsx) 提供完整 2020 修订版国际音标输入盘（肺部辅音、元音、其他辅音、附加符号、超音段与声调）。
+  - [MorphologyRelationPanel.tsx](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/components/lexicon/MorphologyRelationPanel.tsx) 采用思维导图式左右递归谱系（SVG 三次贝塞尔曲线 + 可点击词条卡片 + 75%–125% 缩放）。
   - 音系描述统一经由 [PhonologyText.tsx](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/components/lexicon/PhonologyText.tsx) 将 `/.../` 片段自动切入 `STIX Two Text`，消除混合语段中的 Fallback 断层。
+  - 新建项目与项目设置均支持选用 [pos-templates.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/data/pos-templates.ts) 中的 6 套语言学词性模板（支持追加/替换）。

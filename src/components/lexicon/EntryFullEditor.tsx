@@ -35,6 +35,7 @@ export interface EntryFullEditorProps {
   onCreateTag: (tag: Tag) => Promise<void>;
   onNavigateEntry: (entry: LexicalEntry) => void;
   onDirtyChange?: (dirty: boolean) => void;
+  expanded?: boolean;
 }
 
 /**
@@ -55,6 +56,7 @@ export function EntryFullEditor({
   onCreateTag,
   onNavigateEntry,
   onDirtyChange,
+  expanded = false,
 }: EntryFullEditorProps) {
   const { messages } = useI18n();
   const [draft, setDraft] = useState<LexicalEntry>(() => structuredClone(entry));
@@ -140,7 +142,13 @@ export function EntryFullEditor({
   const extraEntries = draft.extraFields ? Object.entries(draft.extraFields) : [];
 
   return (
-    <div onKeyDown={handleKeyDown} className="mx-auto w-full max-w-3xl space-y-5 p-5 sm:p-7">
+    <div
+      onKeyDown={handleKeyDown}
+      className={cn(
+        'mx-auto flex w-full flex-col gap-5 p-5 sm:p-7',
+        expanded ? 'max-w-5xl' : 'max-w-3xl'
+      )}
+    >
       <DictionaryPreviewStrip
         entry={draft}
         posCategories={project.posCategories}
@@ -150,7 +158,7 @@ export function EntryFullEditor({
       />
 
       {/* Core Headword, IPA, Status & POS */}
-      <Card variant="outlined" padding="md" className="space-y-4">
+      <Card variant="outlined" padding="md" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line-subtle)] pb-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <h2 className="m-0 min-w-0 font-headword text-[20px] font-semibold break-all text-ink">
@@ -185,7 +193,7 @@ export function EntryFullEditor({
           />
         </div>
 
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           <Field label={messages.lexicon.headwordLabel} required>
             {({ id }) => (
               <Input
@@ -257,7 +265,7 @@ export function EntryFullEditor({
         badge={<Badge variant="mist">{`${entryRelationsCount}`}</Badge>}
         defaultOpen
       >
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           <Field label={messages.lexicon.etymologyNoteLabel}>
             {({ id }) => (
               <Textarea

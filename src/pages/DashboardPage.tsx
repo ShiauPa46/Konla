@@ -3,12 +3,9 @@ import {
   ArrowUpDown,
   BookMarked,
   CheckCircle2,
-  FolderOpen,
   GitBranch,
   Layers,
   Plus,
-  RefreshCw,
-  Snowflake,
   Sparkles,
   Upload,
 } from 'lucide-react';
@@ -17,7 +14,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { PeripheralMotif } from '@/components/brand/PeripheralMotif';
 import { IpaText } from '@/components/lexicon/IpaText';
 import { PhonologyText } from '@/components/lexicon/PhonologyText';
-import { ChristmasMenuButton } from '@/components/seasonal/ChristmasSeasonalMenu';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -48,7 +44,6 @@ export function DashboardPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [importExportOpen, setImportExportOpen] = useState(false);
   const [importingExample, setImportingExample] = useState(false);
-  const [greetingSeed, setGreetingSeed] = useState(() => Math.floor(Math.random() * 1000));
 
   const inChristmasSeason = isChristmasSeason();
   const greeting = useMemo(
@@ -56,9 +51,8 @@ export function DashboardPage() {
       getGreeting({
         locale,
         allowFestival: !inChristmasSeason || (christmasEnabled && christmasGreetingEnabled),
-        seed: greetingSeed,
       }),
-    [locale, inChristmasSeason, christmasEnabled, christmasGreetingEnabled, greetingSeed]
+    [locale, inChristmasSeason, christmasEnabled, christmasGreetingEnabled]
   );
 
   const activeProject = projects.find((project) => project.id === activeProjectId) ?? null;
@@ -98,44 +92,14 @@ export function DashboardPage() {
         className="pointer-events-none absolute top-0 right-0 z-0 h-40 w-56 opacity-40"
       />
 
-      <div className="relative z-10 mx-auto max-w-5xl space-y-6">
-        {/* Timezone & Festival Random Greeting Strip */}
-        <div className="flex items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--line-hairline)] bg-[var(--surface-card)]/90 px-4 py-3 sm:px-5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            {greeting.festival === 'christmas' ? (
-              <Snowflake className="size-4 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
-            ) : (
-              <Sparkles className="size-4 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
-            )}
-            <p className="m-0 min-w-0 text-[13.5px] leading-snug text-ink-secondary">
-              {greeting.text}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={messages.dashboard.refreshGreetingAria}
-              title={messages.dashboard.refreshGreetingAria}
-              onClick={() => setGreetingSeed((prev) => prev + 1)}
-              className="size-8 rounded-[var(--radius-sm)]"
-            >
-              <RefreshCw className="size-3.5 text-ink-muted" aria-hidden="true" />
-            </Button>
-            <ChristmasMenuButton />
-          </div>
-        </div>
+      <div className="relative z-10 mx-auto flex max-w-5xl flex-col gap-6">
+        {/* Hero Random Greeting Headline (replaces page title; mobile left, desktop centered) */}
+        <h1 className="m-0 pt-1 pb-1 font-serif text-[26px] leading-snug font-bold tracking-tight text-ink sm:text-[32px] md:pt-3 md:pb-2 md:text-center">
+          {greeting.text}
+        </h1>
 
         {projects.length === 0 ? (
-          <section className="space-y-5 pt-1">
-            <div className="flex items-center gap-2.5">
-              <FolderOpen className="size-5 text-[var(--color-primary)]" aria-hidden="true" />
-              <h1 className="m-0 font-serif text-[26px] font-bold tracking-tight text-ink sm:text-[30px]">
-                {messages.dashboard.title}
-              </h1>
-            </div>
-
+          <section className="flex flex-col gap-5">
             <EmptyState
               title={messages.workspace.emptyTitle}
               description={messages.workspace.emptyDescription}
@@ -179,11 +143,13 @@ export function DashboardPage() {
           <>
             {/* Active Project Hero Strip */}
             {activeProject ? (
-              <Card variant="elevated" padding="md" className="space-y-4">
+              <Card variant="elevated" padding="md" className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="sky">{activeProject.code}</Badge>
+                      <Badge variant="sky" className="uppercase">
+                        {activeProject.code.toUpperCase()}
+                      </Badge>
                       <Badge variant="mist">
                         {messages.dashboard.writingSystemsBadge(
                           activeProject.writingSystems.length
@@ -195,14 +161,14 @@ export function DashboardPage() {
                         )}
                       </Badge>
                     </div>
-                    <h1 className="m-0 pt-1 font-serif text-[26px] font-bold tracking-tight text-ink sm:text-[30px]">
+                    <h2 className="m-0 pt-1 font-serif text-[22px] font-bold tracking-tight text-ink sm:text-[26px]">
                       {activeProject.name}
                       {activeProject.autonym ? (
                         <span className="ml-2.5 font-headword text-[16px] font-normal text-ink-secondary">
                           {activeProject.autonym}
                         </span>
                       ) : null}
-                    </h1>
+                    </h2>
                     {activeProject.description ? (
                       <p className="m-0 text-[13.5px] text-ink-secondary">
                         {activeProject.description}
@@ -267,8 +233,8 @@ export function DashboardPage() {
                 <p className="m-0 mt-1.5 font-display text-[24px] font-semibold text-ink tabular-nums">
                   {entries.length}
                 </p>
-                <p className="m-0 mt-0.5 text-[11.5px] text-ink-muted">
-                  {activeProject?.code ?? '—'}
+                <p className="m-0 mt-0.5 font-mono text-[11.5px] uppercase text-ink-muted">
+                  {activeProject?.code.toUpperCase() ?? '—'}
                 </p>
               </Card>
 
@@ -303,7 +269,7 @@ export function DashboardPage() {
 
             {/* Recent Entries + Quick Project Switch */}
             <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-              <Card variant="outlined" padding="md" className="min-w-0 space-y-3.5 overflow-hidden">
+              <Card variant="outlined" padding="md" className="flex min-w-0 flex-col gap-3.5 overflow-hidden">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
                     {messages.dashboard.recentEntriesTitle}
@@ -372,7 +338,7 @@ export function DashboardPage() {
                 )}
               </Card>
 
-              <Card variant="outlined" padding="md" className="min-w-0 space-y-3 overflow-hidden">
+              <Card variant="outlined" padding="md" className="flex min-w-0 flex-col gap-3.5 overflow-hidden">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
                     {messages.dashboard.projectsListTitle}
@@ -405,7 +371,7 @@ export function DashboardPage() {
                             ) : null}
                           </div>
                           <span className="font-mono text-[11.5px] text-ink-muted">
-                            {project.code} ·{' '}
+                            <span className="uppercase">{project.code.toUpperCase()}</span> ·{' '}
                             {messages.dashboard.entriesCount(
                               entryCountsByProject[project.id] ?? 0
                             )}

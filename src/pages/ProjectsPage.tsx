@@ -70,7 +70,7 @@ export function ProjectsPage() {
 
   return (
     <div className="konla-page-enter flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-8">
-      <div className="mx-auto max-w-5xl space-y-6">
+      <div className="mx-auto flex max-w-5xl flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="m-0 flex items-center gap-2.5 font-serif text-[26px] font-bold tracking-tight text-ink sm:text-[30px]">
             <FolderKanban className="size-5 text-[var(--color-primary)]" aria-hidden="true" />
@@ -158,10 +158,12 @@ export function ProjectsPage() {
                   padding="md"
                   className="flex flex-col justify-between gap-4"
                 >
-                  <div className="space-y-2.5">
+                  <div className="flex flex-col gap-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant="sky">{project.code}</Badge>
+                        <Badge variant="sky" className="uppercase">
+                          {project.code.toUpperCase()}
+                        </Badge>
                         {isActive ? <Badge variant="success">{messages.projects.activeBadge}</Badge> : null}
                       </div>
                       <span className="font-mono text-[11.5px] text-ink-muted">
