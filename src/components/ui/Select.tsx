@@ -42,7 +42,7 @@ export function Select({
         aria-describedby={ariaDescribedBy}
         aria-invalid={error || undefined}
         className={cn(
-          'inline-flex min-h-[var(--control-height-md)] w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] border px-3 py-1.5 text-left text-[13.5px]',
+          'inline-flex min-h-[var(--control-height-md)] w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] border px-3 py-1.5 text-left text-[0.8438rem]',
           'border-[var(--color-outline)] bg-[var(--surface-card)] text-ink',
           'transition-[border-color,background-color] duration-[var(--duration-fast)]',
           'hover:border-[var(--color-primary)]',
@@ -76,7 +76,7 @@ export function Select({
                 value={option.value}
                 disabled={option.disabled}
                 className={cn(
-                  'relative flex cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-xs)] px-2.5 py-2 text-[13px] outline-none select-none',
+                  'relative flex cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-xs)] px-2.5 py-2 text-[0.8125rem] outline-none select-none',
                   'data-[highlighted]:bg-[var(--surface-subtle)] data-[highlighted]:text-ink',
                   'data-[state=checked]:bg-[var(--state-selected-bg)] data-[state=checked]:font-medium data-[state=checked]:text-[var(--color-on-primary-container)]',
                   'data-[disabled]:pointer-events-none data-[disabled]:opacity-45'
@@ -85,7 +85,7 @@ export function Select({
                 <div className="flex flex-col">
                   <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
                   {option.hint ? (
-                    <span className="text-[11px] text-ink-muted">{option.hint}</span>
+                    <span className="text-[0.6875rem] text-ink-muted">{option.hint}</span>
                   ) : null}
                 </div>
                 <SelectPrimitive.ItemIndicator>

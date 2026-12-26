@@ -371,22 +371,22 @@ export function KonlaLogo({
       {showWordmark ? (
         layout === 'stacked' ? (
           <span className="flex flex-col leading-none">
-            <span className="font-serif text-[19px] font-bold tracking-tight text-ink">
+            <span className="font-serif text-[1.1875rem] font-bold tracking-tight text-ink">
               Konla
             </span>
             {subtitle ? (
-              <span className="mt-1 text-[11.5px] font-medium text-ink-muted">
+              <span className="mt-1 text-[0.7188rem] font-medium text-ink-muted">
                 {subtitle}
               </span>
             ) : null}
           </span>
         ) : (
           <span className="inline-flex items-baseline gap-2 leading-none">
-            <span className="font-serif text-[17px] font-bold tracking-tight text-ink">
+            <span className="font-serif text-[1.0625rem] font-bold tracking-tight text-ink">
               Konla
             </span>
             {subtitle ? (
-              <span className="text-[11.5px] font-medium text-ink-muted">
+              <span className="text-[0.7188rem] font-medium text-ink-muted">
                 {subtitle}
               </span>
             ) : null}

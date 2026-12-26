@@ -2,7 +2,12 @@ import { create } from 'zustand';
 import { EXAMPLE_PROJECT_IDS, KONLA_EXAMPLE_DATASET } from '@/domain/example-data';
 import { createBlankProject, createId, type CreateBlankProjectInput } from '@/domain/project-factory';
 import type { LexicalEntry, LexicalRelation, Project } from '@/domain/types';
-import { applyProjectCustomFont, resetProjectCustomFont } from '@/lib/custom-font-loader';
+import {
+  applyProjectCustomFonts,
+  inferFontMimeType,
+  resetProjectCustomFont,
+} from '@/lib/custom-font-loader';
+import { compressImageIfNeeded, revokeAssetObjectUrl, revokeProjectImageUrls } from '@/lib/image-asset-loader';
 import { getLexiconRepository, type ProjectAssetRecord } from '@/repositories';
 import {
   exportFromRepository,
@@ -37,6 +42,7 @@ export interface WorkspaceState {
   entries: LexicalEntry[];
   relations: LexicalRelation[];
   activeProjectFonts: ProjectAssetRecord[];
+  activeProjectImages: ProjectAssetRecord[];
   entryCountsByProject: Record<string, number>;
 
   bootstrap: (force?: boolean) => Promise<void>;
@@ -68,32 +74,49 @@ export interface WorkspaceState {
     fontFamily?: string
   ) => Promise<ProjectAssetRecord>;
   removeProjectCustomFont: (assetId: string) => Promise<void>;
+  uploadEntryImage: (projectId: string, file: File) => Promise<ProjectAssetRecord>;
+  removeProjectImage: (assetId: string) => Promise<void>;
   clearError: () => void;
 }
 
-async function loadActiveProjectSlice(projectId: string | null): Promise<{
+function getPrimaryWsFontFamily(project: Project | null | undefined): string | null {
+  if (!project) return null;
+  const primary =
+    project.writingSystems.find((ws) => ws.isPrimary) ?? project.writingSystems[0] ?? null;
+  return primary?.fontFamily?.trim() || null;
+}
+
+async function loadActiveProjectSlice(
+  projectId: string | null,
+  project?: Project | null
+): Promise<{
   entries: LexicalEntry[];
   relations: LexicalRelation[];
   activeProjectFonts: ProjectAssetRecord[];
+  activeProjectImages: ProjectAssetRecord[];
 }> {
   if (!projectId) {
     resetProjectCustomFont();
-    return { entries: [], relations: [], activeProjectFonts: [] };
+    revokeProjectImageUrls();
+    return { entries: [], relations: [], activeProjectFonts: [], activeProjectImages: [] };
   }
   const repo = getLexiconRepository();
-  const [entries, relations, activeProjectFonts] = await Promise.all([
-    repo.listEntries(projectId),
-    repo.listRelations(projectId),
-    repo.listAssets(projectId, 'custom-font'),
-  ]);
+  const [entries, relations, activeProjectFonts, activeProjectImages, resolvedProject] =
+    await Promise.all([
+      repo.listEntries(projectId),
+      repo.listRelations(projectId),
+      repo.listAssets(projectId, 'custom-font'),
+      repo.listAssets(projectId, 'image'),
+      project !== undefined ? Promise.resolve(project) : repo.getProject(projectId),
+    ]);
 
   try {
-    await applyProjectCustomFont(activeProjectFonts[0] ?? null);
+    await applyProjectCustomFonts(activeProjectFonts, getPrimaryWsFontFamily(resolvedProject));
   } catch {
     resetProjectCustomFont();
   }
 
-  return { entries, relations, activeProjectFonts };
+  return { entries, relations, activeProjectFonts, activeProjectImages };
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
@@ -106,6 +129,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   entries: [],
   relations: [],
   activeProjectFonts: [],
+  activeProjectImages: [],
   entryCountsByProject: {},
 
   bootstrap: async (force = false) => {
@@ -127,6 +151,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       // 无数据时保持空白状态，绝不静默写入示例数据。
       if (projects.length === 0) {
         resetProjectCustomFont();
+        revokeProjectImageUrls();
         set({
           initialized: true,
           loading: false,
@@ -135,6 +160,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           entries: [],
           relations: [],
           activeProjectFonts: [],
+          activeProjectImages: [],
           entryCountsByProject: {},
         });
         return;
@@ -145,7 +171,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           ? savedActiveId
           : projects[0].id;
 
-      const slice = await loadActiveProjectSlice(resolvedActiveId);
+      const resolvedProject = projects.find((p) => p.id === resolvedActiveId) ?? null;
+      const slice = await loadActiveProjectSlice(resolvedActiveId, resolvedProject);
       set({
         initialized: true,
         loading: false,
@@ -166,12 +193,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       if (!projectId) {
         await repo.deleteSetting(ACTIVE_PROJECT_SETTING_KEY);
         resetProjectCustomFont();
+        revokeProjectImageUrls();
         set({
           loading: false,
           activeProjectId: null,
           entries: [],
           relations: [],
           activeProjectFonts: [],
+          activeProjectImages: [],
         });
         return;
       }
@@ -241,6 +270,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       set((state) => ({
         projects: state.projects.map((item) => (item.id === saved.id ? saved : item)),
       }));
+      if (get().activeProjectId === saved.id) {
+        try {
+          await applyProjectCustomFonts(get().activeProjectFonts, getPrimaryWsFontFamily(saved));
+        } catch {
+          // Keep current font state on transient error
+        }
+      }
       return saved;
     } catch (err) {
       set({ error: formatError(err) });
@@ -484,6 +520,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     try {
       await repo.clearWorkspace();
       resetProjectCustomFont();
+      revokeProjectImageUrls();
       set({
         initialized: true,
         loading: false,
@@ -492,6 +529,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         entries: [],
         relations: [],
         activeProjectFonts: [],
+        activeProjectImages: [],
         entryCountsByProject: {},
       });
     } catch (err) {
@@ -539,16 +577,44 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     try {
       const target = get().entries.find((e) => e.id === entryId);
       await repo.deleteEntry(entryId);
+
+      // Clean up any image assets exclusively referenced by the deleted entry
+      const remainingEntries = get().entries.filter((item) => item.id !== entryId);
+      if (target?.images && target.images.length > 0) {
+        const usedByOthers = new Set(
+          remainingEntries.flatMap((e) => (e.images ?? []).map((img) => img.assetId))
+        );
+        const orphanAssetIds = target.images
+          .map((img) => img.assetId)
+          .filter((id) => !usedByOthers.has(id));
+        for (const assetId of orphanAssetIds) {
+          await repo.deleteAsset(assetId);
+          revokeAssetObjectUrl(assetId);
+        }
+      }
+
       set((state) => {
         const nextCounts = { ...state.entryCountsByProject };
         if (target) {
           nextCounts[target.projectId] = Math.max(0, (nextCounts[target.projectId] ?? 1) - 1);
         }
+        const remainingIds = new Set(
+          remainingEntries.flatMap((e) => (e.images ?? []).map((img) => img.assetId))
+        );
+        const nextImages =
+          target?.images && target.images.length > 0
+            ? state.activeProjectImages.filter(
+                (asset) =>
+                  !target.images.some((img) => img.assetId === asset.id) ||
+                  remainingIds.has(asset.id)
+              )
+            : state.activeProjectImages;
         return {
-          entries: state.entries.filter((item) => item.id !== entryId),
+          entries: remainingEntries,
           relations: state.relations.filter(
             (rel) => rel.sourceEntryId !== entryId && rel.targetEntryId !== entryId
           ),
+          activeProjectImages: nextImages,
           entryCountsByProject: nextCounts,
         };
       });
@@ -598,22 +664,43 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set({ error: null });
     try {
       const now = new Date().toISOString();
+      const resolvedFamily = fontFamily?.trim() || file.name.replace(/\.[^.]+$/, '');
       const record: ProjectAssetRecord = {
         id: createId('font'),
         projectId,
         kind: 'custom-font',
         name: file.name,
-        mimeType: file.type || 'font/woff2',
-        fontFamily: fontFamily?.trim() || file.name.replace(/\.[^.]+$/, ''),
+        mimeType: inferFontMimeType(file.name, file.type),
+        fontFamily: resolvedFamily,
         data: file,
         createdAt: now,
         updatedAt: now,
       };
       await repo.saveAsset(record);
 
+      // Auto-bind to primary writing system when none is set yet so upload takes effect immediately
+      let currentProject = get().projects.find((p) => p.id === projectId) ?? null;
+      if (currentProject && !getPrimaryWsFontFamily(currentProject) && currentProject.writingSystems.length > 0) {
+        const primaryIndex = Math.max(
+          0,
+          currentProject.writingSystems.findIndex((ws) => ws.isPrimary)
+        );
+        const updatedProject: Project = {
+          ...currentProject,
+          writingSystems: currentProject.writingSystems.map((ws, idx) =>
+            idx === primaryIndex ? { ...ws, fontFamily: resolvedFamily } : ws
+          ),
+          updatedAt: now,
+        };
+        currentProject = await repo.saveProject(updatedProject);
+        set((state) => ({
+          projects: state.projects.map((item) => (item.id === updatedProject.id ? currentProject! : item)),
+        }));
+      }
+
       if (get().activeProjectId === projectId) {
-        await applyProjectCustomFont(record);
         const fonts = await repo.listAssets(projectId, 'custom-font');
+        await applyProjectCustomFonts(fonts, getPrimaryWsFontFamily(currentProject));
         set({ activeProjectFonts: fonts });
       }
       return record;
@@ -627,12 +714,77 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const repo = getLexiconRepository();
     set({ error: null });
     try {
+      const targetFont = get().activeProjectFonts.find((f) => f.id === assetId);
       await repo.deleteAsset(assetId);
       const activeId = get().activeProjectId;
       if (activeId) {
+        let currentProject = get().projects.find((p) => p.id === activeId) ?? null;
+        if (
+          currentProject &&
+          targetFont?.fontFamily &&
+          currentProject.writingSystems.some((ws) => ws.fontFamily === targetFont.fontFamily)
+        ) {
+          const updatedProject: Project = {
+            ...currentProject,
+            writingSystems: currentProject.writingSystems.map((ws) =>
+              ws.fontFamily === targetFont.fontFamily ? { ...ws, fontFamily: undefined } : ws
+            ),
+            updatedAt: new Date().toISOString(),
+          };
+          currentProject = await repo.saveProject(updatedProject);
+          set((state) => ({
+            projects: state.projects.map((item) =>
+              item.id === updatedProject.id ? currentProject! : item
+            ),
+          }));
+        }
         const fonts = await repo.listAssets(activeId, 'custom-font');
-        await applyProjectCustomFont(fonts[0] ?? null);
+        await applyProjectCustomFonts(fonts, getPrimaryWsFontFamily(currentProject));
         set({ activeProjectFonts: fonts });
+      }
+    } catch (err) {
+      set({ error: formatError(err) });
+    }
+  },
+
+  uploadEntryImage: async (projectId, file) => {
+    const repo = getLexiconRepository();
+    set({ error: null });
+    try {
+      const now = new Date().toISOString();
+      const processed = await compressImageIfNeeded(file);
+      const record: ProjectAssetRecord = {
+        id: createId('imgasset'),
+        projectId,
+        kind: 'image',
+        name: processed.name,
+        mimeType: processed.mimeType,
+        data: processed.blob,
+        createdAt: now,
+        updatedAt: now,
+      };
+      await repo.saveAsset(record);
+      if (get().activeProjectId === projectId) {
+        const images = await repo.listAssets(projectId, 'image');
+        set({ activeProjectImages: images });
+      }
+      return record;
+    } catch (err) {
+      set({ error: formatError(err) });
+      throw err;
+    }
+  },
+
+  removeProjectImage: async (assetId) => {
+    const repo = getLexiconRepository();
+    set({ error: null });
+    try {
+      await repo.deleteAsset(assetId);
+      revokeAssetObjectUrl(assetId);
+      const activeId = get().activeProjectId;
+      if (activeId) {
+        const images = await repo.listAssets(activeId, 'image');
+        set({ activeProjectImages: images });
       }
     } catch (err) {
       set({ error: formatError(err) });

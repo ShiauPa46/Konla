@@ -19,7 +19,7 @@ async function readAssetBytes(data: Blob | ArrayBuffer): Promise<Uint8Array> {
 
 function buildArchiveReadme(workspace: KonlaWorkspaceExport, assetCount: number): string {
   const lines: string[] = [
-    '# Konla 语言归档包（.konla Archive）',
+    '# Konla 语言归档包（.zip Archive）',
     '',
     `- 导出时间：${workspace.exportedAt}`,
     `- 架构版本：v${workspace.schemaVersion}`,
@@ -48,7 +48,7 @@ function buildArchiveReadme(workspace: KonlaWorkspaceExport, assetCount: number)
 }
 
 /**
- * 打包标准 .konla ZIP 归档（含 manifest.json、project.json、assets/ 与 README.md）。
+ * 打包标准 .zip 归档（向下兼容历史 .konla；含 manifest.json、project.json、assets/ 与 README.md）。
  */
 export async function buildKonlaArchive(
   workspace: KonlaWorkspaceExport,
@@ -109,7 +109,7 @@ export function parseKonlaArchive(bytes: Uint8Array): {
   const entries = unzipSync(bytes);
   const projectFile = entries['project.json'];
   if (!projectFile) {
-    throw new Error('.konla 归档包损坏：缺少 project.json。');
+    throw new Error('归档包损坏：缺少 project.json。');
   }
 
   const workspace = konlaWorkspaceExportSchema.parse(JSON.parse(strFromU8(projectFile)));

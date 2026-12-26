@@ -1,4 +1,4 @@
-import { ChevronDown, Keyboard } from 'lucide-react';
+import { ChevronDown, Keyboard, Wand2 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -16,12 +16,15 @@ export interface IpaInputProps {
   error?: boolean;
   ariaDescribedBy?: string;
   notation?: 'phonemic' | 'phonetic';
+  onAutoGenerate?: () => void;
+  autoGenerateLabel?: string;
   className?: string;
 }
 
 /**
  * 音标专用输入器：
  * - 下方附带项目级快捷按键栏
+ * - 可选「自动生成」按钮（联动项目音系正则规则）
  * - 内置完整 2020 版国际音标输入盘（默认隐藏，点击展开，连续输入不自动收起）
  */
 export function IpaInput({
@@ -34,6 +37,8 @@ export function IpaInput({
   error = false,
   ariaDescribedBy,
   notation = 'phonemic',
+  onAutoGenerate,
+  autoGenerateLabel,
   className,
 }: IpaInputProps) {
   const { messages } = useI18n();
@@ -79,11 +84,24 @@ export function IpaInput({
           disabled={disabled}
           error={error}
           aria-describedby={ariaDescribedBy}
-          leading={<span className="font-ipa text-[15px] text-ink-muted">{bracketLeft}</span>}
-          trailing={<span className="font-ipa text-[15px] text-ink-muted">{bracketRight}</span>}
-          className="font-ipa text-[15px]"
+          leading={<span className="font-ipa text-[0.9375rem] text-ink-muted">{bracketLeft}</span>}
+          trailing={<span className="font-ipa text-[0.9375rem] text-ink-muted">{bracketRight}</span>}
+          className="font-ipa text-[0.9375rem]"
           containerClassName="min-w-[160px] flex-1"
         />
+
+        {onAutoGenerate ? (
+          <Button
+            type="button"
+            variant="tonal"
+            size="sm"
+            disabled={disabled}
+            onClick={onAutoGenerate}
+            leadingIcon={<Wand2 className="size-3.5" aria-hidden="true" />}
+          >
+            {autoGenerateLabel ?? messages.lexicon.autoGenerateIpa}
+          </Button>
+        ) : null}
 
         <Button
           type="button"
@@ -119,9 +137,9 @@ export function IpaInput({
               type="button"
               disabled={disabled}
               onClick={() => insertSymbolAtCursor(sym)}
-              aria-label={`插入快捷音标 ${sym}`}
+              aria-label={messages.lexicon.ipaInsertSymbolAria(sym)}
               className={cn(
-                'font-ipa inline-flex min-h-[28px] min-w-[28px] cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)] px-1.5 text-[14px] text-ink',
+                'font-ipa inline-flex min-h-[28px] min-w-[28px] cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)] px-1.5 text-[0.875rem] text-ink',
                 'transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--state-selected-bg)]',
                 'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-focus-ring)]',
                 'disabled:pointer-events-none disabled:opacity-45'

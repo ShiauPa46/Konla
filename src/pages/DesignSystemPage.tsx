@@ -438,7 +438,7 @@ export function DesignSystemPage() {
       <div className="app-shell-viewport flex flex-col overflow-hidden bg-[var(--surface-page)] text-ink">
         <a
           href="#ds-main"
-          className="visually-hidden fixed top-2 left-2 z-50 rounded-[var(--radius-sm)] bg-[var(--color-primary)] px-3 py-1.5 text-[13px] font-semibold text-[var(--color-on-primary)] shadow-[var(--shadow-md)]"
+          className="visually-hidden fixed top-2 left-2 z-50 rounded-[var(--radius-sm)] bg-[var(--color-primary)] px-3 py-1.5 text-[0.8125rem] font-semibold text-[var(--color-on-primary)] shadow-[var(--shadow-md)]"
         >
           跳转到主工作区
         </a>
@@ -449,7 +449,7 @@ export function DesignSystemPage() {
             <Link
               to="/"
               aria-label="返回工作区启动台"
-              className="inline-flex h-8 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-[12.5px] font-medium text-ink-secondary transition-colors hover:bg-[var(--state-hover-bg)] hover:text-ink"
+              className="inline-flex h-8 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-[0.7813rem] font-medium text-ink-secondary transition-colors hover:bg-[var(--state-hover-bg)] hover:text-ink"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">工作区</span>
@@ -468,7 +468,7 @@ export function DesignSystemPage() {
           {/* Desktop / Tablet Tool Navigation Rail */}
           <aside className="hidden w-48 shrink-0 flex-col justify-between border-r border-[var(--line-hairline)] bg-[var(--surface-card)]/75 p-2.5 md:flex">
             <nav aria-label="工作台视图切换" className="flex flex-col gap-1">
-              <span className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+              <span className="px-2.5 py-1 text-[0.6875rem] font-semibold tracking-wider text-ink-muted uppercase">
                 工作台视图
               </span>
               {STUDIO_VIEWS.map(({ id, label, icon: Icon }) => {
@@ -480,7 +480,7 @@ export function DesignSystemPage() {
                     aria-current={active ? 'page' : undefined}
                     onClick={() => setActiveView(id)}
                     className={cn(
-                      'flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-2.5 py-2 text-left text-[13px] font-medium transition-colors',
+                      'flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-2.5 py-2 text-left text-[0.8125rem] font-medium transition-colors',
                       active
                         ? 'bg-[var(--state-selected-bg)] text-[var(--color-on-primary-container)]'
                         : 'text-ink-secondary hover:bg-[var(--surface-hover)] hover:text-ink'
@@ -499,7 +499,7 @@ export function DesignSystemPage() {
               })}
             </nav>
 
-            <div className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/50 p-2.5 text-[11.5px] text-ink-muted">
+            <div className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/50 p-2.5 text-[0.7188rem] text-ink-muted">
               <div className="flex items-center justify-between">
                 <span>词头字体</span>
                 <span className="font-medium text-ink">
@@ -541,7 +541,7 @@ export function DesignSystemPage() {
                         icon: <Languages className="size-3.5" aria-hidden="true" />,
                       }))}
                     />
-                    <span className="hidden truncate text-[12px] text-ink-secondary xl:inline">
+                    <span className="hidden truncate text-[0.75rem] text-ink-secondary xl:inline">
                       <PhonologyText text={currentProject.phonologySummary} />
                     </span>
                   </div>
@@ -576,7 +576,7 @@ export function DesignSystemPage() {
                       mobileInspectorOpen ? 'hidden lg:flex' : 'flex'
                     )}
                   >
-                    <div className="flex shrink-0 items-center justify-between border-b border-[var(--line-subtle)] px-3.5 py-2 text-[12px] text-ink-muted">
+                    <div className="flex shrink-0 items-center justify-between border-b border-[var(--line-subtle)] px-3.5 py-2 text-[0.75rem] text-ink-muted">
                       <span className="font-medium">
                         {lexiconViewMode === 'table' ? '词库数据表视图' : '词条索引列表'}
                       </span>
@@ -588,8 +588,8 @@ export function DesignSystemPage() {
                     <div className="min-h-0 flex-1 overflow-y-auto p-3">
                       {lexiconViewMode === 'table' ? (
                         <div className="overflow-x-auto rounded-[var(--radius-md)] border border-[var(--line-hairline)] bg-[var(--surface-card)]">
-                          <table className="w-full border-collapse text-left text-[12.5px]">
-                            <thead className="sticky top-0 border-b border-[var(--line-hairline)] bg-[var(--surface-subtle)] text-[11.5px] font-semibold text-ink-muted">
+                          <table className="w-full border-collapse text-left text-[0.7813rem]">
+                            <thead className="sticky top-0 border-b border-[var(--line-hairline)] bg-[var(--surface-subtle)] text-[0.7188rem] font-semibold text-ink-muted">
                               <tr>
                                 <th scope="col" className="px-2.5 py-2">词头</th>
                                 <th scope="col" className="px-2.5 py-2">IPA</th>
@@ -625,11 +625,11 @@ export function DesignSystemPage() {
                                       {entry.headword}
                                     </td>
                                     <td className="px-2.5 py-2">
-                                      <IpaText value={entry.ipa} className="text-[12px]" />
+                                      <IpaText value={entry.ipa} className="text-[0.75rem]" />
                                     </td>
                                     <td className="px-2.5 py-2">
                                       {firstPos ? (
-                                        <span className="font-mono-gloss text-[11px] text-ink-secondary">
+                                        <span className="font-mono-gloss text-[0.6875rem] text-ink-secondary">
                                           {firstPos.abbr}
                                         </span>
                                       ) : (
@@ -687,10 +687,10 @@ export function DesignSystemPage() {
                           >
                             返回词表
                           </Button>
-                          <h3 className="m-0 truncate font-headword text-[19px] font-semibold text-ink">
+                          <h3 className="m-0 truncate font-headword text-[1.1875rem] font-semibold text-ink">
                             {activeEntry.headword}
                           </h3>
-                          <IpaText value={activeEntry.ipa} className="text-[13.5px]" />
+                          <IpaText value={activeEntry.ipa} className="text-[0.8438rem]" />
                         </div>
 
                         <SegmentedControl
@@ -722,7 +722,7 @@ export function DesignSystemPage() {
                                   aria-describedby={describedBy}
                                   error={hasError}
                                   value={activeEntry.headword}
-                                  className="font-headword text-[15.5px] font-medium"
+                                  className="font-headword text-[0.9688rem] font-medium"
                                   onChange={(e) =>
                                     updateActiveEntry({ headword: e.target.value })
                                   }
@@ -748,7 +748,7 @@ export function DesignSystemPage() {
                           </div>
 
                           <div className="space-y-1.5 border-t border-[var(--line-subtle)] pt-2.5">
-                            <span className="text-[12.5px] font-semibold text-ink-secondary">
+                            <span className="text-[0.7813rem] font-semibold text-ink-secondary">
                               {zhCN.lexicon.posLabel}
                             </span>
                             <PosSelector
@@ -871,10 +871,10 @@ export function DesignSystemPage() {
               >
                 <div className="mx-auto max-w-5xl space-y-5">
                   <div className="border-b border-[var(--line-hairline)] pb-2.5">
-                    <h2 className="m-0 font-ui text-[17px] font-semibold text-ink">
+                    <h2 className="m-0 font-ui text-[1.0625rem] font-semibold text-ink">
                       个性化设置与字体体系
                     </h2>
-                    <p className="m-0 mt-0.5 text-[12.5px] text-ink-secondary">
+                    <p className="m-0 mt-0.5 text-[0.7813rem] text-ink-secondary">
                       集中管理明暗主题偏好、词头主字体（Noto Serif ↔ Noto Sans）及全部 7 款官方全量打包字体的渲染校验。
                     </p>
                   </div>
@@ -883,8 +883,8 @@ export function DesignSystemPage() {
                   <Card variant="tonal" padding="sm" className="space-y-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <p className="m-0 text-[13px] font-semibold text-ink">主题外观模式</p>
-                        <p className="m-0 text-[12px] text-ink-muted">
+                        <p className="m-0 text-[0.8125rem] font-semibold text-ink">主题外观模式</p>
+                        <p className="m-0 text-[0.75rem] text-ink-muted">
                           顶栏保留快捷切换图标，此处可显式指定跟随系统、日间暖白或夜间暮蓝。
                         </p>
                       </div>
@@ -893,8 +893,8 @@ export function DesignSystemPage() {
 
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line-subtle)] pt-3">
                       <div>
-                        <p className="m-0 text-[13px] font-semibold text-ink">词头与例句主字体</p>
-                        <p className="m-0 text-[12px] text-ink-muted">
+                        <p className="m-0 text-[0.8125rem] font-semibold text-ink">词头与例句主字体</p>
+                        <p className="m-0 text-[0.75rem] text-ink-muted">
                           在 Noto Serif（典籍衬线）与 Noto Sans（非 CJK 无衬线）间切换，全局联动词条卡片与编辑器。
                         </p>
                       </div>
@@ -913,7 +913,7 @@ export function DesignSystemPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line-subtle)] pt-3">
-                      <div className="font-headword text-[20px] font-semibold text-ink">
+                      <div className="font-headword text-[1.25rem] font-semibold text-ink">
                         myosótë · lúmen · *luH- · Narvëa · Тарха · қалма · сүрүт
                       </div>
                       {fontDiag.monoWidthCheck ? (
@@ -941,7 +941,7 @@ export function DesignSystemPage() {
                         <Card key={spec.id} variant="outlined" padding="sm" className="space-y-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-[13.5px] font-semibold text-ink">
+                              <span className="text-[0.8438rem] font-semibold text-ink">
                                 {spec.role}
                               </span>
                               <Badge variant="sky">{spec.fontName}</Badge>
@@ -954,28 +954,28 @@ export function DesignSystemPage() {
                                   {isLoaded ? 'FontFace 已激活' : '等待渲染'}
                                 </Badge>
                               ) : null}
-                              <span className="font-mono-gloss text-[11.5px] text-ink-muted">
+                              <span className="font-mono-gloss text-[0.7188rem] text-ink-muted">
                                 {spec.weights}
                               </span>
                             </div>
                           </div>
 
                           {spec.isPre ? (
-                            <pre className="font-mono-gloss m-0 overflow-x-auto whitespace-pre rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/65 px-3 py-2.5 text-[14px] leading-relaxed text-ink">
+                            <pre className="font-mono-gloss m-0 overflow-x-auto whitespace-pre rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/65 px-3 py-2.5 text-[0.875rem] leading-relaxed text-ink">
                               {spec.sample}
                             </pre>
                           ) : (
                             <p
                               className={cn(
                                 spec.className,
-                                'm-0 rounded-[var(--radius-sm)] bg-[var(--surface-subtle)]/60 px-3 py-2 text-[15.5px] text-ink'
+                                'm-0 rounded-[var(--radius-sm)] bg-[var(--surface-subtle)]/60 px-3 py-2 text-[0.9688rem] text-ink'
                               )}
                             >
                               {spec.sample}
                             </p>
                           )}
 
-                          <p className="m-0 text-[12px] text-ink-muted">
+                          <p className="m-0 text-[0.75rem] text-ink-muted">
                             分工与覆盖：{spec.coverage}
                           </p>
                         </Card>
@@ -985,12 +985,12 @@ export function DesignSystemPage() {
                     <Card variant="outlined" padding="sm" className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[13.5px] font-semibold text-ink">
+                          <span className="text-[0.8438rem] font-semibold text-ink">
                             自定义文字系统预留槽 · Custom Script Slot
                           </span>
                           <Badge variant="ink">--konla-font-conlang-custom</Badge>
                         </div>
-                        <span className="text-[11.5px] text-ink-muted">
+                        <span className="text-[0.7188rem] text-ink-muted">
                           支持用户上传 .woff2 / .ttf / .otf
                         </span>
                       </div>
@@ -1000,7 +1000,7 @@ export function DesignSystemPage() {
                             ? { fontFamily: 'var(--konla-font-mono)', letterSpacing: '0.06em' }
                             : undefined
                         }
-                        className="font-conlang-custom m-0 rounded-[var(--radius-sm)] bg-[var(--surface-subtle)]/60 px-3 py-2 text-[15.5px] text-ink"
+                        className="font-conlang-custom m-0 rounded-[var(--radius-sm)] bg-[var(--surface-subtle)]/60 px-3 py-2 text-[0.9688rem] text-ink"
                       >
                         M·OS·TĒ · K·LR · Θ·LS · қалма · -да / -де
                       </p>
@@ -1019,7 +1019,7 @@ export function DesignSystemPage() {
               >
                 <div className="mx-auto max-w-5xl space-y-6">
                   <div className="border-b border-[var(--line-hairline)] pb-2.5">
-                    <h2 className="m-0 font-ui text-[17px] font-semibold text-ink">
+                    <h2 className="m-0 font-ui text-[1.0625rem] font-semibold text-ink">
                       组件交互状态全景矩阵（8 States）与基础原语
                     </h2>
                   </div>
@@ -1030,7 +1030,7 @@ export function DesignSystemPage() {
                         按钮、输入框与标签芯片八种交互状态对照表
                       </caption>
                       <thead>
-                        <tr className="border-b border-[var(--line-hairline)] text-[12px] font-semibold text-ink-muted">
+                        <tr className="border-b border-[var(--line-hairline)] text-[0.75rem] font-semibold text-ink-muted">
                           <th scope="col" className="px-3 py-2">状态</th>
                           <th scope="col" className="px-3 py-2">Filled 按钮</th>
                           <th scope="col" className="px-3 py-2">Outlined 按钮</th>
@@ -1038,7 +1038,7 @@ export function DesignSystemPage() {
                           <th scope="col" className="px-3 py-2">词性 / 筛选 Chip</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[var(--line-subtle)] text-[13px]">
+                      <tbody className="divide-y divide-[var(--line-subtle)] text-[0.8125rem]">
                         <tr>
                           <th scope="row" className="px-3 py-2.5 font-medium text-ink">Default 默认</th>
                           <td className="px-3 py-2.5"><Button variant="filled" size="sm">保存词条</Button></td>
@@ -1101,7 +1101,7 @@ export function DesignSystemPage() {
 
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     <Card variant="outlined" padding="sm" className="space-y-3.5">
-                      <h3 className="m-0 text-[14px] font-semibold text-ink">按钮、弹窗与表单原语</h3>
+                      <h3 className="m-0 text-[0.875rem] font-semibold text-ink">按钮、弹窗与表单原语</h3>
                       <div className="flex flex-wrap items-center gap-2">
                         <Button variant="filled" size="sm">Filled</Button>
                         <Button variant="tonal" size="sm">Tonal</Button>
@@ -1128,7 +1128,7 @@ export function DesignSystemPage() {
                               </>
                             }
                           >
-                            <p className="m-0 text-[13px] leading-relaxed text-ink-secondary">
+                            <p className="m-0 text-[0.8125rem] leading-relaxed text-ink-secondary">
                               导出包遵循 Konla Schema v1，支持在 Cloudflare Workers 与 EdgeOne Pages
                               之间无损互通。
                             </p>
@@ -1140,8 +1140,8 @@ export function DesignSystemPage() {
                             <Button variant="outlined" size="sm">Popover 浮层</Button>
                           </PopoverTrigger>
                           <PopoverContent className="w-64">
-                            <p className="m-0 text-[13px] font-semibold text-ink">快捷检索提示</p>
-                            <p className="m-0 mt-1 text-[12px] text-ink-secondary">
+                            <p className="m-0 text-[0.8125rem] font-semibold text-ink">快捷检索提示</p>
+                            <p className="m-0 mt-1 text-[0.75rem] text-ink-secondary">
                               支持跨词头、IPA 与多语释义检索（阶段二接入）。
                             </p>
                           </PopoverContent>
@@ -1288,12 +1288,12 @@ export function DesignSystemPage() {
                                 className="rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-card)] p-2.5"
                               >
                                 <div className="flex items-baseline justify-between gap-2">
-                                  <span className="font-headword text-[14px] font-semibold text-ink">
+                                  <span className="font-headword text-[0.875rem] font-semibold text-ink">
                                     {proj.name} · {proj.autonym}
                                   </span>
                                   <Badge variant="mist">{proj.code}</Badge>
                                 </div>
-                                <p className="m-0 mt-1 text-[11.5px] text-ink-muted">
+                                <p className="m-0 mt-1 text-[0.7188rem] text-ink-muted">
                                   {entries.filter((e) => e.projectId === proj.id).length} 词条
                                 </p>
                               </div>
@@ -1316,7 +1316,7 @@ export function DesignSystemPage() {
               >
                 <div className="mx-auto max-w-5xl space-y-6">
                   <div className="border-b border-[var(--line-hairline)] pb-2.5">
-                    <h2 className="m-0 font-ui text-[17px] font-semibold text-ink">
+                    <h2 className="m-0 font-ui text-[1.0625rem] font-semibold text-ink">
                       色彩系统、尺度圆角与品牌标识
                     </h2>
                   </div>
@@ -1329,11 +1329,11 @@ export function DesignSystemPage() {
                           style={{ backgroundColor: `var(${swatch.token})` }}
                         />
                         <div>
-                          <p className="m-0 text-[13px] font-semibold text-ink">{swatch.name}</p>
-                          <p className="font-mono-gloss m-0 text-[11px] text-ink-muted">
+                          <p className="m-0 text-[0.8125rem] font-semibold text-ink">{swatch.name}</p>
+                          <p className="font-mono-gloss m-0 text-[0.6875rem] text-ink-muted">
                             {swatch.day} / {swatch.night}
                           </p>
-                          <p className="m-0 mt-0.5 text-[11px] text-ink-secondary">{swatch.note}</p>
+                          <p className="m-0 mt-0.5 text-[0.6875rem] text-ink-secondary">{swatch.note}</p>
                         </div>
                       </Card>
                     ))}
@@ -1341,7 +1341,7 @@ export function DesignSystemPage() {
 
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     <Card variant="outlined" padding="sm" className="space-y-2.5">
-                      <h3 className="m-0 text-[13.5px] font-semibold text-ink">M3 Expressive 语义角色</h3>
+                      <h3 className="m-0 text-[0.8438rem] font-semibold text-ink">M3 Expressive 语义角色</h3>
                       <div className="grid grid-cols-2 gap-2">
                         {SEMANTIC_TOKENS.map((item) => (
                           <div
@@ -1349,15 +1349,15 @@ export function DesignSystemPage() {
                             className="flex flex-col justify-between gap-1 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] p-2.5"
                             style={{ backgroundColor: item.bgVar, color: item.fgVar }}
                           >
-                            <span className="text-[12.5px] font-semibold">{item.label}</span>
-                            <span className="text-[11px] opacity-85">{item.note}</span>
+                            <span className="text-[0.7813rem] font-semibold">{item.label}</span>
+                            <span className="text-[0.6875rem] opacity-85">{item.note}</span>
                           </div>
                         ))}
                       </div>
                     </Card>
 
                     <Card variant="outlined" padding="sm" className="space-y-3">
-                      <h3 className="m-0 text-[13.5px] font-semibold text-ink">词性语调、圆角与阴影</h3>
+                      <h3 className="m-0 text-[0.8438rem] font-semibold text-ink">词性语调、圆角与阴影</h3>
                       <div className="flex flex-wrap gap-1.5">
                         <Badge tone="sky">sky · 有生名词</Badge>
                         <Badge tone="mist">mist · 无生名词</Badge>
@@ -1379,7 +1379,7 @@ export function DesignSystemPage() {
                               className="size-9 border border-[var(--color-primary)]/45 bg-[var(--surface-subtle)]"
                               style={{ borderRadius: r.radius }}
                             />
-                            <span className="font-mono-gloss text-[10.5px] text-ink-muted">
+                            <span className="font-mono-gloss text-[0.6563rem] text-ink-muted">
                               {r.label}
                             </span>
                           </div>
@@ -1406,14 +1406,14 @@ export function DesignSystemPage() {
                               </div>
                               <div>
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                  <h3 className="m-0 text-[14px] font-semibold text-ink">
+                                  <h3 className="m-0 text-[0.875rem] font-semibold text-ink">
                                     {meta.name}
                                   </h3>
                                   {meta.official ? (
                                     <Badge variant="success">正式选定</Badge>
                                   ) : null}
                                 </div>
-                                <p className="m-0 text-[11.5px] text-ink-muted">{meta.subtitle}</p>
+                                <p className="m-0 text-[0.7188rem] text-ink-muted">{meta.subtitle}</p>
                               </div>
                             </div>
 
@@ -1428,7 +1428,7 @@ export function DesignSystemPage() {
                               {isSelected ? '预览中' : '试切'}
                             </Button>
                           </div>
-                          <p className="m-0 text-[12.5px] leading-relaxed text-ink-secondary">
+                          <p className="m-0 text-[0.7813rem] leading-relaxed text-ink-secondary">
                             {meta.description}
                           </p>
                         </Card>
@@ -1440,19 +1440,19 @@ export function DesignSystemPage() {
                     <Card variant="outlined" padding="sm" className="grid grid-cols-4 gap-2 text-center">
                       <div className="flex flex-col items-center justify-between gap-1.5 rounded-[var(--radius-sm)] bg-[var(--surface-page)] p-2.5">
                         <ForgetMeNot variant="hero" size={56} />
-                        <span className="font-mono-gloss text-[11px] text-ink-muted">hero</span>
+                        <span className="font-mono-gloss text-[0.6875rem] text-ink-muted">hero</span>
                       </div>
                       <div className="group flex flex-col items-center justify-between gap-1.5 rounded-[var(--radius-sm)] bg-[var(--surface-page)] p-2.5">
                         <ForgetMeNot variant="mark" size={26} />
-                        <span className="font-mono-gloss text-[11px] text-ink-muted">mark</span>
+                        <span className="font-mono-gloss text-[0.6875rem] text-ink-muted">mark</span>
                       </div>
                       <div className="flex flex-col items-center justify-between gap-1.5 rounded-[var(--radius-sm)] bg-[var(--surface-page)] p-2.5">
                         <ForgetMeNot variant="petal" size={44} />
-                        <span className="font-mono-gloss text-[11px] text-ink-muted">petal</span>
+                        <span className="font-mono-gloss text-[0.6875rem] text-ink-muted">petal</span>
                       </div>
                       <div className="flex flex-col items-center justify-between gap-1.5 rounded-[var(--radius-sm)] bg-[var(--surface-page)] p-2.5">
                         <ForgetMeNot variant="stem" size={74} />
-                        <span className="font-mono-gloss text-[11px] text-ink-muted">stem</span>
+                        <span className="font-mono-gloss text-[0.6875rem] text-ink-muted">stem</span>
                       </div>
                     </Card>
 
@@ -1461,13 +1461,13 @@ export function DesignSystemPage() {
                         variant="dot-field"
                         className="absolute top-0 right-0 h-24 w-36"
                       />
-                      <p className="relative m-0 text-[13px] font-semibold text-ink">
+                      <p className="relative m-0 text-[0.8125rem] font-semibold text-ink">
                         外围点阵与关于 Konla
                       </p>
-                      <p className="relative m-0 text-[12px] text-ink-secondary">
+                      <p className="relative m-0 text-[0.75rem] text-ink-secondary">
                         `.dot-field` 与 `.halftone-edge` 仅用于角落与空状态边缘；词典工作区保持纯净画布。
                       </p>
-                      <div className="relative flex flex-wrap items-center gap-3 pt-1 text-[12px] text-ink-muted">
+                      <div className="relative flex flex-wrap items-center gap-3 pt-1 text-[0.75rem] text-ink-muted">
                         <a
                           href="https://shiaupa.top"
                           target="_blank"
@@ -1508,7 +1508,7 @@ export function DesignSystemPage() {
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setActiveView(id)}
                 className={cn(
-                  'flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] py-1.5 text-[11px] font-medium transition-colors',
+                  'flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] py-1.5 text-[0.6875rem] font-medium transition-colors',
                   active
                     ? 'text-[var(--color-primary)]'
                     : 'text-ink-muted hover:text-ink'

@@ -1,6 +1,8 @@
 import { createBlankProject } from '@/domain/project-factory';
 import type { LexiconRepository, ProjectAssetRecord } from '@/repositories/lexicon-repository';
+import { parseAnkiPackage, serializeProjectToAnkiPackage } from './anki-codec';
 import { parseEntriesDelimited, serializeEntriesDelimited } from './csv-codec';
+import { parseExcelWorkbook, serializeProjectToXlsx } from './excel-codec';
 import { parseWorkspaceJson, serializeWorkspaceJson } from './json-codec';
 import { buildKonlaArchive, parseKonlaArchive } from './konla-archive';
 import { parseLiftXml, serializeProjectToLiftXml } from './lift-codec';
@@ -11,7 +13,9 @@ import type {
   ImportFormat,
 } from './types';
 
+export * from './anki-codec';
 export * from './csv-codec';
+export * from './excel-codec';
 export * from './json-codec';
 export * from './konla-archive';
 export * from './lift-codec';
@@ -19,10 +23,13 @@ export * from './types';
 
 export function detectImportFormat(filename: string): ImportFormat | null {
   const lower = filename.trim().toLowerCase();
-  if (lower.endsWith('.konla') || lower.endsWith('.zip')) return 'konla';
+  if (lower.endsWith('.zip')) return 'zip';
+  if (lower.endsWith('.konla')) return 'konla';
   if (lower.endsWith('.json')) return 'json';
   if (lower.endsWith('.csv')) return 'csv';
   if (lower.endsWith('.tsv')) return 'tsv';
+  if (lower.endsWith('.xlsx')) return 'xlsx';
+  if (lower.endsWith('.apkg')) return 'apkg';
   if (lower.endsWith('.lift') || lower.endsWith('.xml')) return 'lift';
   return null;
 }
@@ -36,7 +43,7 @@ function makeExportSlug(label: string): string {
 }
 
 /**
- * 从仓储中导出指定格式的词典数据（支持 .konla 归档、JSON、CSV、TSV、LIFT XML）。
+ * 从仓储中导出指定格式的词典数据（支持标准 .zip 归档、JSON、CSV/TSV、Excel .xlsx、Anki .apkg 与 LIFT XML）。
  */
 export async function exportFromRepository(
   repo: LexiconRepository,
@@ -59,7 +66,7 @@ export async function exportFromRepository(
     };
   }
 
-  if (format === 'konla') {
+  if (format === 'zip' || format === 'konla') {
     const workspace = await repo.exportWorkspace(projectId ? [projectId] : undefined);
     const assets: ProjectAssetRecord[] = [];
     for (const project of workspace.projects) {
@@ -73,7 +80,7 @@ export async function exportFromRepository(
         : 'konla-workspace';
     return {
       blob: new Blob([zipBytes.slice().buffer], { type: 'application/zip' }),
-      filename: `${slug}-${dateStamp}.konla`,
+      filename: `${slug}-${dateStamp}.zip`,
       mimeType: 'application/zip',
     };
   }
@@ -97,6 +104,24 @@ export async function exportFromRepository(
       blob: new Blob([`\uFEFF${content}`], { type: mimeType }),
       filename: `${slug}-${dateStamp}.${format}`,
       mimeType,
+    };
+  }
+
+  if (format === 'xlsx') {
+    const blob = await serializeProjectToXlsx(targetProject, entries);
+    return {
+      blob,
+      filename: `${slug}-${dateStamp}.xlsx`,
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    };
+  }
+
+  if (format === 'apkg') {
+    const apkgBytes = await serializeProjectToAnkiPackage(targetProject, entries);
+    return {
+      blob: new Blob([apkgBytes.slice().buffer], { type: 'application/octet-stream' }),
+      filename: `${slug}-${dateStamp}.apkg`,
+      mimeType: 'application/octet-stream',
     };
   }
 
@@ -128,7 +153,7 @@ export function triggerBrowserDownload(blob: Blob, filename: string): void {
 }
 
 /**
- * 执行导入并写入 LexiconRepository，返回结构化摘要（含保留的未知字段列名）。
+ * 执行导入并写入 LexiconRepository，返回结构化摘要（含保留的未知字段列名与资产数）。
  */
 export async function importIntoRepository(
   repo: LexiconRepository,
@@ -137,7 +162,9 @@ export async function importIntoRepository(
 ): Promise<ImportExecutionSummary> {
   const format = detectImportFormat(input.filename);
   if (!format) {
-    throw new Error('不支持的文件后缀，请选择 .konla、.json、.csv、.tsv 或 .lift 文件。');
+    throw new Error(
+      '不支持的文件后缀，请选择 .zip、.konla、.json、.csv、.tsv、.xlsx、.apkg 或 .lift 文件。'
+    );
   }
 
   const decoder = new TextDecoder('utf-8');
@@ -155,14 +182,14 @@ export async function importIntoRepository(
     };
   }
 
-  if (format === 'konla') {
+  if (format === 'zip' || format === 'konla') {
     const { workspace, assets, warnings } = parseKonlaArchive(input.bytes);
     const result = await repo.importWorkspace(workspace, options.mode);
     for (const asset of assets) {
       await repo.saveAsset(asset);
     }
     return {
-      format: 'konla',
+      format,
       ...result,
       assetsImported: assets.length,
       unknownFieldsPreserved: [],
@@ -171,7 +198,7 @@ export async function importIntoRepository(
     };
   }
 
-  // CSV / TSV / LIFT XML: target existing project or create a new one
+  // Target existing project or create a new one for CSV / TSV / XLSX / APKG / LIFT
   let targetProject = options.targetProjectId
     ? await repo.getProject(options.targetProjectId)
     : undefined;
@@ -190,6 +217,61 @@ export async function importIntoRepository(
       createBlankProject({ name: fallbackName, code: fallbackCode })
     );
     projectsImported = 1;
+  }
+
+  if (format === 'xlsx') {
+    const parsed = await parseExcelWorkbook(input.bytes, targetProject, {
+      sheetName: options.excelSheetName,
+      columnMapping: options.excelColumnMapping,
+      autoCreatePos: options.autoCreatePos ?? true,
+    });
+    if (parsed.addedPosCategories.length > 0) {
+      await repo.saveProject({
+        ...targetProject,
+        posCategories: [...targetProject.posCategories, ...parsed.addedPosCategories],
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    await repo.bulkSaveEntries(parsed.entries);
+    return {
+      format: 'xlsx',
+      projectsImported,
+      entriesImported: parsed.entries.length,
+      relationsImported: 0,
+      assetsImported: 0,
+      unknownFieldsPreserved: parsed.unknownColumns,
+      warnings: parsed.warnings,
+      targetProjectId: targetProject.id,
+    };
+  }
+
+  if (format === 'apkg') {
+    const parsed = await parseAnkiPackage(input.bytes, targetProject, {
+      modelId: options.ankiModelId,
+      fieldMapping: options.ankiFieldMapping,
+      importImages: options.importAnkiImages ?? true,
+    });
+    if (parsed.addedTags.length > 0) {
+      await repo.saveProject({
+        ...targetProject,
+        tags: [...targetProject.tags, ...parsed.addedTags],
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    for (const asset of parsed.assets) {
+      await repo.saveAsset(asset);
+    }
+    await repo.bulkSaveEntries(parsed.entries);
+    return {
+      format: 'apkg',
+      projectsImported,
+      entriesImported: parsed.entries.length,
+      relationsImported: 0,
+      assetsImported: parsed.assets.length,
+      unknownFieldsPreserved: parsed.unknownFields,
+      warnings: parsed.warnings,
+      targetProjectId: targetProject.id,
+    };
   }
 
   const text = decoder.decode(input.bytes);

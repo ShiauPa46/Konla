@@ -508,5 +508,45 @@ MyLanguage.konla
 
 需要注意，.konla 是 Konla 自己定义的格式，不是现成的行业标准。
 
+---
+
+## 演进补充（v0.2.0-alpha 现状与 v0.3 / v0.4 架构修订）
+
+> 本节记录随项目推进作出的关键产品与架构决策调整，优先于上文早期规划条文。
+
+### 1. `v0.2.0-alpha` 已落地修订
+
+- **UI 原语层**：放弃 `mdui` Web Components，改用 **Radix UI + shadcn/ui 模式 + Tailwind CSS v4**，避免 Shadow DOM 隔离影响词典嵌套表单、IPA 音标输入器与自定义字体渲染。
+- **核心生产力能力**：已落地 6 套语言学词性模板（通用基础 / 黏着语 / 印欧语 / 分析语 / 复综语 / 辅音词根语）、完整 2020 修订版国际音标输入盘（肺部辅音、元音、其他辅音、附加符号、超音段与声调）、思维导图式词根与派生谱系（SVG 三次贝塞尔曲线 + 缩放）、桌面端可调/放大/隐藏编辑区分栏、5 种词表排序、自动换行文本框与例句 `IPA → 原语词 → 词素标注` 三行对齐。
+- **多语言与体验**：内置 `简体中文`、`繁體中文（臺灣）`（嚴格區分「語言」與「文字 / 書寫系統」）与 `English` 三语界面；首页大标题改为随本地时段与节日（元旦、春节、万圣节、圣诞节）每次进入自动随机切换的语录（全端左对齐）。
+
+### 2. 部署环境分工明确化
+
+- **Cloudflare Workers（唯一生产主站）**：承载正式环境前端静态资源（`wrangler.jsonc` Static Assets）及未来的云同步 API（`/api/*`）。
+- **EdgeOne Pages（仅限 `pre` 测试预览）**：仅接入 `pre` 分支用于验证测试版，**不再要求**生产级双服务端数据互通。
+
+### 3. 归档包格式简化（`.konla` → `.zip`）
+
+- 后续版本中，项目完整打包导出格式**统一改用标准 `.zip`**（内部结构仍为 `manifest.json` / `project.json` / `assets/` / `README.md`），避免手机系统文件管理器及社交软件将自定义后缀识别为未知文件。
+- 导入引擎**保留对历史 `.konla` 后缀的向下兼容**，既有备份文件可继续无损导入。
+
+### 4. 第一阶段（`v0.3.0-alpha` · 已在 `pre` 分支完成开发，待测试后发布）：Capacitor 9 Android 客户端与生产力增强
+
+- **路线选择**：采用 **「一套 React 前端代码 + Capacitor 9（Android）原生容器」**（Obsidian 移动端同款范式），手机端保持与网页版一致的**完整词典编纂能力**，避免维护双端代码导致功能脱节。
+- **已落地适配与功能**：
+  - 独立原生构建：`CAPACITOR_BUILD=1` 关闭 PWA Service Worker、剔除冗余 `.woff` 字体，并将 Google Fonts 改为非阻塞加载；
+  - 原生文件导入/导出与系统分享：通过 `src/platform/file-export.ts` 调用 `@capacitor/filesystem` + `@capacitor/share`，支持保存与分享 `.zip` / `.json` / `.xlsx` / `.csv` / `.tsv` / `.apkg` / `.lift`；
+  - 侧滑返回手势与路由分层处理：通过 `src/platform/back-handler.ts` 与 URL query 历史同步实现「弹窗 → 编辑（未保存确认）→ 详情 → 词表 → 非首页标签回首页 → 首页双击退出」逐级响应；
+  - Android 15+ Edge-to-Edge 安全区与状态栏主题联动（Daylight / Twilight），Spine Cyme 自适应矢量图标与 GitHub Actions APK 构建工作流；
+  - 原生本地数据库：通过 `LexiconRepository` 抽象落地 `SqliteLexiconRepository`（`@capacitor-community/sqlite`，独立 `konla.db` 文件 + 原生文件目录资产存储）；
+  - 体验升级：先阅后编词条详情视图（`EntryDetailView`）、词汇谱系全屏放大查看、词条图片导入与画廊、自动 IPA 正则生成引擎、Excel（`.xlsx`）/ Anki（`.apkg`）双向导入导出、默认 `Noto Sans` 词头字体、`zh-TW` → `Noto SC` 回退、全站 `rem` 界面缩放与完整三语翻译。
+
+### 5. 第二阶段（`v0.4.0`）：可选账号登录与多端云同步
+
+- **Local-first 原则不变**：不登录仍可 100% 离线使用全部核心功能。
+- **后端架构**：统一基于 **Cloudflare Workers（API）+ Cloudflare D1（Serverless SQLite）+ Cloudflare R2（自定义字体与附件对象存储，按 `SHA-256` 去重）**，直接复用现有 `src/domain/schemas.ts` Zod 契约。
+- **认证方案**：采用 `Authorization: Bearer <token>`（避开 WebView 跨域 Cookie 限制）；首选 **邮箱 6 位验证码（Email OTP）** 实现 App 内零跳转登录，辅助支持 **GitHub OAuth 2.0 + PKCE**。
+- **同步引擎**：在现有仓储接口上包裹 `SyncedLexiconRepository` 装饰器 + 本地 `sync_outbox` 队列 + 服务端单调游标 `server_seq` + 墓碑软删除（`deleted_at`）；同词条离线冲突保留历史快照提示恢复，并默认过滤内置示例项目（`EXAMPLE_PROJECT_IDS`）。
+
 
 

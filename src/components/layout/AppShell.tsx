@@ -12,8 +12,8 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { KonlaLogo } from '@/components/brand/KonlaLogo';
 import { ChristmasMenuButton, ChristmasSnowOverlay } from '@/components/seasonal/ChristmasSeasonalMenu';
 import { Button } from '@/components/ui/Button';
@@ -26,6 +26,12 @@ import { cn } from '@/lib/cn';
 import { useIsMobilePhoneUA } from '@/lib/device';
 import { usePwaInstall } from '@/lib/pwa-install';
 import { usePwaUpdateStore } from '@/lib/pwa-update';
+import {
+  bindNativeBackButtonListener,
+  isCapacitorNative,
+  minimizeOrExitNativeApp,
+  registerBackHandler,
+} from '@/platform';
 import { useUiStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
@@ -41,8 +47,12 @@ function readInitialSidebarCollapsed(): boolean {
 
 export function AppShell() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { messages } = useI18n();
   const mobileDetailOpen = useUiStore((state) => state.mobileDetailOpen);
+  const toastMessage = useUiStore((state) => state.toastMessage);
+  const showToast = useUiStore((state) => state.showToast);
+  const lastRootBackAtRef = useRef(0);
   const { needRefresh, init: initPwaUpdate, applyUpdate, dismissUpdate } = usePwaUpdateStore();
   const {
     initialized,
@@ -73,6 +83,33 @@ export function AppShell() {
     initPwaUpdate();
   }, [initPwaUpdate]);
 
+  useEffect(() => bindNativeBackButtonListener(), []);
+
+  useEffect(() => {
+    const unregisterTab = registerBackHandler(10, () => {
+      if (location.pathname !== '/') {
+        navigate('/', { replace: true });
+        return true;
+      }
+      return false;
+    });
+    const unregisterExit = registerBackHandler(0, () => {
+      if (location.pathname !== '/') return false;
+      const now = Date.now();
+      if (now - lastRootBackAtRef.current < 2000) {
+        void minimizeOrExitNativeApp();
+        return true;
+      }
+      lastRootBackAtRef.current = now;
+      showToast(messages.shell.doubleBackExitHint, 2000);
+      return true;
+    });
+    return () => {
+      unregisterTab();
+      unregisterExit();
+    };
+  }, [location.pathname, messages.shell.doubleBackExitHint, navigate, showToast]);
+
   const toggleSidebar = () => {
     setSidebarCollapsed((prev) => {
       const next = !prev;
@@ -101,7 +138,8 @@ export function AppShell() {
   ];
 
   const activeProject = projects.find((project) => project.id === activeProjectId) ?? null;
-  const showInstallBanner = !isInstalled && !dismissed && (canPromptInstall || isIosSafari);
+  const showInstallBanner =
+    !isCapacitorNative() && !isInstalled && !dismissed && (canPromptInstall || isIosSafari);
 
   const projectOptions = projects.map((project) => ({
     value: project.id,
@@ -120,7 +158,7 @@ export function AppShell() {
 
       <a
         href="#main-content"
-        className="visually-hidden focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-[var(--radius-sm)] focus:bg-[var(--color-primary)] focus:px-3 focus:py-1.5 focus:text-[13px] focus:font-medium focus:text-white"
+        className="visually-hidden focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-[var(--radius-sm)] focus:bg-[var(--color-primary)] focus:px-3 focus:py-1.5 focus:text-[0.8125rem] focus:font-medium focus:text-white"
       >
         {messages.nav.skipToMain}
       </a>
@@ -149,7 +187,7 @@ export function AppShell() {
                     }
                   }}
                   options={projectOptions}
-                  className="h-8 min-h-8 w-44 text-[13px]"
+                  className="h-8 min-h-8 w-44 text-[0.8125rem]"
                 />
               </div>
             ) : null}
@@ -235,17 +273,17 @@ export function AppShell() {
                       sidebarCollapsed ? 'justify-center p-2' : 'px-3.5 py-2.5'
                     )}
                   >
-                    <span className="inline-flex h-8 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary-container)] px-2 font-display-slab text-[11.5px] font-bold tracking-wide uppercase text-[var(--color-on-primary-container)]">
+                    <span className="inline-flex h-8 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary-container)] px-2 font-display-slab text-[0.7188rem] font-bold tracking-wide uppercase text-[var(--color-on-primary-container)]">
                       {activeProject.code.toUpperCase()}
                     </span>
 
                     {!sidebarCollapsed ? (
                       <>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate font-headword text-[14.5px] font-semibold text-ink">
+                          <span className="block truncate font-headword text-[0.9063rem] font-semibold text-ink">
                             {activeProject.name}
                           </span>
-                          <span className="block truncate font-headword text-[12px] text-ink-muted">
+                          <span className="block truncate font-headword text-[0.75rem] text-ink-muted">
                             {activeProject.autonym ||
                               messages.dashboard.entriesCount(
                                 entryCountsByProject[activeProject.id] ?? 0
@@ -261,7 +299,7 @@ export function AppShell() {
                   </button>
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-64 space-y-1.5 p-2">
-                  <div className="px-2 py-1 text-[11.5px] font-medium text-ink-muted">
+                  <div className="px-2 py-1 text-[0.7188rem] font-medium text-ink-muted">
                     {messages.shell.switchProjectTitle}
                   </div>
                   <div className="max-h-60 space-y-1 overflow-y-auto">
@@ -284,14 +322,14 @@ export function AppShell() {
                               : 'hover:bg-[var(--state-hover-bg)] text-ink-secondary'
                           )}
                         >
-                          <span className="inline-flex min-w-9 shrink-0 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--surface-muted)] px-1.5 py-0.5 font-display-slab text-[11px] font-semibold uppercase text-ink">
+                          <span className="inline-flex min-w-9 shrink-0 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--surface-muted)] px-1.5 py-0.5 font-display-slab text-[0.6875rem] font-semibold uppercase text-ink">
                             {project.code.toUpperCase()}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate font-headword text-[13.5px] font-semibold text-ink">
+                            <span className="block truncate font-headword text-[0.8438rem] font-semibold text-ink">
                               {project.name}
                             </span>
-                            <span className="block truncate text-[11px] text-ink-muted">
+                            <span className="block truncate text-[0.6875rem] text-ink-muted">
                               {messages.dashboard.entriesCount(
                                 entryCountsByProject[project.id] ?? 0
                               )}
@@ -314,7 +352,7 @@ export function AppShell() {
                         setProjectPopoverOpen(false);
                         navigate('/projects');
                       }}
-                      className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-sm)] px-2.5 py-1.5 text-[12.5px] font-medium text-[var(--color-primary)] hover:bg-[var(--state-hover-bg)]"
+                      className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-sm)] px-2.5 py-1.5 text-[0.7813rem] font-medium text-[var(--color-primary)] hover:bg-[var(--state-hover-bg)]"
                     >
                       <span>{messages.nav.manageAllProjects}</span>
                       <FolderKanban className="size-3.5" aria-hidden="true" />
@@ -333,7 +371,7 @@ export function AppShell() {
               >
                 <FolderKanban className="size-4 shrink-0" aria-hidden="true" />
                 {!sidebarCollapsed ? (
-                  <span className="min-w-0 flex-1 truncate text-[12.5px]">
+                  <span className="min-w-0 flex-1 truncate text-[0.7813rem]">
                     {messages.shell.noProjectPlaceholder}
                   </span>
                 ) : null}
@@ -363,7 +401,7 @@ export function AppShell() {
                   title={sidebarCollapsed ? item.label : undefined}
                   className={({ isActive }) =>
                     cn(
-                      'group relative flex items-center gap-3 rounded-[var(--radius-md)] px-3.5 py-2.5 text-[14px] transition-colors',
+                      'group relative flex items-center gap-3 rounded-[var(--radius-md)] px-3.5 py-2.5 text-[0.875rem] transition-colors',
                       sidebarCollapsed && 'justify-center px-2.5',
                       isActive
                         ? 'border border-[var(--line-hairline)] bg-[var(--surface-card)] font-semibold text-[var(--color-primary)] shadow-[var(--shadow-xs)]'
@@ -384,7 +422,7 @@ export function AppShell() {
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
                       ) : null}
                       {!sidebarCollapsed && badgeCount !== null && badgeCount > 0 ? (
-                        <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 font-mono text-[11px] font-medium text-ink-secondary">
+                        <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 font-mono text-[0.6875rem] font-medium text-ink-secondary">
                           {badgeCount}
                         </span>
                       ) : null}
@@ -435,7 +473,7 @@ export function AppShell() {
               aria-label={messages.shell.updateAvailableBanner}
               className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--color-primary)]/35 bg-[var(--color-primary-container)] px-4 py-2.5 text-[var(--color-on-primary-container)] sm:px-6"
             >
-              <div className="flex min-w-0 items-center gap-2 text-[13px] font-medium">
+              <div className="flex min-w-0 items-center gap-2 text-[0.8125rem] font-medium">
                 <RefreshCw className="size-4 shrink-0" aria-hidden="true" />
                 <span className="min-w-0">{messages.shell.updateAvailableBanner}</span>
               </div>
@@ -466,7 +504,7 @@ export function AppShell() {
               aria-label="应用安装提示"
               className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-tint)] bg-[var(--surface-subtle)] px-4 py-2.5 sm:px-6"
             >
-              <div className="flex min-w-0 items-center gap-2 text-[13px] text-ink">
+              <div className="flex min-w-0 items-center gap-2 text-[0.8125rem] text-ink">
                 <Download
                   className="size-4 shrink-0 text-[var(--color-primary)]"
                   aria-hidden="true"
@@ -541,9 +579,10 @@ export function AppShell() {
                 key={item.to}
                 to={item.to}
                 end={item.end}
+                replace
                 className={({ isActive }) =>
                   cn(
-                    'relative flex flex-col items-center justify-center gap-1 text-[11.5px] font-medium transition-colors',
+                    'relative flex flex-col items-center justify-center gap-1 text-[0.7188rem] font-medium transition-colors',
                     isActive ? 'font-semibold text-[var(--color-primary)]' : 'text-ink-muted'
                   )
                 }
@@ -572,6 +611,17 @@ export function AppShell() {
           })}
         </div>
       </nav>
+
+      {/* Lightweight Toast Overlay (e.g. double-back exit hint) */}
+      {toastMessage ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[var(--tooltip-bg)] px-4 py-2 text-[0.8125rem] font-medium text-[var(--tooltip-fg)] shadow-[var(--shadow-md)]"
+        >
+          {toastMessage}
+        </div>
+      ) : null}
     </div>
   );
 }

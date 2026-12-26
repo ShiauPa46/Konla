@@ -15,3 +15,15 @@ test-results/
 *.local
 .DS_Store
 Thumbs.db
+
+# Android & Capacitor build artifacts
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+*.apk
+*.aab
+
+# External user test files (must never enter repo)
+*.apkg
+*.xlsx

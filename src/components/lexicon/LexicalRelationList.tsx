@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import type { LexicalEntry, LexicalRelation, RelationType } from '@/domain/types';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { IpaText } from './IpaText';
 
@@ -34,6 +35,7 @@ export function LexicalRelationList({
   disabled = false,
   className,
 }: LexicalRelationListProps) {
+  const { messages } = useI18n();
   const candidates = allEntries.filter((e) => e.id !== currentEntry.id);
   const [selectedTypeId, setSelectedTypeId] = useState(relationTypes[0]?.id ?? '');
   const [selectedTargetId, setSelectedTargetId] = useState(candidates[0]?.id ?? '');
@@ -68,8 +70,8 @@ export function LexicalRelationList({
   return (
     <div className={cn('flex flex-col gap-3', className)}>
       {relevantRelations.length === 0 ? (
-        <p className="m-0 rounded-[var(--radius-sm)] border border-dashed border-[var(--line-hairline)] px-3 py-2.5 text-[12.5px] text-ink-muted">
-          当前词条尚未建立关联关系。
+        <p className="m-0 rounded-[var(--radius-sm)] border border-dashed border-[var(--line-hairline)] px-3 py-2.5 text-[0.7813rem] text-ink-muted">
+          {messages.lexicon.relationEmpty}
         </p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -105,19 +107,19 @@ export function LexicalRelationList({
                   <button
                     type="button"
                     onClick={() => onNavigateEntry?.(peer)}
-                    className="font-headword cursor-pointer text-[14.5px] font-semibold text-ink hover:text-[var(--color-primary)] focus-visible:rounded-[var(--radius-xs)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
+                    className="font-headword cursor-pointer text-[0.9063rem] font-semibold text-ink hover:text-[var(--color-primary)] focus-visible:rounded-[var(--radius-xs)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
                   >
                     {peer.headword}
                   </button>
 
-                  {peer.ipa ? <IpaText value={peer.ipa} className="text-[12px]" /> : null}
+                  {peer.ipa ? <IpaText value={peer.ipa} className="text-[0.75rem]" /> : null}
                   {peerGloss ? (
-                    <span className="truncate text-[12.5px] text-ink-secondary">
+                    <span className="truncate text-[0.7813rem] text-ink-secondary">
                       · {peerGloss}
                     </span>
                   ) : null}
                   {rel.notes ? (
-                    <span className="text-[11.5px] text-ink-muted">（{rel.notes}）</span>
+                    <span className="text-[0.7188rem] text-ink-muted">（{rel.notes}）</span>
                   ) : null}
                 </div>
 
@@ -126,7 +128,7 @@ export function LexicalRelationList({
                     variant="ghost"
                     size="sm"
                     disabled={disabled}
-                    aria-label={`移除与 ${peer.headword} 的关联`}
+                    aria-label={messages.lexicon.removeRelationAria(peer.headword)}
                     onClick={() => onRemoveRelation(rel.id)}
                   >
                     <Trash2 className="size-3.5 text-ink-muted" aria-hidden="true" />
@@ -141,20 +143,22 @@ export function LexicalRelationList({
       {onAddRelation && candidates.length > 0 && relationTypes.length > 0 ? (
         <div className="grid grid-cols-1 gap-2 rounded-[var(--radius-md)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/50 p-2.5 md:grid-cols-[140px_165px_minmax(0,1fr)_auto]">
           <Select
-            ariaLabel="关系类型"
-            placeholder="选择关系类型…"
+            ariaLabel={messages.lexicon.relationTypeAria}
+            placeholder={messages.lexicon.relationTypePlaceholder}
             value={resolvedTypeId}
             disabled={disabled}
             onValueChange={setSelectedTypeId}
             options={relationTypes.map((rt) => ({
               value: rt.id,
               label: rt.name,
-              hint: rt.isSymmetric ? '对称关系' : `逆向：${rt.inverseName}`,
+              hint: rt.isSymmetric
+                ? messages.lexicon.relationSymmetricHint
+                : messages.lexicon.relationInverseHint(rt.inverseName),
             }))}
           />
           <Select
-            ariaLabel="关联目标词条"
-            placeholder="选择目标词条…"
+            ariaLabel={messages.lexicon.relationTargetAria}
+            placeholder={messages.lexicon.relationTargetPlaceholder}
             value={resolvedTargetId}
             disabled={disabled}
             onValueChange={setSelectedTargetId}
@@ -164,10 +168,10 @@ export function LexicalRelationList({
             }))}
           />
           <Input
-            aria-label="关联备注"
+            aria-label={messages.lexicon.relationNoteAria}
             value={note}
             disabled={disabled}
-            placeholder="关联附注（可选）"
+            placeholder={messages.lexicon.relationNotePlaceholder}
             onChange={(e) => setNote(e.target.value)}
           />
           <Button
@@ -177,7 +181,7 @@ export function LexicalRelationList({
             leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
             onClick={handleAdd}
           >
-            添加关联
+            {messages.lexicon.addRelation}
           </Button>
         </div>
       ) : null}

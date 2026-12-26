@@ -51,7 +51,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         aria-invalid={error || undefined}
         className={cn(
           'w-full rounded-[var(--radius-sm)] border border-[var(--color-outline)] bg-[var(--surface-card)] px-3 py-2',
-          'text-[13.5px] leading-relaxed text-ink placeholder:text-ink-muted/75',
+          'text-[0.8438rem] leading-relaxed text-ink placeholder:text-ink-muted/75',
           'transition-[border-color,box-shadow] duration-[var(--duration-fast)]',
           'hover:border-[var(--color-primary)]',
           'focus-visible:border-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-focus-ring)]',

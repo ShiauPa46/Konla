@@ -1,4 +1,4 @@
-import { Check, FileCode2, Save, Star, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, FileCode2, Save, Star, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -12,8 +12,11 @@ import { Textarea } from '@/components/ui/Textarea';
 import type { EntryStatus, LexicalEntry, LexicalRelation, Project, Tag } from '@/domain/types';
 import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
+import type { ProjectAssetRecord } from '@/repositories/lexicon-repository';
+import { applyIpaRules } from '@/services/phonology/ipa-generator';
 import { CustomFieldEditor } from './CustomFieldEditor';
 import { DictionaryPreviewStrip } from './DictionaryPreviewStrip';
+import { EntryImageEditor } from './EntryImageEditor';
 import { IpaInput } from './IpaInput';
 import { LexicalRelationList } from './LexicalRelationList';
 import { MorphologyRelationPanel } from './MorphologyRelationPanel';
@@ -28,20 +31,23 @@ export interface EntryFullEditorProps {
   project: Project;
   allEntries: LexicalEntry[];
   relations: LexicalRelation[];
+  projectImages: ProjectAssetRecord[];
   onSave: (entry: LexicalEntry) => Promise<void>;
   onDelete: (entryId: string) => Promise<void>;
   onAddRelation: (relation: Omit<LexicalRelation, 'id' | 'createdAt'>) => Promise<void>;
   onRemoveRelation: (relationId: string) => Promise<void>;
   onCreateTag: (tag: Tag) => Promise<void>;
+  onUploadImage: (file: File) => Promise<ProjectAssetRecord>;
   onNavigateEntry: (entry: LexicalEntry) => void;
+  onCancel?: () => void;
   onDirtyChange?: (dirty: boolean) => void;
   expanded?: boolean;
 }
 
 /**
- * 完整词条编辑器（Phase 3）：
- * 将阶段一打磨的全套语言学专用组件（实时辞书预览、IPA 输入器、词形变体、多义项、
- * 莱比锡逐词对齐例句、构词谱系、语义关联、标签、自定义字段与 extraFields）接入持久化仓储。
+ * 完整词条编辑器：
+ * 集成实时辞书预览、IPA 输入器与正则自动生成、词形变体、配图、多义项、
+ * 莱比锡逐词对齐例句、构词谱系、语义关联、标签、自定义字段与 extraFields。
  */
 export function EntryFullEditor({
   entry,
@@ -49,12 +55,15 @@ export function EntryFullEditor({
   project,
   allEntries,
   relations,
+  projectImages,
   onSave,
   onDelete,
   onAddRelation,
   onRemoveRelation,
   onCreateTag,
+  onUploadImage,
   onNavigateEntry,
+  onCancel,
   onDirtyChange,
   expanded = false,
 }: EntryFullEditorProps) {
@@ -65,12 +74,16 @@ export function EntryFullEditor({
   const [savedFlag, setSavedFlag] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [ipaNotice, setIpaNotice] = useState<string | null>(null);
+  const ipaManuallyEditedRef = useRef(!isNewDraft && Boolean(entry.ipa));
   const headwordInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setDraft(structuredClone(entry));
     setIsDirty(false);
     setSavedFlag(false);
+    setIpaNotice(null);
+    ipaManuallyEditedRef.current = !isNewDraft && Boolean(entry.ipa);
     if (isNewDraft) {
       queueMicrotask(() => {
         headwordInputRef.current?.focus();
@@ -161,12 +174,27 @@ export function EntryFullEditor({
       <Card variant="outlined" padding="md" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line-subtle)] pb-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            <h2 className="m-0 min-w-0 font-headword text-[20px] font-semibold break-all text-ink">
+            {onCancel && !isNewDraft ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onCancel}
+                leadingIcon={<ArrowLeft className="size-3.5" aria-hidden="true" />}
+              >
+                {messages.lexicon.backToDetail}
+              </Button>
+            ) : null}
+            <h2 className="m-0 min-w-0 font-headword text-[1.25rem] font-semibold break-all text-ink">
               {draft.headword || messages.lexicon.unnamedEntry}
             </h2>
             <button
               type="button"
-              aria-label={draft.starred ? '取消星标' : '设为星标'}
+              aria-label={
+                draft.starred
+                  ? messages.lexicon.unstarEntryAria(draft.headword)
+                  : messages.lexicon.starEntryAria(draft.headword)
+              }
               onClick={() => patchDraft((prev) => ({ ...prev, starred: !prev.starred }))}
               className="inline-flex size-7 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] text-ink-muted hover:bg-[var(--state-hover-bg)] hover:text-[var(--tone-amber-fg)]"
             >
@@ -200,29 +228,62 @@ export function EntryFullEditor({
                 ref={headwordInputRef}
                 id={id}
                 placeholder={messages.lexicon.headwordPlaceholder}
-                className="font-headword text-[15px]"
+                className="font-headword text-[0.9375rem]"
                 value={draft.headword}
-                onChange={(e) =>
-                  patchDraft((prev) => ({ ...prev, headword: e.target.value }))
-                }
+                onChange={(e) => {
+                  const nextHeadword = e.target.value;
+                  patchDraft((prev) => {
+                    if (
+                      project.autoGenerateIpa &&
+                      project.ipaRules.length > 0 &&
+                      !ipaManuallyEditedRef.current
+                    ) {
+                      const generated = applyIpaRules(nextHeadword, project.ipaRules);
+                      return { ...prev, headword: nextHeadword, ipa: generated.ipa };
+                    }
+                    return { ...prev, headword: nextHeadword };
+                  });
+                }}
               />
             )}
           </Field>
 
           <Field label={messages.lexicon.ipaLabel}>
             {({ id }) => (
-              <IpaInput
-                id={id}
-                value={draft.ipa}
-                quickBar={project.ipaQuickBar}
-                onChange={(ipa) => patchDraft((prev) => ({ ...prev, ipa }))}
-              />
+              <div className="flex flex-col gap-1">
+                <IpaInput
+                  id={id}
+                  value={draft.ipa}
+                  quickBar={project.ipaQuickBar}
+                  onAutoGenerate={
+                    project.ipaRules.length > 0
+                      ? () => {
+                          const generated = applyIpaRules(draft.headword, project.ipaRules);
+                          ipaManuallyEditedRef.current = false;
+                          patchDraft((prev) => ({ ...prev, ipa: generated.ipa }));
+                          setIpaNotice(
+                            generated.ipa ? messages.lexicon.autoIpaApplied : messages.lexicon.autoIpaEmptyHint
+                          );
+                          setTimeout(() => setIpaNotice(null), 2000);
+                        }
+                      : undefined
+                  }
+                  onChange={(ipa) => {
+                    ipaManuallyEditedRef.current = Boolean(ipa.trim());
+                    setIpaNotice(null);
+                    patchDraft((prev) => ({ ...prev, ipa }));
+                  }}
+                />
+                {ipaNotice ? (
+                  <span className="text-[0.7188rem] text-[var(--color-primary)]">{ipaNotice}</span>
+                ) : null}
+              </div>
             )}
           </Field>
         </div>
 
         <div className="space-y-1.5">
-          <span className="block text-[13px] font-semibold text-ink">
+          <span className="block text-[0.8125rem] font-semibold text-ink">
             {messages.lexicon.posLabel}
           </span>
           <PosSelector
@@ -243,6 +304,20 @@ export function EntryFullEditor({
           forms={draft.forms}
           writingSystems={project.writingSystems}
           onChange={(forms) => patchDraft((prev) => ({ ...prev, forms }))}
+        />
+      </CollapsibleSection>
+
+      {/* Entry Images */}
+      <CollapsibleSection
+        title={messages.lexicon.imagesTitle}
+        badge={<Badge variant="mist">{`${draft.images?.length ?? 0}`}</Badge>}
+        defaultOpen={(draft.images?.length ?? 0) > 0}
+      >
+        <EntryImageEditor
+          images={draft.images ?? []}
+          assets={projectImages}
+          onChange={(images) => patchDraft((prev) => ({ ...prev, images }))}
+          onUploadFile={onUploadImage}
         />
       </CollapsibleSection>
 
@@ -309,7 +384,7 @@ export function EntryFullEditor({
       >
         <div className="space-y-5">
           <div className="space-y-2">
-            <span className="block text-[13px] font-semibold text-ink">
+            <span className="block text-[0.8125rem] font-semibold text-ink">
               {messages.lexicon.tagsTitle}
             </span>
             <TagEditor
@@ -321,7 +396,7 @@ export function EntryFullEditor({
           </div>
 
           <div className="space-y-2 border-t border-[var(--line-subtle)] pt-4">
-            <span className="block text-[13px] font-semibold text-ink">
+            <span className="block text-[0.8125rem] font-semibold text-ink">
               {messages.lexicon.customFieldsTitle}
             </span>
             <CustomFieldEditor
@@ -347,7 +422,7 @@ export function EntryFullEditor({
             {extraEntries.map(([key, val]) => (
               <div
                 key={key}
-                className="flex flex-wrap items-start justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/45 px-3 py-2 text-[12.5px]"
+                className="flex flex-wrap items-start justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/45 px-3 py-2 text-[0.7813rem]"
               >
                 <span className="inline-flex items-center gap-1.5 font-mono font-medium text-ink">
                   <FileCode2 className="size-3.5 text-ink-muted" aria-hidden="true" />
@@ -391,7 +466,7 @@ export function EntryFullEditor({
 
         <div className="flex flex-wrap items-center gap-2.5">
           {savedFlag ? (
-            <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--status-success)]">
+            <span className="inline-flex items-center gap-1 text-[0.7813rem] font-medium text-[var(--status-success)]">
               <Check className="size-3.5" aria-hidden="true" />
               {messages.lexicon.savedNotice}
             </span>
@@ -433,7 +508,7 @@ export function EntryFullEditor({
             </>
           }
         >
-          <p className="m-0 text-[13px] text-ink-secondary">
+          <p className="m-0 text-[0.8125rem] text-ink-secondary">
             {messages.lexicon.deleteConfirmHint}
           </p>
         </DialogContent>

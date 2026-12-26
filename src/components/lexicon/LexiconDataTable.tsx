@@ -97,7 +97,11 @@ export function LexiconDataTable({
     setSortKey(nextKey);
     setSortDir(nextDir);
     setSortAnnouncement(
-      `已按${label}${nextDir === 'ascending' ? '升序' : '降序'}排列，共 ${entries.length} 条记录`
+      messages.lexicon.tableSortAnnouncement(
+        label,
+        nextDir === 'ascending' ? 'asc' : 'desc',
+        entries.length
+      )
     );
   };
 
@@ -127,15 +131,15 @@ export function LexiconDataTable({
         {sortAnnouncement}
       </div>
 
-      <table className="w-full min-w-[780px] table-fixed border-separate border-spacing-0 text-left text-[13px]">
+      <table className="w-full min-w-[780px] table-fixed border-separate border-spacing-0 text-left text-[0.8125rem]">
         <caption id={captionId} className="visually-hidden">
-          {project.name} 词条数据库表格
+          {messages.lexicon.tableCaption(project.name)}
         </caption>
 
-        <thead className="sticky top-0 z-10 bg-[var(--surface-subtle)] text-[12px] font-semibold text-ink-secondary">
+        <thead className="sticky top-0 z-10 bg-[var(--surface-subtle)] text-[0.75rem] font-semibold text-ink-secondary">
           <tr>
             <th scope="col" className="w-11 border-b border-[var(--line-hairline)] px-2.5 py-2.5">
-              <span className="visually-hidden">星标</span>
+              <span className="visually-hidden">{messages.lexicon.tableStarCol}</span>
             </th>
             <th
               scope="col"
@@ -144,11 +148,11 @@ export function LexiconDataTable({
             >
               <button
                 type="button"
-                aria-description="可排序"
-                onClick={() => handleSort('headword', '词头')}
+                aria-description={messages.lexicon.tableSortableDesc}
+                onClick={() => handleSort('headword', messages.lexicon.headwordLabel)}
                 className="flex w-full cursor-pointer items-center justify-between gap-1.5 px-3 py-2.5 text-left font-semibold whitespace-nowrap hover:bg-[var(--state-hover-bg)] hover:text-ink"
               >
-                <span>词头 / IPA</span>
+                <span>{messages.lexicon.tableHeadwordCol}</span>
                 {renderSortIcon('headword')}
               </button>
             </th>
@@ -159,11 +163,11 @@ export function LexiconDataTable({
             >
               <button
                 type="button"
-                aria-description="可排序"
-                onClick={() => handleSort('pos', '词性')}
+                aria-description={messages.lexicon.tableSortableDesc}
+                onClick={() => handleSort('pos', messages.lexicon.tablePosCol)}
                 className="flex w-full cursor-pointer items-center justify-between gap-1.5 px-3 py-2.5 text-left font-semibold whitespace-nowrap hover:bg-[var(--state-hover-bg)] hover:text-ink"
               >
-                <span>词性</span>
+                <span>{messages.lexicon.tablePosCol}</span>
                 {renderSortIcon('pos')}
               </button>
             </th>
@@ -174,16 +178,16 @@ export function LexiconDataTable({
             >
               <button
                 type="button"
-                aria-description="可排序"
-                onClick={() => handleSort('gloss', '主义项释义')}
+                aria-description={messages.lexicon.tableSortableDesc}
+                onClick={() => handleSort('gloss', messages.lexicon.tableGlossCol)}
                 className="flex w-full cursor-pointer items-center justify-between gap-1.5 px-3 py-2.5 text-left font-semibold whitespace-nowrap hover:bg-[var(--state-hover-bg)] hover:text-ink"
               >
-                <span>主义项释义</span>
+                <span>{messages.lexicon.tableGlossCol}</span>
                 {renderSortIcon('gloss')}
               </button>
             </th>
             <th scope="col" className="w-[130px] border-b border-[var(--line-hairline)] px-3 py-2.5 whitespace-nowrap">
-              标签
+              {messages.lexicon.tableTagsCol}
             </th>
             <th
               scope="col"
@@ -192,11 +196,11 @@ export function LexiconDataTable({
             >
               <button
                 type="button"
-                aria-description="可排序"
-                onClick={() => handleSort('status', '状态')}
+                aria-description={messages.lexicon.tableSortableDesc}
+                onClick={() => handleSort('status', messages.lexicon.tableStatusCol)}
                 className="flex w-full cursor-pointer items-center justify-between gap-1.5 px-3 py-2.5 text-left font-semibold whitespace-nowrap hover:bg-[var(--state-hover-bg)] hover:text-ink"
               >
-                <span>状态</span>
+                <span>{messages.lexicon.tableStatusCol}</span>
                 {renderSortIcon('status')}
               </button>
             </th>
@@ -207,11 +211,11 @@ export function LexiconDataTable({
             >
               <button
                 type="button"
-                aria-description="可排序"
-                onClick={() => handleSort('updatedAt', '更新时间')}
+                aria-description={messages.lexicon.tableSortableDesc}
+                onClick={() => handleSort('updatedAt', messages.lexicon.tableUpdatedCol)}
                 className="flex w-full cursor-pointer items-center justify-between gap-1.5 px-3 py-2.5 text-left font-semibold whitespace-nowrap hover:bg-[var(--state-hover-bg)] hover:text-ink"
               >
-                <span>更新</span>
+                <span>{messages.lexicon.tableUpdatedCol}</span>
                 {renderSortIcon('updatedAt')}
               </button>
             </th>
@@ -221,8 +225,8 @@ export function LexiconDataTable({
         <tbody className="divide-y divide-[var(--line-subtle)]">
           {sortedEntries.length === 0 ? (
             <tr>
-              <td colSpan={7} className="px-4 py-8 text-center text-[13px] text-ink-muted">
-                没有匹配当前检索条件的词条记录。
+              <td colSpan={7} className="px-4 py-8 text-center text-[0.8125rem] text-ink-muted">
+                {messages.lexicon.tableEmpty}
               </td>
             </tr>
           ) : (
@@ -242,7 +246,11 @@ export function LexiconDataTable({
                   <td className="border-b border-[var(--line-subtle)] px-2.5 py-2 text-center">
                     <button
                       type="button"
-                      aria-label={entry.starred ? `取消星标 ${entry.headword}` : `星标 ${entry.headword}`}
+                      aria-label={
+                        entry.starred
+                          ? messages.lexicon.unstarEntryAria(entry.headword)
+                          : messages.lexicon.starEntryAria(entry.headword)
+                      }
                       onClick={(e) => {
                         e.stopPropagation();
                         onToggleStar(entry);
@@ -273,12 +281,12 @@ export function LexiconDataTable({
                     >
                       <span
                         title={entry.headword}
-                        className="font-headword block w-full truncate text-[14.5px] font-semibold text-ink"
+                        className="font-headword block w-full truncate text-[0.9063rem] font-semibold text-ink"
                       >
                         {entry.headword}
                       </span>
                       {entry.ipa ? (
-                        <IpaText value={entry.ipa} className="block max-w-full truncate text-[12px]" />
+                        <IpaText value={entry.ipa} className="block max-w-full truncate text-[0.75rem]" />
                       ) : null}
                     </button>
                   </th>
@@ -327,7 +335,7 @@ export function LexiconDataTable({
                         );
                       })}
                       {entry.tagIds.length > 2 ? (
-                        <span className="whitespace-nowrap text-[11px] text-ink-muted">
+                        <span className="whitespace-nowrap text-[0.6875rem] text-ink-muted">
                           +{entry.tagIds.length - 2}
                         </span>
                       ) : null}
@@ -345,7 +353,7 @@ export function LexiconDataTable({
 
                   <td
                     onClick={() => onSelect(entry)}
-                    className="cursor-pointer border-b border-[var(--line-subtle)] px-3 py-2 font-mono text-[11.5px] whitespace-nowrap text-ink-muted"
+                    className="cursor-pointer border-b border-[var(--line-subtle)] px-3 py-2 font-mono text-[0.7188rem] whitespace-nowrap text-ink-muted"
                   >
                     {entry.updatedAt.slice(0, 10)}
                   </td>

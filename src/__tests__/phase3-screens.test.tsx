@@ -46,6 +46,7 @@ describe('Phase 3 Core Screens & Full Editors', () => {
       entries: [],
       relations: [],
       activeProjectFonts: [],
+      activeProjectImages: [],
       entryCountsByProject: {},
     });
   });
@@ -67,7 +68,7 @@ describe('Phase 3 Core Screens & Full Editors', () => {
 
     renderAt(`/lexicon?entry=${encodeURIComponent(sample.id)}`, repo);
 
-    // Full editor renders collapsible sections and preserved extraFields
+    // Read-first detail view shows preserved extraFields and edit button
     expect(await screen.findByText('附加导入字段')).toBeInTheDocument();
     expect(screen.getByText(/词形与文字系统/)).toBeInTheDocument();
 
@@ -82,8 +83,9 @@ describe('Phase 3 Core Screens & Full Editors', () => {
     expect(headwordHeader).toHaveAttribute('aria-sort', 'descending');
     expect(screen.getByRole('status')).toHaveTextContent(/降序排列/);
 
-    // Save headword update cleanly to repository
-    const headwordInput = screen.getByLabelText(/^词头/);
+    // Click Edit button to enter edit mode before modifying headword
+    await user.click(screen.getByRole('button', { name: '编辑' }));
+    const headwordInput = await screen.findByLabelText(/^词头/);
     await user.clear(headwordInput);
     await user.type(headwordInput, 'myosótë-updated');
     await user.click(screen.getByRole('button', { name: '保存' }));

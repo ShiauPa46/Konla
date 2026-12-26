@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isCapacitorNative } from '@/platform/env';
 
 export type PwaUpdateStatus = 'idle' | 'checking' | 'available' | 'up-to-date' | 'unsupported';
 
@@ -28,7 +29,7 @@ export const usePwaUpdateStore = create<PwaUpdateState>((set, get) => ({
     if (initialized || typeof window === 'undefined') return;
     initialized = true;
 
-    if (import.meta.env.MODE === 'test' || !('serviceWorker' in navigator)) {
+    if (import.meta.env.MODE === 'test' || isCapacitorNative() || !('serviceWorker' in navigator)) {
       set({ status: 'unsupported' });
       return;
     }

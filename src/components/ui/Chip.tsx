@@ -40,7 +40,7 @@ export function Chip({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-[var(--radius-sm)] border text-[12.5px] font-medium transition-[background-color,border-color,color] duration-[var(--duration-fast)]',
+        'inline-flex items-center rounded-[var(--radius-sm)] border text-[0.7813rem] font-medium transition-[background-color,border-color,color] duration-[var(--duration-fast)]',
         isSelected
           ? tone
             ? toneSelectedMap[tone]

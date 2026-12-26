@@ -1,6 +1,6 @@
 # Konla 数据模型设计
 
-> 状态：`v0.1.0-alpha` 已发布；`[Unreleased]` 已落地 ISO 639 释义语言表、IPA 2020 完整数据集、三语字典（`zh-CN` / `zh-TW` / `en`）、时区/节日问候语及前端 UI/PWA 更新状态。v1 Zod 契约、Dexie.js 本地仓储层（`konla-workspace-v1`）及 `.konla` / JSON / CSV / TSV / LIFT 导入导出引擎运行稳定。
+> 状态：`v0.3.0-alpha` 已在 `pre` 分支实现（待测试后打 Tag 合并至 `main`）。新增自动 IPA 正则规则（`ipaRules` / `autoGenerateIpa`）、词条图片附件（`entry.images`）、原生 SQLite 仓储（`SqliteLexiconRepository`）、标准 `.zip` 导出与 Excel（`.xlsx`）/ Anki（`.apkg`）双向导入导出。
 
 ## 1. 核心架构原则
 
@@ -44,6 +44,8 @@
 | `description` | `string` | `''` | 项目简介与背景说明 |
 | `phonologySummary` | `string` | `''` | 音系与重音概览文本 |
 | `ipaQuickBar` | `string[]` | `[]` | 项目专属快捷 IPA 音标栏字符序列 |
+| `ipaRules` | `IpaRule[]` | `[]` | 自动 IPA 正则替换规则链（`id`, `pattern`, `replacement`, `flags`, `note?`, `enabled`） |
+| `autoGenerateIpa` | `boolean` | `false` | 新建/编辑词头时是否默认自动生成 IPA 音标 |
 | `writingSystems` | `WritingSystem[]` | `[]` | 多套文字系统与正字法配置 |
 | `glossLanguages` | `GlossLanguage[]` | `[]` | 释义与例句翻译的目标语言列表 |
 | `posCategories` | `PosCategory[]` | `[]` | 词性分类体系（带语调色与排序） |
@@ -77,6 +79,7 @@
 | `senses` | `Sense[]` | `[]` | 多义项与多语释义、例句列表 |
 | `tagIds` | `string[]` | `[]` | 关联的 `Tag.id` 列表 |
 | `etymologyNote` | `string` | `''` | 词源与派生构词笔记 |
+| `images` | `EntryImage[]` | `[]` | 词条关联图片附件列表（`id`, `assetId`, `caption`, `alt`, `createdAt`） |
 | `customFieldValues` | `Record<string, CustomFieldValue>` | `{}` | 以 `CustomFieldDefinition.key` 为键的字段值映射 |
 | `extraFields` | `Record<string, unknown>` | 可选 | 外部导入未知字段保留区 |
 | `status` | `EntryStatus` | `'draft'` | 编纂状态 |
@@ -137,14 +140,14 @@
 | `entries` | `id, projectId, headword, status, starred, updatedAt, *posIds, *tagIds` | 存储词条主数据；利用多值索引支持按词性/标签筛选 |
 | `relations` | `id, projectId, sourceEntryId, targetEntryId, relationTypeId` | 支持按源词条或目标词条双向查询构词与语义谱系，删除词条时自动级联清理 |
 | `settings` | `key` | 存储工作区偏好（如 `workspace.activeProjectId`） |
-| `assets` | `id, projectId, kind` | 存储造语自定义字体文件（`custom-font`，动态绑定至 `--konla-font-conlang-custom`）及附属资产 |
+| `assets` | `id, projectId, kind` | 存储造语自定义字体文件（`'custom-font'`，动态绑定至 `--konla-font-conlang-custom` 与 `--konla-font-project-headword`）、词条图片（`'image'`）及附件（`'attachment'`） |
 
 ---
 
 ## 5. v1 导入与导出引擎（`src/services/import-export/`）
 
 1. **JSON（`KonlaWorkspaceExport`）**：[json-codec.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/services/import-export/json-codec.ts)，`schemaVersion: 1`，支持单项目或全工作区导出、合并/覆盖导入，完整保留 `extraFields`。
-2. **`.konla` 语言包（ZIP）**：基于 `fflate` 实现于 [konla-archive.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/services/import-export/konla-archive.ts)，内部包含：
+2. **`.zip` 语言包归档（向下兼容 `.konla`）**：基于 `fflate` 实现于 [konla-archive.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/services/import-export/konla-archive.ts)。自 `v0.3.0` 起导出格式统一改为标准 `.zip`（导入端继续兼容历史 `.konla` 后缀），内部包含：
    - `manifest.json`（`KonlaArchiveManifest`，含版本、项目清单、统计计数与资产索引）
    - `project.json`（完整项目、词条与关联数据）
    - `assets/`（自定义字体等二进制资产）
@@ -157,13 +160,13 @@
 
 应用内置结构化版本与更新日志数据源，与根目录 [CHANGELOG.md](file:///c:/Users/Shiau/Documents/codeInGit/Konla/CHANGELOG.md) 保持同步，供「全局设置 > 关于 Konla」直接渲染：
 
-- `APP_VERSION`：当前发布版本字符串（`'v0.1.0-alpha'`，与 `package.json` 的 `0.1.0-alpha` 对应）。
+- `APP_VERSION`：当前发布版本字符串（`'v0.3.0-alpha'`，与 `package.json` 的 `0.3.0-alpha` 对应）。
 - `ChangelogRelease`：`{ version, date, summary, sections: Array<{ title, items }> }`。
-- `CHANGELOG_ENTRIES`：按发布倒序排列的更新日志列表。
+- `getChangelogEntries(locale)`：按 `zh-CN` / `zh-TW` / `en` 返回本地化的倒序更新日志列表。
 
 ---
 
-## 7. 静态语言学数据集与前端偏好状态（`[Unreleased]`）
+## 7. 静态语言学数据集与前端偏好状态（`v0.2.0-alpha`）
 
 除持久化至 IndexedDB 的核心业务实体外，应用在本地模块与 `localStorage` 中维护以下辅助数据与界面偏好：
 
@@ -180,3 +183,18 @@
 4. **前端偏好 Store（`localStorage`）**
    - `src/stores/locale-store.ts`：`konla-locale`（`'zh-CN' | 'zh-TW' | 'en'`，默认 `'zh-CN'`），同步更新 `<html lang>` 与 `document.title`。
    - `src/stores/ui-store.ts`：`mobileDetailOpen`（内存态，控制手机端二级页隐藏子工具栏与底栏）及圣诞季开关 `konla-christmas-enabled`、`konla-christmas-snow`、`konla-christmas-greeting`（默认 `'1'`）。
+5. **语言学词性模板**（[pos-templates.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/data/pos-templates.ts)）
+   - 内置 6 套预设模板：`standard`（通用基础）、`agglutinative`（黏着语）、`indo-european`（印欧语）、`analytic`（分析语）、`polysynthetic`（复综语）、`semitic-root`（辅音词根语），供新建项目预置及项目设置「追加 / 替换」。
+
+---
+
+## 8. 原生 SQLite 仓储与云同步元数据（`v0.3.0-alpha` 已落地 / `v0.4.0` 规划）
+
+1. **Capacitor 原生 SQLite 仓储（`v0.3.0-alpha` 已实现）**：[sqlite-lexicon-repository.ts](file:///c:/Users/Shiau/Documents/codeInGit/Konla/src/repositories/sqlite-lexicon-repository.ts) 实现既有 `LexiconRepository` 接口，基于 `@capacitor-community/sqlite` 将 `projects`、`entries`、`relations`、`settings`、`assets` 五张表落地至独立 `konla.db` 文件；自定义字体与词条图片通过 `@capacitor/filesystem` 写入原生文件目录，SQLite 仅保存文件路径元数据。
+2. **云同步元数据预留（`v0.4.0`）**：
+   - 软删除墓碑：`deletedAt?: string`（防止多端离线删除后被旧端重新推回）；
+   - 增量同步游标：服务端 D1 维护单调递增 `serverSeq`，客户端记录 `lastPulledSeq`；
+   - 本地待推送队列：`sync_outbox` 表记录幂等变更批次（支持断网重试）；
+   - 资产去重：R2 对象存储以二进制内容 `SHA-256` 为对象键，避免重复上传大字体；
+   - 冲突快照：双端离线修改同一词条时保留 `entry_revisions` 历史快照供用户恢复；
+   - 示例项目隔离：同步层默认跳过 `EXAMPLE_PROJECT_IDS`（`proj_narvean`、`proj_tarkha`）。

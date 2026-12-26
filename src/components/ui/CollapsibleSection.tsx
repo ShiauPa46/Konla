@@ -57,11 +57,11 @@ export function CollapsibleSection({
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[14px] font-semibold text-ink">{title}</span>
+                <span className="text-[0.875rem] font-semibold text-ink">{title}</span>
                 {badge}
               </div>
               {subtitle ? (
-                <p className="m-0 mt-0.5 truncate text-[12px] text-ink-muted">{subtitle}</p>
+                <p className="m-0 mt-0.5 truncate text-[0.75rem] text-ink-muted">{subtitle}</p>
               ) : null}
             </div>
           </button>

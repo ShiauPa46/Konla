@@ -1,8 +1,49 @@
 import type { ImportWorkspaceMode, ProjectAssetKind } from '@/repositories/lexicon-repository';
 
-export type ExportFormat = 'konla' | 'json' | 'csv' | 'tsv' | 'lift';
+export type ExportFormat = 'zip' | 'konla' | 'json' | 'csv' | 'tsv' | 'xlsx' | 'lift' | 'apkg';
 
-export type ImportFormat = 'konla' | 'json' | 'csv' | 'tsv' | 'lift';
+export type ImportFormat = 'zip' | 'konla' | 'json' | 'csv' | 'tsv' | 'xlsx' | 'lift' | 'apkg';
+
+export type TabularTargetField =
+  | 'ignore'
+  | 'headword'
+  | 'ipa'
+  | 'pos'
+  | 'gloss'
+  | 'example'
+  | 'etymology'
+  | 'notes'
+  | 'tags';
+
+export interface ExcelSheetInspection {
+  name: string;
+  rowCount: number;
+  headers: string[];
+  sampleRows: string[][];
+  suggestedMapping: Record<number, TabularTargetField>;
+}
+
+export interface ExcelWorkbookInspection {
+  sheets: ExcelSheetInspection[];
+  suggestedSheetName: string;
+}
+
+export interface AnkiModelInspection {
+  id: string;
+  name: string;
+  fields: string[];
+  noteCount: number;
+  sampleNotes: string[][];
+  suggestedMapping: Record<number, TabularTargetField>;
+}
+
+export interface AnkiPackageInspection {
+  decks: string[];
+  models: AnkiModelInspection[];
+  suggestedModelId: string;
+  totalNotes: number;
+  mediaCount: number;
+}
 
 export interface KonlaArchiveAssetMeta {
   id: string;
@@ -36,6 +77,14 @@ export interface ImportExecutionOptions {
   targetProjectId?: string;
   newProjectName?: string;
   newProjectCode?: string;
+  /** Excel import options */
+  excelSheetName?: string;
+  excelColumnMapping?: Record<number, TabularTargetField>;
+  autoCreatePos?: boolean;
+  /** Anki import options */
+  ankiModelId?: string;
+  ankiFieldMapping?: Record<number, TabularTargetField>;
+  importAnkiImages?: boolean;
 }
 
 export interface ImportExecutionSummary {

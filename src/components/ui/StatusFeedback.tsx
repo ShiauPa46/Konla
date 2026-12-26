@@ -63,9 +63,9 @@ export function AlertBanner({
       <div className="flex items-start gap-2.5">
         <Icon className={cn('mt-0.5 size-4 shrink-0', iconColor)} aria-hidden="true" />
         <div>
-          <p className="m-0 text-[13.5px] font-semibold">{title}</p>
+          <p className="m-0 text-[0.8438rem] font-semibold">{title}</p>
           {description ? (
-            <p className="m-0 mt-0.5 text-[12.5px] text-ink-secondary">{description}</p>
+            <p className="m-0 mt-0.5 text-[0.7813rem] text-ink-secondary">{description}</p>
           ) : null}
         </div>
       </div>
@@ -114,8 +114,8 @@ export function EmptyState({
       )}
     >
       <ForgetMeNot variant="petal" size={56} className="mb-3" />
-      <h3 className="m-0 font-lexicon-serif text-[18px] font-semibold text-ink">{title}</h3>
-      <p className="m-0 mt-2 max-w-lg text-[13.5px] leading-relaxed text-ink-secondary">
+      <h3 className="m-0 font-lexicon-serif text-[1.125rem] font-semibold text-ink">{title}</h3>
+      <p className="m-0 mt-2 max-w-lg text-[0.8438rem] leading-relaxed text-ink-secondary">
         {description}
       </p>
       {(primaryAction || secondaryAction) && (
@@ -125,7 +125,7 @@ export function EmptyState({
         </div>
       )}
       {footnote ? (
-        <p className="m-0 mt-3 text-[12px] text-ink-muted">{footnote}</p>
+        <p className="m-0 mt-3 text-[0.75rem] text-ink-muted">{footnote}</p>
       ) : null}
     </div>
   );

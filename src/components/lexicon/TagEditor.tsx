@@ -5,16 +5,8 @@ import { Chip } from '@/components/ui/Chip';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import type { LinguisticTone, Tag } from '@/domain/types';
-import { zhCN } from '@/i18n/zh-CN';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
-
-const toneLabels: Array<{ value: LinguisticTone; label: string }> = [
-  { value: 'sky', label: '勿忘草蓝' },
-  { value: 'mist', label: '雾蓝' },
-  { value: 'sage', label: '草木绿' },
-  { value: 'amber', label: '羊皮琥珀' },
-  { value: 'ink', label: '墨蓝灰' },
-];
 
 export interface TagEditorProps {
   availableTags: Tag[];
@@ -36,8 +28,17 @@ export function TagEditor({
   disabled = false,
   className,
 }: TagEditorProps) {
+  const { messages } = useI18n();
   const [newTagName, setNewTagName] = useState('');
   const [newTone, setNewTone] = useState<LinguisticTone>('sky');
+
+  const toneLabels: Array<{ value: LinguisticTone; label: string }> = [
+    { value: 'sky', label: messages.lexicon.toneSky },
+    { value: 'mist', label: messages.lexicon.toneMist },
+    { value: 'sage', label: messages.lexicon.toneSage },
+    { value: 'amber', label: messages.lexicon.toneAmber },
+    { value: 'ink', label: messages.lexicon.toneInk },
+  ];
 
   const toggleTag = (id: string) => {
     if (disabled) return;
@@ -63,7 +64,7 @@ export function TagEditor({
 
   return (
     <div className={cn('flex flex-col gap-2.5', className)}>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="已选与可选标签">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={messages.lexicon.tagsGroupAria}>
         {availableTags.map((tag) => {
           const isSelected = selectedTagIds.includes(tag.id);
           return (
@@ -76,7 +77,7 @@ export function TagEditor({
               label={tag.name}
               onClick={() => toggleTag(tag.id)}
               onRemove={isSelected ? () => toggleTag(tag.id) : undefined}
-              removeLabel={`移除标签 ${tag.name}`}
+              removeLabel={messages.lexicon.removeTagAria(tag.name)}
             />
           );
         })}
@@ -87,8 +88,8 @@ export function TagEditor({
           <Input
             value={newTagName}
             disabled={disabled}
-            placeholder={zhCN.lexicon.addTagPlaceholder}
-            aria-label="新标签名称"
+            placeholder={messages.lexicon.addTagPlaceholder}
+            aria-label={messages.lexicon.newTagAria}
             containerClassName="min-w-[160px] flex-1"
             onChange={(e) => setNewTagName(e.target.value)}
             onKeyDown={(e) => {
@@ -99,12 +100,12 @@ export function TagEditor({
             }}
           />
           <Select
-            ariaLabel="新标签色系"
+            ariaLabel={messages.lexicon.newTagToneAria}
             value={newTone}
             disabled={disabled}
             onValueChange={(val) => setNewTone(val as LinguisticTone)}
             options={toneLabels}
-            className="w-[120px]"
+            className="w-[130px]"
           />
           <Button
             variant="outlined"
@@ -113,7 +114,7 @@ export function TagEditor({
             leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
             onClick={handleCreate}
           >
-            新建标签
+            {messages.lexicon.createTagButton}
           </Button>
         </div>
       ) : null}

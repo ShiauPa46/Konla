@@ -11,7 +11,7 @@ export interface AppSettingRecord {
   updatedAt: string;
 }
 
-export type ProjectAssetKind = 'custom-font' | 'attachment';
+export type ProjectAssetKind = 'custom-font' | 'image' | 'attachment';
 
 export interface ProjectAssetRecord {
   id: string;

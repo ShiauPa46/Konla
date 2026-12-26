@@ -7,9 +7,9 @@
       "id": "proj_narvean",
       "name": "纳尔维语",
       "autonym": "Narvëa",
-      "code": "nrv",
+      "code": "NRV",
       "description": "沿海丘陵与淡水湖区的虚构语言，重元音长短对立与名词有生/无生二元分类，常用于诗歌与植物志记录。",
-      "phonologySummary": "5 单元音长短对立（a/e/i/o/u）；辅音含清边擦音 /ɬ/、硬腭鼻音 /ɲ/ 与齿擦音 /θ/，重音多落倒数第二音节。",
+      "phonologySummary": "5 单元音长短对立：/a e i o u/ ↔ /aː eː iː oː uː/（正字法以锐音符 á é í ó ú 标长音，词尾 ë 表非重读 /ɛ/）；辅音含清齿擦音 /θ/（th）、清边擦音 /ɬ/（lh）、硬腭鼻音 /ɲ/（ny）与软腭鼻音 /ŋ/（ng）；重音多落倒数第二音节。",
       "ipaQuickBar": [
         "ˈ",
         "ː",
@@ -102,6 +102,27 @@
           "abbr": "ptc.",
           "tone": "mist",
           "order": 6
+        },
+        {
+          "id": "pos_nrv_adj",
+          "name": "形容词",
+          "abbr": "adj.",
+          "tone": "sage",
+          "order": 7
+        },
+        {
+          "id": "pos_nrv_adv",
+          "name": "副词",
+          "abbr": "adv.",
+          "tone": "sage",
+          "order": 8
+        },
+        {
+          "id": "pos_nrv_prep",
+          "name": "前置词",
+          "abbr": "prep.",
+          "tone": "mist",
+          "order": 9
         }
       ],
       "relationTypes": [
@@ -211,15 +232,106 @@
       ],
       "createdAt": "2026-12-16T07:22:49.105Z",
       "updatedAt": "2026-12-16T18:12:49.105Z",
-      "lastOpenedAt": "2026-12-16T19:02:49.105Z"
+      "lastOpenedAt": "2026-12-16T19:02:49.105Z",
+      "autoGenerateIpa": true,
+      "ipaRules": [
+        {
+          "id": "ipa_nrv_th",
+          "pattern": "th",
+          "replacement": "θ",
+          "flags": "gi",
+          "note": "清齿擦音 th → /θ/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_nrv_lh",
+          "pattern": "lh",
+          "replacement": "ɬ",
+          "flags": "gi",
+          "note": "清边擦音 lh → /ɬ/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_nrv_ny",
+          "pattern": "ny",
+          "replacement": "ɲ",
+          "flags": "gi",
+          "note": "硬腭鼻音 ny → /ɲ/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_nrv_ng",
+          "pattern": "ng",
+          "replacement": "ŋ",
+          "flags": "gi",
+          "note": "软腭鼻音 ng → /ŋ/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_nrv_a",
+          "pattern": "á",
+          "replacement": "aː",
+          "flags": "gi",
+          "note": "长元音 á → /aː/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_nrv_e",
+          "pattern": "é",
+          "replacement": "eː",
+          "flags": "gi",
+          "note": "长元音 é → /eː/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_nrv_i",
+          "pattern": "í",
+          "replacement": "iː",
+          "flags": "gi",
+          "note": "长元音 í → /iː/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_nrv_o",
+          "pattern": "ó",
+          "replacement": "oː",
+          "flags": "gi",
+          "note": "长元音 ó → /oː/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_nrv_u",
+          "pattern": "ú",
+          "replacement": "uː",
+          "flags": "gi",
+          "note": "长元音 ú → /uː/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_nrv_ed",
+          "pattern": "ë",
+          "replacement": "ɛ",
+          "flags": "gi",
+          "note": "词尾开元音 ë → /ɛ/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_nrv_y",
+          "pattern": "y",
+          "replacement": "j",
+          "flags": "gi",
+          "note": "硬腭近音 y → /j/",
+          "enabled": true
+        }
+      ]
     },
     {
       "id": "proj_tarkha",
       "name": "塔尔卡语",
       "autonym": "Тарха",
-      "code": "trk",
+      "code": "TRK",
       "description": "高地草原黏着语试验项目，采用作格-通格配列与元音和谐（前/后元音对立），辅以西里尔改良转写。",
-      "phonologySummary": "8 元音和谐系统（a/o/u/ɯ ↔ e/ø/y/i）；允许小舌塞音 /q/ 与清擦音 /χ/。",
+      "phonologySummary": "8 元音前/后和谐系统：阳性后元音 /ɑ o u ɯ/ ↔ 阴性前元音 /ɛ ø y i/（正字法 ü → /y/、ö → /ø/、a → /ɑ/、e → /ɛ/）；辅音允许小舌塞音 /q/（қ）、清小舌擦音 /χ/（х）、齿龈闪音 /ɾ/（r）与软腭鼻音 /ŋ/（ң）。",
       "ipaQuickBar": [
         "ˈ",
         "q",
@@ -262,24 +374,73 @@
       "posCategories": [
         {
           "id": "pos_trk_n",
-          "name": "体词名根",
-          "abbr": "N",
+          "name": "名词",
+          "abbr": "n.",
           "tone": "sky",
           "order": 0
         },
         {
           "id": "pos_trk_erg",
           "name": "作格动词",
-          "abbr": "V.ERG",
+          "abbr": "v.",
           "tone": "amber",
           "order": 1
         },
         {
+          "id": "pos_trk_adj",
+          "name": "形容词",
+          "abbr": "adj.",
+          "tone": "sage",
+          "order": 2
+        },
+        {
+          "id": "pos_trk_adv",
+          "name": "副词",
+          "abbr": "adv.",
+          "tone": "sage",
+          "order": 3
+        },
+        {
+          "id": "pos_trk_postp",
+          "name": "后置词",
+          "abbr": "postp.",
+          "tone": "mist",
+          "order": 4
+        },
+        {
+          "id": "pos_trk_cvb",
+          "name": "副动词",
+          "abbr": "cvb.",
+          "tone": "amber",
+          "order": 5
+        },
+        {
+          "id": "pos_trk_ptcp",
+          "name": "分词",
+          "abbr": "ptcp.",
+          "tone": "amber",
+          "order": 6
+        },
+        {
           "id": "pos_trk_case",
           "name": "格标记后缀",
-          "abbr": "-CASE",
+          "abbr": "suff.",
           "tone": "ink",
-          "order": 2
+          "order": 7
+        },
+        {
+          "id": "pos_trk_clit",
+          "name": "附着词素",
+          "abbr": "clit.",
+          "tone": "ink",
+          "order": 8
+        },
+        {
+          "id": "pos_trk_ptc",
+          "name": "助词",
+          "abbr": "ptc.",
+          "tone": "ink",
+          "order": 9
         }
       ],
       "relationTypes": [
@@ -327,7 +488,162 @@
       ],
       "createdAt": "2026-12-16T07:32:49.105Z",
       "updatedAt": "2026-12-16T14:02:49.105Z",
-      "lastOpenedAt": "2026-12-16T15:42:49.105Z"
+      "lastOpenedAt": "2026-12-16T15:42:49.105Z",
+      "autoGenerateIpa": true,
+      "ipaRules": [
+        {
+          "id": "ipa_trk_q",
+          "pattern": "қ",
+          "replacement": "q",
+          "flags": "gi",
+          "note": "西里尔小舌塞音 қ → /q/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_kh",
+          "pattern": "kh|х",
+          "replacement": "χ",
+          "flags": "gi",
+          "note": "清小舌擦音 kh/х → /χ/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_ng",
+          "pattern": "ng|ң",
+          "replacement": "ŋ",
+          "flags": "gi",
+          "note": "软腭鼻音 ng/ң → /ŋ/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_cyrl_y",
+          "pattern": "ү",
+          "replacement": "y",
+          "flags": "gi",
+          "note": "西里尔 ү → /y/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_uml_u",
+          "pattern": "ü",
+          "replacement": "y",
+          "flags": "gi",
+          "note": "拉丁 ü → /y/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_uml_o",
+          "pattern": "ö|ө",
+          "replacement": "ø",
+          "flags": "gi",
+          "note": "前圆唇元音 ö/ө → /ø/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_a",
+          "pattern": "a|а",
+          "replacement": "ɑ",
+          "flags": "gi",
+          "note": "后开元音 a/а → /ɑ/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_e",
+          "pattern": "e|е",
+          "replacement": "ɛ",
+          "flags": "gi",
+          "note": "前中开元音 e/е → /ɛ/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_r",
+          "pattern": "r|р",
+          "replacement": "ɾ",
+          "flags": "gi",
+          "note": "齿龈闪音 r/р → /ɾ/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_cyrl_l",
+          "pattern": "л",
+          "replacement": "l",
+          "flags": "gi",
+          "note": "西里尔 л → /l/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_cyrl_m",
+          "pattern": "м",
+          "replacement": "m",
+          "flags": "gi",
+          "note": "西里尔 м → /m/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_cyrl_n",
+          "pattern": "н",
+          "replacement": "n",
+          "flags": "gi",
+          "note": "西里尔 н → /n/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_cyrl_s",
+          "pattern": "с",
+          "replacement": "s",
+          "flags": "gi",
+          "note": "西里尔 с → /s/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_cyrl_t",
+          "pattern": "т",
+          "replacement": "t",
+          "flags": "gi",
+          "note": "西里尔 т → /t/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_cyrl_k",
+          "pattern": "к",
+          "replacement": "k",
+          "flags": "gi",
+          "note": "西里尔 к → /k/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_cyrl_o",
+          "pattern": "о",
+          "replacement": "o",
+          "flags": "gi",
+          "note": "西里尔 о → /o/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_cyrl_u",
+          "pattern": "у",
+          "replacement": "u",
+          "flags": "gi",
+          "note": "西里尔 у → /u/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_cyrl_i",
+          "pattern": "и",
+          "replacement": "i",
+          "flags": "gi",
+          "note": "西里尔 и → /i/",
+          "enabled": true
+        },
+        {
+          "id": "ipa_trk_cyrl_yi",
+          "pattern": "ы",
+          "replacement": "ɯ",
+          "flags": "gi",
+          "note": "西里尔 ы → /ɯ/",
+          "enabled": true
+        }
+      ]
     }
   ],
   "entries": [
@@ -364,7 +680,8 @@
       "status": "complete",
       "starred": false,
       "createdAt": "2026-12-16T10:17:49.105Z",
-      "updatedAt": "2026-12-16T16:42:49.105Z"
+      "updatedAt": "2026-12-16T16:42:49.105Z",
+      "images": []
     },
     {
       "id": "ent_nrv_kalar",
@@ -407,7 +724,8 @@
       "status": "complete",
       "starred": false,
       "createdAt": "2026-12-16T11:27:49.105Z",
-      "updatedAt": "2026-12-16T15:12:49.105Z"
+      "updatedAt": "2026-12-16T15:12:49.105Z",
+      "images": []
     },
     {
       "id": "ent_nrv_kore",
@@ -450,7 +768,8 @@
       "status": "review",
       "starred": false,
       "createdAt": "2026-12-16T10:02:49.105Z",
-      "updatedAt": "2026-12-16T17:02:49.105Z"
+      "updatedAt": "2026-12-16T17:02:49.105Z",
+      "images": []
     },
     {
       "id": "ent_nrv_luh",
@@ -496,7 +815,8 @@
       "status": "complete",
       "starred": false,
       "createdAt": "2026-12-16T07:52:49.105Z",
-      "updatedAt": "2026-12-16T16:02:49.105Z"
+      "updatedAt": "2026-12-16T16:02:49.105Z",
+      "images": []
     },
     {
       "id": "ent_nrv_lumen",
@@ -571,7 +891,8 @@
       "status": "complete",
       "starred": true,
       "createdAt": "2026-12-16T08:42:49.105Z",
-      "updatedAt": "2026-12-17T07:46:25.469Z"
+      "updatedAt": "2026-12-17T07:46:25.469Z",
+      "images": []
     },
     {
       "id": "ent_nrv_lumenar",
@@ -615,7 +936,8 @@
       "status": "complete",
       "starred": false,
       "createdAt": "2026-12-16T08:57:49.105Z",
-      "updatedAt": "2026-12-16T18:02:49.105Z"
+      "updatedAt": "2026-12-16T18:02:49.105Z",
+      "images": []
     },
     {
       "id": "ent_nrv_men",
@@ -650,7 +972,8 @@
       "status": "complete",
       "starred": false,
       "createdAt": "2026-12-16T08:12:49.105Z",
-      "updatedAt": "2026-12-16T16:22:49.105Z"
+      "updatedAt": "2026-12-16T16:22:49.105Z",
+      "images": []
     },
     {
       "id": "ent_nrv_myos",
@@ -694,7 +1017,8 @@
       "status": "complete",
       "starred": false,
       "createdAt": "2026-12-16T08:02:49.105Z",
-      "updatedAt": "2026-12-16T16:12:49.105Z"
+      "updatedAt": "2026-12-16T16:12:49.105Z",
+      "images": []
     },
     {
       "id": "ent_nrv_myosote",
@@ -750,7 +1074,8 @@
       "status": "complete",
       "starred": true,
       "createdAt": "2026-12-16T09:12:49.105Z",
-      "updatedAt": "2026-12-16T18:57:49.105Z"
+      "updatedAt": "2026-12-16T18:57:49.105Z",
+      "images": []
     },
     {
       "id": "ent_nrv_na",
@@ -785,7 +1110,8 @@
       "status": "complete",
       "starred": false,
       "createdAt": "2026-12-16T11:12:49.105Z",
-      "updatedAt": "2026-12-16T15:22:49.105Z"
+      "updatedAt": "2026-12-16T15:22:49.105Z",
+      "images": []
     },
     {
       "id": "ent_nrv_sela",
@@ -829,7 +1155,8 @@
       "status": "complete",
       "starred": false,
       "createdAt": "2026-12-16T09:27:49.105Z",
-      "updatedAt": "2026-12-16T17:32:49.105Z"
+      "updatedAt": "2026-12-16T17:32:49.105Z",
+      "images": []
     },
     {
       "id": "ent_nrv_sera",
@@ -874,7 +1201,8 @@
       "status": "complete",
       "starred": false,
       "createdAt": "2026-12-16T09:42:49.105Z",
-      "updatedAt": "2026-12-16T17:22:49.105Z"
+      "updatedAt": "2026-12-16T17:22:49.105Z",
+      "images": []
     },
     {
       "id": "ent_nrv_te",
@@ -909,7 +1237,8 @@
       "status": "complete",
       "starred": false,
       "createdAt": "2026-12-16T08:22:49.105Z",
-      "updatedAt": "2026-12-16T16:27:49.105Z"
+      "updatedAt": "2026-12-16T16:27:49.105Z",
+      "images": []
     },
     {
       "id": "ent_nrv_thalos",
@@ -952,7 +1281,8 @@
       "status": "draft",
       "starred": false,
       "createdAt": "2026-12-16T10:52:49.105Z",
-      "updatedAt": "2026-12-16T15:32:49.105Z"
+      "updatedAt": "2026-12-16T15:32:49.105Z",
+      "images": []
     },
     {
       "id": "ent_nrv_vile",
@@ -988,7 +1318,8 @@
       "status": "review",
       "starred": false,
       "createdAt": "2026-12-16T10:32:49.105Z",
-      "updatedAt": "2026-12-16T15:52:49.105Z"
+      "updatedAt": "2026-12-16T15:52:49.105Z",
+      "images": []
     },
     {
       "id": "ent_trk_da",
@@ -1028,7 +1359,8 @@
       "status": "complete",
       "starred": false,
       "createdAt": "2026-12-16T12:52:49.105Z",
-      "updatedAt": "2026-12-16T14:52:49.105Z"
+      "updatedAt": "2026-12-16T14:52:49.105Z",
+      "images": []
     },
     {
       "id": "ent_trk_qal",
@@ -1068,7 +1400,8 @@
       "status": "complete",
       "starred": true,
       "createdAt": "2026-12-16T12:22:49.105Z",
-      "updatedAt": "2026-12-16T14:22:49.105Z"
+      "updatedAt": "2026-12-16T14:22:49.105Z",
+      "images": []
     },
     {
       "id": "ent_trk_qalma",
@@ -1108,7 +1441,8 @@
       "status": "complete",
       "starred": false,
       "createdAt": "2026-12-16T12:32:49.105Z",
-      "updatedAt": "2026-12-16T14:32:49.105Z"
+      "updatedAt": "2026-12-16T14:32:49.105Z",
+      "images": []
     },
     {
       "id": "ent_trk_surut",
@@ -1148,7 +1482,8 @@
       "status": "review",
       "starred": false,
       "createdAt": "2026-12-16T12:42:49.105Z",
-      "updatedAt": "2026-12-16T14:42:49.105Z"
+      "updatedAt": "2026-12-16T14:42:49.105Z",
+      "images": []
     }
   ],
   "relations": [

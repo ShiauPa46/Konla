@@ -11,7 +11,7 @@ export function TabsList({
   return (
     <TabsPrimitive.List
       className={cn(
-        'inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)] p-1',
+        'konla-tabs-scroll flex max-w-full flex-nowrap items-center gap-1 rounded-[var(--radius-md)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)] p-1',
         className
       )}
       {...props}
@@ -21,15 +21,28 @@ export function TabsList({
 
 export function TabsTrigger({
   className,
+  onClick,
   ...props
 }: TabsPrimitive.TabsTriggerProps) {
   return (
     <TabsPrimitive.Trigger
+      onClick={(event) => {
+        onClick?.(event);
+        const el = event.currentTarget;
+        if (typeof el.scrollIntoView === 'function') {
+          try {
+            el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+          } catch {
+            el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          }
+        }
+      }}
       className={cn(
-        'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-[13px] font-medium text-ink-secondary',
+        'relative inline-flex shrink-0 snap-start cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-[0.8125rem] font-medium whitespace-nowrap text-ink-secondary',
         'transition-[background-color,color,box-shadow] duration-[var(--duration-fast)]',
         'hover:text-ink',
-        'data-[state=active]:bg-[var(--surface-card)] data-[state=active]:text-ink data-[state=active]:shadow-[var(--shadow-xs)]',
+        'data-[state=active]:bg-[var(--surface-card)] data-[state=active]:text-[var(--color-primary)] data-[state=active]:shadow-[var(--shadow-xs)]',
+        'data-[state=active]:after:absolute data-[state=active]:after:right-2 data-[state=active]:after:bottom-0 data-[state=active]:after:left-2 data-[state=active]:after:border-b-2 data-[state=active]:after:border-[var(--color-primary)] data-[state=active]:after:content-[""]',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]',
         'disabled:pointer-events-none disabled:opacity-45',
         className
@@ -98,7 +111,7 @@ export function SegmentedControl<T extends string>({
             aria-pressed={active}
             onClick={() => onValueChange(opt.value)}
             className={cn(
-              'inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 py-1 text-[12.5px] font-medium transition-all duration-[var(--duration-fast)]',
+              'inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 py-1 text-[0.7813rem] font-medium transition-all duration-[var(--duration-fast)]',
               active
                 ? 'bg-[var(--surface-card)] text-[var(--color-primary)] shadow-[var(--shadow-xs)]'
                 : 'text-ink-secondary hover:text-ink',

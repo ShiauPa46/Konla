@@ -81,7 +81,7 @@ export function PhaseOneHomePage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FolderOpen className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
-                <h1 className="m-0 font-ui text-[15px] font-semibold text-ink">
+                <h1 className="m-0 font-ui text-[0.9375rem] font-semibold text-ink">
                   语言项目工作区
                 </h1>
               </div>
@@ -132,11 +132,11 @@ export function PhaseOneHomePage() {
                       <Card key={proj.id} variant="elevated" padding="sm" className="space-y-2.5">
                         <div className="flex items-center justify-between gap-2 border-b border-[var(--line-subtle)] pb-2">
                           <div className="flex items-baseline gap-2">
-                            <span className="font-ui text-[15px] font-semibold text-ink">
+                            <span className="font-ui text-[0.9375rem] font-semibold text-ink">
                               {proj.name}
                             </span>
                             {proj.autonym ? (
-                              <span className="font-headword text-[15px] font-semibold text-[var(--color-primary)]">
+                              <span className="font-headword text-[0.9375rem] font-semibold text-[var(--color-primary)]">
                                 {proj.autonym}
                               </span>
                             ) : null}
@@ -149,24 +149,24 @@ export function PhaseOneHomePage() {
                           </div>
                         </div>
 
-                        <p className="m-0 text-[12.5px] leading-relaxed text-ink-secondary">
+                        <p className="m-0 text-[0.7813rem] leading-relaxed text-ink-secondary">
                           {proj.description}
                         </p>
 
-                        <p className="m-0 rounded-[var(--radius-sm)] bg-[var(--surface-subtle)]/65 px-2.5 py-1.5 text-[12px] text-ink-secondary">
+                        <p className="m-0 rounded-[var(--radius-sm)] bg-[var(--surface-subtle)]/65 px-2.5 py-1.5 text-[0.75rem] text-ink-secondary">
                           <span className="font-medium text-ink">音系：</span>
                           <PhonologyText text={proj.phonologySummary} />
                         </p>
 
                         {sampleEntry ? (
-                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--line-subtle)] px-2.5 py-1.5 text-[12.5px]">
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--line-subtle)] px-2.5 py-1.5 text-[0.7813rem]">
                             <div className="flex items-baseline gap-2">
                               <span className="font-headword font-semibold text-ink">
                                 {sampleEntry.headword}
                               </span>
-                              <IpaText value={sampleEntry.ipa} className="text-[12px]" />
+                              <IpaText value={sampleEntry.ipa} className="text-[0.75rem]" />
                             </div>
-                            <span className="font-mono-gloss text-[11px] text-ink-muted">
+                            <span className="font-mono-gloss text-[0.6875rem] text-ink-muted">
                               {proj.writingSystems.map((w) => w.code).join(' / ')}
                             </span>
                           </div>
@@ -189,15 +189,15 @@ export function PhaseOneHomePage() {
             ].map((item) => (
               <Card key={item.phase} variant={item.done ? 'tonal' : 'outlined'} padding="sm">
                 <div className="flex items-center justify-between">
-                  <span className="font-display-slab text-[11px] font-semibold text-[var(--color-primary)]">
+                  <span className="font-display-slab text-[0.6875rem] font-semibold text-[var(--color-primary)]">
                     {item.phase}
                   </span>
                   {item.done ? (
                     <CheckCircle2 className="size-3.5 text-[var(--status-success)]" aria-hidden="true" />
                   ) : null}
                 </div>
-                <p className="m-0 mt-1 text-[13px] font-semibold text-ink">{item.title}</p>
-                <p className="m-0 mt-0.5 text-[11.5px] text-ink-muted">{item.desc}</p>
+                <p className="m-0 mt-1 text-[0.8125rem] font-semibold text-ink">{item.title}</p>
+                <p className="m-0 mt-0.5 text-[0.7188rem] text-ink-muted">{item.desc}</p>
               </Card>
             ))}
           </section>

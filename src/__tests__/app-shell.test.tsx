@@ -86,7 +86,7 @@ describe('Phase 2 AppShell & Core Pages', () => {
   it('renders personalization switchers and project info inside /settings', async () => {
     renderAppShellAt('/settings');
 
-    expect(await screen.findByRole('button', { name: /跟随系统/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /跟随系统 \(当前为/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Noto Serif' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Noto Sans' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /ShiauPa\.top/ })).toBeInTheDocument();

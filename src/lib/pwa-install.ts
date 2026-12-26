@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isCapacitorNative } from '@/platform/env';
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -9,6 +10,7 @@ interface BeforeInstallPromptEvent extends Event {
 const DISMISS_STORAGE_KEY = 'konla-pwa-install-dismissed';
 
 function checkIsStandalone(): boolean {
+  if (isCapacitorNative()) return true;
   if (typeof window === 'undefined') return false;
   const matchStandalone =
     typeof window.matchMedia === 'function' &&

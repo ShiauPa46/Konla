@@ -60,6 +60,23 @@ export const customFieldDefinitionSchema = z.object({
   order: z.number().int().nonnegative(),
 });
 
+export const ipaRuleSchema = z.object({
+  id: z.string().min(1),
+  pattern: z.string(),
+  replacement: z.string(),
+  flags: z.string().default('g'),
+  note: z.string().optional(),
+  enabled: z.boolean().default(true),
+});
+
+export const entryImageSchema = z.object({
+  id: z.string().min(1),
+  assetId: z.string().min(1),
+  caption: z.string().default(''),
+  alt: z.string().default(''),
+  createdAt: z.string(),
+});
+
 export const projectSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -68,6 +85,8 @@ export const projectSchema = z.object({
   description: z.string().default(''),
   phonologySummary: z.string().default(''),
   ipaQuickBar: z.array(z.string()).default([]),
+  ipaRules: z.array(ipaRuleSchema).default([]),
+  autoGenerateIpa: z.boolean().default(false),
   writingSystems: z.array(writingSystemSchema).default([]),
   glossLanguages: z.array(glossLanguageSchema).default([]),
   posCategories: z.array(posCategorySchema).default([]),
@@ -116,6 +135,7 @@ export const lexicalEntrySchema = z.object({
   posIds: z.array(z.string()).default([]),
   senses: z.array(senseSchema).default([]),
   tagIds: z.array(z.string()).default([]),
+  images: z.array(entryImageSchema).default([]),
   etymologyNote: z.string().default(''),
   customFieldValues: z.record(z.string(), customFieldValueSchema).default({}),
   /** 为外部词表导入保留未知字段，避免无声丢弃用户数据 */

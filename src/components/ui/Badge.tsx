@@ -4,7 +4,7 @@ import type { LinguisticTone } from '@/domain/types';
 import { cn } from '@/lib/cn';
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1 rounded-[var(--radius-xs)] border px-2 py-0.5 text-[11.5px] font-medium leading-tight tracking-tight',
+  'inline-flex items-center gap-1 rounded-[var(--radius-xs)] border px-2 py-0.5 text-[0.7188rem] font-medium leading-tight tracking-tight',
   {
     variants: {
       variant: {

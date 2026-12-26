@@ -68,7 +68,7 @@
 
 ---
 
-## `v0.2.0-alpha`：移动端原生体验、IPA 2020、三语界面、词性模板与思维导图谱系（已完成 ✅ · 待 `pre` 核验后打 Tag · 2026-12-20）
+## `v0.2.0-alpha`：移动端原生体验、IPA 2020、三语界面、词性模板与思维导图谱系（已完成 ✅ · 已发布 Tag 并合入 `main` · 2026-12-20）
 
 - **移动端体验、字号与视觉动效**：
   - 根字号调整为移动端 `16px` / 桌面端 `14.5px`，拉齐原生应用阅读与触控比例；
@@ -88,14 +88,50 @@
   - 新增 6 套词性模板（`src/data/pos-templates.ts`：通用基础、黏着语、印欧语、分析语、复综语、辅音词根语），支持新建项目选用及项目设置「追加 / 替换」；
   - 新增 `src/data/iso-languages.ts`（完整 ISO 639-1 184 项代码及常用 BCP-47/造语代码）及项目设置「从 ISO 语言表添加」选择器；释义语言开关标签修正为「主语言」；
   - 新增 `zh-TW`（臺灣繁體，嚴格區分「語言」與「文字 / 書寫系統」）与 `en`（English）完整界面翻译；
-  - 首页大标题替换为每次进入自动随机切换的本地时段/节日语录（语录集中于 `src/data/greetings.ts`，移除手动刷新按钮）；「节日氛围」设置卡片严格仅在节日前后一周显示，圣诞菜单与飘雪仅在圣诞季（12/18–1/1）展示开关。
-- **PWA 应用内即时更新**：
-  - `vite-plugin-pwa` 切换为 `registerType: 'prompt'` + `cleanupOutdatedCaches: true` 并接入 `workbox-window`（`src/lib/pwa-update.ts`），顶栏支持「发现新版本 · 立即更新」横幅，设置页「关于 Konla」提供「检查更新」按钮。
+  - 首页大标题替换为每次进入自动随机切换的本地时段/节日语录（全端左对齐，语录集中于 `src/data/greetings.ts`，移除手动刷新按钮）；「节日氛围」设置卡片严格仅在节日前后一周显示，圣诞菜单与飘雪仅在圣诞季（12/18–1/1）展示开关。
+- **PWA 应用内即时更新与文档发布**：
+  - `vite-plugin-pwa` 切换为 `registerType: 'prompt'` + `cleanupOutdatedCaches: true` 并接入 `workbox-window`（`src/lib/pwa-update.ts`），顶栏支持「发现新版本 · 立即更新」横幅，设置页「关于 Konla」提供「检查更新」按钮；
+  - 补写根目录 `README.md`，已打附注标签 `v0.2.0-alpha`（`82152f7`）并合入 `main`（`51b4d56`）。
 
 ---
 
-## 远期演进（v2+ 探索方向 🔭）
+## `v0.3.0-alpha`（第一阶段）：Capacitor 9 Android 客户端、先阅后编、图片/IPA 自动生成与 `.zip`/Excel/Anki（已在 `pre` 分支完成开发，待测试发布 🚧）
+
+> 采用 **「一套 React 前端代码 + Capacitor 9 Android 原生容器」** 路线（Obsidian 移动端同款范式），手机端提供与网页版一致的完整词典编纂能力；EdgeOne Pages 仅作为 `pre` 分支测试预览环境。
+
+1. **导出包格式统一为标准 `.zip` 并兼容 Excel / Anki**
+   - 导出端由 `.konla` 切换为标准 `.zip`（内部目录结构保持 `manifest.json` / `project.json` / `assets/` / `README.md`），导入端向下兼容 `.konla`；
+   - 新增 **Excel（`.xlsx`）**（`read-excel-file` / `write-excel-file`）与 **Anki（`.apkg`）**（`sql.js` + `fzstd` + 惰性 `DOMParser`）双向导入导出，支持多工作表/卡型选择、中文表头与词性智能映射、分隔行跳过与内嵌 PNG 图片提取。
+2. **先阅后编、图片管理、光谱系放大与自动 IPA 正则引擎**
+   - 新增 `EntryDetailView` 先阅后编平铺辞书详情视图，点击「编辑」图标再进入 `EntryFullEditor`；
+   - 新增词条图片导入（PNG/JPG/WebP/GIF/SVG，大图自动压缩）、画廊灯箱与 `.zip` 打包；
+   - `MorphologyRelationPanel` 支持内联 50%–200% 缩放与全屏大图弹窗（50%–250% 缩放、适应窗口、拖拽平移与 2–4 层深度切换）；
+   - 新增 `src/services/phonology/ipa-generator.ts` 自动 IPA 正则生成引擎（支持规则校验、音系建议生成、实时测试、批量填充缺失音标与编辑器一键生成）。
+3. **字体、缩放、移动端标签栏与完整三语翻译修复**
+   - 默认词头字体改为 `Noto Sans`；修复 `zh-TW` 优先回退至 `Noto Sans/Serif SC` 再回退至系统字体；
+   - 新增「界面尺寸 / 缩放」（85%–130% 与「跟随系统」），全站字号改用 `rem` 比例缩放；
+   - 修复移动端项目设置标签栏折行，改为单行横向滚动 + 边缘渐隐 + 激活底线；
+   - 修复自定义字体 MIME 识别与自动绑定主文字系统，并补齐 `zh-CN` / `zh-TW` / `en` 全量文案与更新日志；
+   - 升级示例文件 `konla-example.json` 的词性模板、音系概览与自动 IPA 规则。
+4. **接入 Capacitor 9 Android 工程、适配层与原生 SQLite**
+   - 配置 `capacitor.config.ts`、`scripts/build-capacitor.mjs` 与 `vite.config.ts`（`CAPACITOR_BUILD=1` 禁用 `VitePWA`、剔除 `.woff`、非阻塞 Google Fonts）；
+   - 封装 `src/platform/`（`env` / `file-export` / `status-bar` / `back-handler`），实现层级返回导航（`弹窗 → 编辑 → 详情 → 词表 → 回首页 → 双击退出`）；
+   - 落地 `SqliteLexiconRepository`（`@capacitor-community/sqlite` + `@capacitor/filesystem`）；
+   - 配置 Spine Cyme 自适应矢量图标、`android/app/build.gradle`（`versionCode 3`、`0.3.0-alpha`）与 `.github/workflows/android-apk.yml`。
+
+---
+
+## `v0.4.0`（第二阶段）：账号登录与 Cloudflare D1 + R2 云同步（规划中 📋）
+
+- **唯一权威后端**：在现有 [wrangler.jsonc](../wrangler.jsonc) 基础上接入 Worker `/api/*`（Hono）+ **Cloudflare D1**（Serverless SQLite）+ **Cloudflare R2**（自定义字体与附件对象存储，按 `SHA-256` 去重），复用 `src/domain/schemas.ts` Zod 契约。
+- **跨端认证**：统一采用 `Authorization: Bearer <token>`（兼容 Web 与 Capacitor WebView）；主力提供 **邮箱 6 位验证码（Email OTP）**（App 内零跳转），辅助支持 **GitHub OAuth 2.0 + PKCE**，支持设备会话列表与踢下线。
+- **增量同步引擎**：在仓储层包裹 `SyncedLexiconRepository` 装饰器 + 本地 `sync_outbox` 队列 + 单调游标 `server_seq` + 墓碑软删除（`deleted_at`）；同词条离线冲突保存历史快照并提示对比恢复；默认过滤 `EXAMPLE_PROJECT_IDS` 示例项目。
+
+---
+
+## 远期演进（v0.5+ 探索方向 🔭）
 
 - 基于既有三语字典（`zh-CN` / `zh-TW` / `en`）扩展 `.po` 社区译文管线与更多界面语言；
 - 音变规则推演器（Sound Change Applier）与词形变位表生成；
-- 基于 `LexiconRepository` 的可选云同步适配器（Cloudflare Workers / EdgeOne Pages）与 Tauri 桌面端封装。
+- 扩展导入/导出格式：MS Excel（`.xlsx`）、纯文本（`.txt`）、Anki 词表、PDF 与 SFM / Toolbox；
+- 视用户反馈评估独立桌面端打包（Tauri / Electron）或 iOS Capacitor 端跟进。

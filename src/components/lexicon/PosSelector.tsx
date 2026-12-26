@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Chip } from '@/components/ui/Chip';
 import { Input } from '@/components/ui/Input';
 import type { PosCategory } from '@/domain/types';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 export interface PosSelectorProps {
@@ -24,6 +25,7 @@ export function PosSelector({
   disabled = false,
   className,
 }: PosSelectorProps) {
+  const { messages } = useI18n();
   const [query, setQuery] = useState('');
 
   const sorted = useMemo(
@@ -56,13 +58,13 @@ export function PosSelector({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           disabled={disabled}
-          placeholder="筛选词性名称或缩写…"
-          aria-label="筛选词性"
+          placeholder={messages.lexicon.posFilterPlaceholder}
+          aria-label={messages.lexicon.posFilterPlaceholder}
           leading={<Search className="size-3.5" aria-hidden="true" />}
         />
       ) : null}
 
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="选择词性">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={messages.lexicon.posLabel}>
         {filtered.map((pos) => {
           const isSelected = selectedIds.includes(pos.id);
           return (
@@ -74,7 +76,7 @@ export function PosSelector({
               onClick={() => togglePos(pos.id)}
               label={
                 <span className="inline-flex items-baseline gap-1.5">
-                  <span className="font-mono-gloss text-[11px] font-semibold">
+                  <span className="font-mono-gloss text-[0.6875rem] font-semibold">
                     {pos.abbr}
                   </span>
                   <span>{pos.name}</span>
@@ -84,7 +86,7 @@ export function PosSelector({
           );
         })}
         {filtered.length === 0 ? (
-          <span className="text-[12px] text-ink-muted">未匹配到词性分类</span>
+          <span className="text-[0.75rem] text-ink-muted">{messages.lexicon.posEmptyMatch}</span>
         ) : null}
       </div>
     </div>

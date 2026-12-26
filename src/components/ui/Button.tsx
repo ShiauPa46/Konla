@@ -49,9 +49,9 @@ const buttonVariants = cva(
         ].join(' '),
       },
       size: {
-        sm: 'h-[var(--control-height-sm)] px-3 text-[12.5px]',
-        md: 'h-[var(--control-height-md)] px-4 text-[13.5px]',
-        lg: 'h-[var(--control-height-lg)] px-5 text-[14.5px]',
+        sm: 'h-[var(--control-height-sm)] px-3 text-[0.7813rem]',
+        md: 'h-[var(--control-height-md)] px-4 text-[0.8438rem]',
+        lg: 'h-[var(--control-height-lg)] px-5 text-[0.9063rem]',
         icon: 'h-[var(--control-height-md)] w-[var(--control-height-md)] p-0',
       },
     },

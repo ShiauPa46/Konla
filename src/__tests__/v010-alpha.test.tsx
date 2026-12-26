@@ -46,6 +46,7 @@ describe('v0.1.0-alpha Fixes, Layout & Release Checks', () => {
       entries: [],
       relations: [],
       activeProjectFonts: [],
+      activeProjectImages: [],
       entryCountsByProject: {},
     });
   });
@@ -126,10 +127,10 @@ describe('v0.1.0-alpha Fixes, Layout & Release Checks', () => {
 
     renderRoute('/lexicon', repo);
 
+    await user.click(await screen.findByRole('button', { name: '新建词条' }));
     const ipaInput = await screen.findByPlaceholderText('输入IPA音标');
     expect(ipaInput).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: '新建词条' }));
     const headwordInput = screen.getByLabelText(/^词头/);
     expect(headwordInput).toHaveValue('');
     expect(headwordInput).toHaveAttribute('placeholder', '输入词头…');
@@ -194,8 +195,8 @@ describe('v0.1.0-alpha Fixes, Layout & Release Checks', () => {
     useWorkspaceStore.setState({ initialized: false, loading: false });
     renderRoute('/settings', repo);
 
-    expect(await screen.findByText('v0.2.0-alpha')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /更新日志 · v0\.2\.0-alpha/ })).toBeInTheDocument();
+    expect(await screen.findByText('v0.3.0-alpha')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /更新日志 · v0\.3\.0-alpha/ })).toBeInTheDocument();
   });
 
   it('shows dismissible PWA install prompt when beforeinstallprompt fires', async () => {

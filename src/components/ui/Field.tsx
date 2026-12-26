@@ -45,7 +45,7 @@ export function Field({
       <div className="flex items-baseline justify-between gap-2">
         <label
           htmlFor={controlId}
-          className="text-[13px] font-semibold tracking-tight text-ink"
+          className="text-[0.8125rem] font-semibold tracking-tight text-ink"
         >
           {label}
           {required ? (
@@ -56,7 +56,7 @@ export function Field({
         </label>
       </div>
       {hint ? (
-        <p id={hintId} className="m-0 text-[12px] leading-relaxed text-ink-muted">
+        <p id={hintId} className="m-0 text-[0.75rem] leading-relaxed text-ink-muted">
           {hint}
         </p>
       ) : null}
@@ -65,7 +65,7 @@ export function Field({
         <p
           id={errorId}
           role="alert"
-          className="m-0 inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--status-error)]"
+          className="m-0 inline-flex items-center gap-1.5 text-[0.75rem] font-medium text-[var(--status-error)]"
         >
           <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
           <span>{error}</span>

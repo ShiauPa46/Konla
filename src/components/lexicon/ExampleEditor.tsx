@@ -76,14 +76,14 @@ export function ExampleEditor({
             className="flex flex-col gap-2.5 rounded-[var(--radius-md)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/55 p-3.5"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-display-slab text-[12px] font-semibold text-ink-secondary">
+              <span className="font-display-slab text-[0.75rem] font-semibold text-ink-secondary">
                 {messages.lexicon.exampleLabel(idx + 1)}
               </span>
               <Button
                 variant="ghost"
                 size="sm"
                 disabled={disabled}
-                aria-label={`删除例句 ${idx + 1}`}
+                aria-label={messages.lexicon.deleteExampleAria(idx + 1)}
                 onClick={() => handleRemove(ex.id)}
               >
                 <Trash2 className="size-3.5 text-ink-muted" aria-hidden="true" />
@@ -94,7 +94,7 @@ export function ExampleEditor({
               <Textarea
                 autoResize
                 rows={1}
-                aria-label={`例句 ${idx + 1} IPA 音标`}
+                aria-label={messages.lexicon.exampleIpaAria(idx + 1)}
                 value={ex.ipa ?? ''}
                 disabled={disabled}
                 placeholder={messages.lexicon.exampleIpaPlaceholder}
@@ -104,7 +104,7 @@ export function ExampleEditor({
               <Textarea
                 autoResize
                 rows={1}
-                aria-label={`例句 ${idx + 1} 原语文本`}
+                aria-label={messages.lexicon.exampleTextAria(idx + 1)}
                 value={ex.text}
                 disabled={disabled}
                 placeholder={messages.lexicon.exampleTextPlaceholder}
@@ -114,18 +114,18 @@ export function ExampleEditor({
               <Textarea
                 autoResize
                 rows={1}
-                aria-label={`例句 ${idx + 1} 词素逐词标注`}
+                aria-label={messages.lexicon.exampleGlossAria(idx + 1)}
                 value={ex.morphemeGloss ?? ''}
                 disabled={disabled}
                 placeholder={messages.lexicon.exampleGlossPlaceholder}
-                className="font-mono-gloss text-[12.5px]"
+                className="font-mono-gloss text-[0.7813rem]"
                 onChange={(e) => handleUpdate(ex.id, { morphemeGloss: e.target.value })}
               />
             </div>
 
             {maxCols > 0 ? (
               <div className="rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-card)] px-3.5 py-2.5">
-                <span className="mb-2 block text-[11px] font-medium text-ink-muted">
+                <span className="mb-2 block text-[0.6875rem] font-medium text-ink-muted">
                   {messages.lexicon.interlinearPreview}
                 </span>
 
@@ -133,7 +133,7 @@ export function ExampleEditor({
                 {rawIpa && !hasAlignedIpa ? (
                   <IpaText
                     value={rawIpa}
-                    className="mb-2 block max-w-full break-words text-[12.5px]"
+                    className="mb-2 block max-w-full break-words text-[0.7813rem]"
                   />
                 ) : null}
 
@@ -144,14 +144,14 @@ export function ExampleEditor({
                       className="flex flex-col border-b border-[var(--line-subtle)] pb-1"
                     >
                       {hasAlignedIpa ? (
-                        <span className="font-ipa text-[11.5px] leading-tight text-ink-muted">
+                        <span className="font-ipa text-[0.7188rem] leading-tight text-ink-muted">
                           {ipaTokens[colIdx]}
                         </span>
                       ) : null}
-                      <span className="font-headword text-[14px] font-medium text-ink">
+                      <span className="font-headword text-[0.875rem] font-medium text-ink">
                         {textTokens[colIdx] ?? '—'}
                       </span>
-                      <span className="font-mono-gloss text-[11.5px] font-medium text-[var(--color-primary)]">
+                      <span className="font-mono-gloss text-[0.7188rem] font-medium text-[var(--color-primary)]">
                         {glossTokens[colIdx] ?? '—'}
                       </span>
                     </div>
@@ -173,7 +173,7 @@ export function ExampleEditor({
                       rows={1}
                       lang={lang.code}
                       disabled={disabled}
-                      aria-label={`例句 ${idx + 1} ${displayName}译文`}
+                      aria-label={messages.lexicon.exampleTranslationAria(idx + 1, displayName)}
                       value={ex.translations[lang.code] ?? ''}
                       placeholder={messages.lexicon.exampleTranslationPlaceholder(displayName)}
                       onChange={(e) =>
