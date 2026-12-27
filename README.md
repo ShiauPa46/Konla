@@ -3,7 +3,7 @@
 [![Version](https://img.shields.io/badge/version-v0.2.0--alpha-38719C)](#%E7%89%88%E6%9C%AC%E4%B8%8E%E6%9B%B4%E6%96%B0%E6%97%A5%E5%BF%97)
 [![License](https://img.shields.io/badge/license-GNU%20AGPL--3.0-5B8A72)](./LICENSE)
 
-面向人造语言创作者（Conlanger）的本地优先（Local-first）离线词典工坊。所有词典数据保存在浏览器本机 IndexedDB 中，可安装为桌面或移动应用（PWA）离线独立运行。
+面向人造语言创作者（Conlanger）的本地优先（Local-first）离线词典工坊。所有词典数据保存在浏览器本机 IndexedDB 中，可安装为桌面或移动应用（PWA）离线独立运行。如需使用请点击[这里](https://konla.shiaupa.top)。
 
 ---
 
