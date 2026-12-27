@@ -12,6 +12,7 @@ import { getLexiconRepository, type ProjectAssetRecord } from '@/repositories';
 import {
   exportFromRepository,
   importIntoRepository,
+  readFileBytes,
   type ExportFormat,
   type ImportExecutionOptions,
   type ImportExecutionSummary,
@@ -497,7 +498,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const repo = getLexiconRepository();
     set({ loading: true, error: null });
     try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      const bytes = await readFileBytes(file);
       const summary = await importIntoRepository(
         repo,
         { filename: file.name, bytes },

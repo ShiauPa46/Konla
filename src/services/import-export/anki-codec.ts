@@ -39,6 +39,16 @@ async function getSqlEngine() {
       try {
         const wasmMod = await import('sql.js/dist/sql-wasm.wasm?url');
         const wasmUrl = wasmMod.default;
+        // Fetch raw bytes to bypass WebAssembly.instantiateStreaming MIME-type failures on Capacitor Android WebViewLocalServer
+        try {
+          const response = await fetch(wasmUrl);
+          if (response.ok) {
+            const wasmBinary = await response.arrayBuffer();
+            return initSqlJs({ wasmBinary });
+          }
+        } catch {
+          // Fall through to locateFile
+        }
         return initSqlJs({
           locateFile: () => wasmUrl,
         });
@@ -46,6 +56,9 @@ async function getSqlEngine() {
         return initSqlJs();
       }
     })();
+    sqlModulePromise.catch(() => {
+      sqlModulePromise = null;
+    });
   }
   return sqlModulePromise;
 }

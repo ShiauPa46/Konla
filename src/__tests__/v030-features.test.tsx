@@ -1,12 +1,15 @@
+import { zipSync } from 'fflate';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppShell } from '@/components/layout/AppShell';
 import { MorphologyRelationPanel } from '@/components/lexicon/MorphologyRelationPanel';
+import { ImportExportDialog } from '@/components/workspace/ImportExportDialog';
 import { getChangelogEntries } from '@/data/changelog';
 import { KONLA_EXAMPLE_DATASET } from '@/domain/example-data';
 import { inferFontMimeType } from '@/lib/custom-font-loader';
+import { compareSemverTags, GITHUB_LATEST_RELEASE_URL } from '@/lib/pwa-update';
 import { dispatchBackPress, registerBackHandler } from '@/platform/back-handler';
 import { LexiconShellPage } from '@/pages/LexiconShellPage';
 import { SettingsPage } from '@/pages/SettingsPage';
@@ -244,5 +247,55 @@ describe('v0.3.0-alpha Core Features & Fixes', () => {
       { mode: 'merge', targetProjectId: targetProject.id }
     );
     expect(summary.entriesImported).toBe(4);
+  });
+
+  it('sniffs extensionless ZIP archives (xlsx/apkg/zip) and renders inline CSV/TSV export buttons', async () => {
+    const fakeXlsx = zipSync({ 'xl/workbook.xml': new Uint8Array([60, 63, 120, 109, 108]) });
+    const fakeApkg = zipSync({ 'collection.anki2': new Uint8Array([83, 81, 76, 105, 116, 101]) });
+    const fakeKonlaZip = zipSync({ 'project.json': new Uint8Array([123, 125]) });
+
+    expect(detectImportFormat('document', fakeXlsx)).toBe('xlsx');
+    expect(detectImportFormat('deck_content_uri', fakeApkg)).toBe('apkg');
+    expect(detectImportFormat('backup_no_ext', fakeKonlaZip)).toBe('zip');
+
+    const repo = new InMemoryLexiconRepository();
+    await repo.importWorkspace(KONLA_EXAMPLE_DATASET, 'replace');
+    await repo.setSetting('workspace.activeProjectId', 'proj_tarkha');
+    setLexiconRepository(repo);
+    await useWorkspaceStore.getState().bootstrap(true);
+
+    render(<ImportExportDialog open onOpenChange={() => {}} defaultTab="export" />);
+    expect(await screen.findByRole('button', { name: 'CSV (.csv)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'TSV (.tsv)' })).toBeInTheDocument();
+    expect(screen.queryByText(/改以制表符分隔/)).not.toBeInTheDocument();
+  });
+
+  it('compares semver tags accurately and recommends APK download on Android web browsers', async () => {
+    expect(compareSemverTags('v0.3.0', 'v0.3.0-alpha')).toBeGreaterThan(0);
+    expect(compareSemverTags('v0.3.1-alpha', 'v0.3.0-alpha')).toBeGreaterThan(0);
+    expect(compareSemverTags('v0.4.0', 'v0.3.9')).toBeGreaterThan(0);
+    expect(compareSemverTags('v0.3.0-alpha', '0.3.0-alpha')).toBe(0);
+    expect(compareSemverTags('v0.2.0-alpha', 'v0.3.0-alpha')).toBeLessThan(0);
+
+    const originalUa = navigator.userAgent;
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Linux; Android 14; KB2000) AppleWebKit/537.36 Mobile Safari/537.36',
+      configurable: true,
+    });
+    try {
+      const repo = new InMemoryLexiconRepository();
+      renderAt('/settings', repo);
+      const banner = await screen.findByRole('region', { name: 'Android APK 下载推荐' });
+      expect(banner).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: '下载 APK' })).toHaveAttribute(
+        'href',
+        GITHUB_LATEST_RELEASE_URL
+      );
+    } finally {
+      Object.defineProperty(navigator, 'userAgent', {
+        value: originalUa,
+        configurable: true,
+      });
+    }
   });
 });

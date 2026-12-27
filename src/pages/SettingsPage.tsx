@@ -28,7 +28,7 @@ import { isChristmasSeason, isFestivalSeason } from '@/data/greetings';
 import { EXAMPLE_PROJECT_IDS } from '@/domain/example-data';
 import { SUPPORTED_LOCALES, useI18n, type AppLocale } from '@/i18n';
 import { usePwaInstall } from '@/lib/pwa-install';
-import { usePwaUpdateStore } from '@/lib/pwa-update';
+import { GITHUB_LATEST_RELEASE_URL, usePwaUpdateStore } from '@/lib/pwa-update';
 import { isCapacitorNative } from '@/platform';
 import { useThemeStore, UI_SCALE_MAX, UI_SCALE_MIN } from '@/stores/theme-store';
 import { useUiStore } from '@/stores/ui-store';
@@ -54,10 +54,17 @@ export function SettingsPage() {
   } = useWorkspaceStore();
 
   const { uiScaleMode, uiScale, setUiScaleSystem, setUiScale } = useThemeStore();
-  const { isInstalled, canPromptInstall, isIosSafari, promptInstall } = usePwaInstall();
+  const {
+    isInstalled,
+    canPromptInstall,
+    isIosSafari,
+    isAndroidBrowser,
+    promptInstall,
+  } = usePwaInstall();
   const {
     needRefresh,
     checking,
+    latestVersion,
     status: updateStatus,
     checkForUpdate,
     applyUpdate,
@@ -394,22 +401,26 @@ export function SettingsPage() {
             {messages.settings.aboutDescription}
           </p>
 
-          {/* Check for Updates Row (Web / PWA only) */}
-          {!isNative ? (
-            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-tint)] bg-[var(--surface-card)] px-4 py-3 text-[0.7813rem]">
-              <div className="flex min-w-0 items-center gap-2 text-ink-secondary">
-                <RefreshCw
-                  className={`size-4 shrink-0 text-[var(--color-primary)] ${checking ? 'animate-spin' : ''}`}
-                  aria-hidden="true"
-                />
-                <span className="min-w-0">
-                  {needRefresh
-                    ? messages.settings.updateReadyHint
+          {/* Check for Updates Row (Web / PWA + Capacitor Android via GitHub Releases) */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-tint)] bg-[var(--surface-card)] px-4 py-3 text-[0.7813rem]">
+            <div className="flex min-w-0 items-center gap-2 text-ink-secondary">
+              <RefreshCw
+                className={`size-4 shrink-0 text-[var(--color-primary)] ${checking ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span className="min-w-0">
+                {needRefresh
+                  ? isNative && latestVersion
+                    ? messages.settings.nativeUpdateReadyHint(latestVersion)
+                    : messages.settings.updateReadyHint
+                  : updateStatus === 'error'
+                    ? messages.settings.updateErrorHint
                     : updateStatus === 'up-to-date'
                       ? messages.settings.upToDateHint
                       : `${messages.settings.checkUpdateButton} · ${APP_VERSION}`}
-                </span>
-              </div>
+              </span>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
               {needRefresh ? (
                 <Button
                   type="button"
@@ -417,7 +428,7 @@ export function SettingsPage() {
                   size="sm"
                   onClick={() => void applyUpdate()}
                 >
-                  {messages.shell.updateNowButton}
+                  {isNative ? messages.shell.downloadApkButton : messages.shell.updateNowButton}
                 </Button>
               ) : (
                 <Button
@@ -430,6 +441,25 @@ export function SettingsPage() {
                   {checking ? messages.settings.checkingUpdate : messages.settings.checkUpdateButton}
                 </Button>
               )}
+              {isNative && updateStatus === 'error' ? (
+                <Button variant="ghost" size="sm" asChild>
+                  <a href={GITHUB_LATEST_RELEASE_URL} target="_blank" rel="noreferrer">
+                    {messages.settings.openReleasesButton}
+                  </a>
+                </Button>
+              ) : null}
+            </div>
+          </div>
+
+          {!isNative && isAndroidBrowser ? (
+            <div className="flex flex-wrap items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-tint)] bg-[var(--surface-card)] px-4 py-3 text-[0.7813rem] text-ink-secondary">
+              <Download className="size-4 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
+              <span className="min-w-0 flex-1">{messages.settings.androidApkPrompt}</span>
+              <Button variant="filled" size="sm" asChild>
+                <a href={GITHUB_LATEST_RELEASE_URL} target="_blank" rel="noreferrer">
+                  {messages.settings.androidApkButton}
+                </a>
+              </Button>
             </div>
           ) : null}
 

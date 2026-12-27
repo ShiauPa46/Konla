@@ -1,3 +1,4 @@
+import { unzipSync } from 'fflate';
 import { createBlankProject } from '@/domain/project-factory';
 import type { LexiconRepository, ProjectAssetRecord } from '@/repositories/lexicon-repository';
 import { parseAnkiPackage, serializeProjectToAnkiPackage } from './anki-codec';
@@ -21,7 +22,64 @@ export * from './konla-archive';
 export * from './lift-codec';
 export * from './types';
 
-export function detectImportFormat(filename: string): ImportFormat | null {
+/**
+ * 可靠读取 File 字节（优先 arrayBuffer，失败时回退 FileReader，兼容部分 Android WebView/SAF 句柄）。
+ */
+export async function readFileBytes(file: File): Promise<Uint8Array> {
+  if (typeof file.arrayBuffer === 'function') {
+    try {
+      const buf = await file.arrayBuffer();
+      return new Uint8Array(buf);
+    } catch {
+      // Fall back to FileReader below
+    }
+  }
+  return new Promise<Uint8Array>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (reader.result instanceof ArrayBuffer) {
+        resolve(new Uint8Array(reader.result));
+      } else {
+        reject(new Error('无法读取文件内容。'));
+      }
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('无法读取文件内容。'));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function sniffZipImportFormat(bytes: Uint8Array): ImportFormat | null {
+  if (
+    bytes.byteLength < 4 ||
+    bytes[0] !== 0x50 ||
+    bytes[1] !== 0x4b ||
+    (bytes[2] !== 0x03 && bytes[2] !== 0x05 && bytes[2] !== 0x07)
+  ) {
+    return null;
+  }
+  try {
+    const archive = unzipSync(bytes);
+    const names = Object.keys(archive);
+    if (names.some((n) => n === 'xl/workbook.xml' || n.startsWith('xl/worksheets/'))) {
+      return 'xlsx';
+    }
+    if (
+      names.some(
+        (n) => n === 'collection.anki21b' || n === 'collection.anki21' || n === 'collection.anki2'
+      )
+    ) {
+      return 'apkg';
+    }
+    if (names.some((n) => n === 'project.json' || n === 'manifest.json')) {
+      return 'zip';
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function detectImportFormat(filename: string, bytes?: Uint8Array): ImportFormat | null {
   const lower = filename.trim().toLowerCase();
   if (lower.endsWith('.zip')) return 'zip';
   if (lower.endsWith('.konla')) return 'konla';
@@ -31,6 +89,7 @@ export function detectImportFormat(filename: string): ImportFormat | null {
   if (lower.endsWith('.xlsx')) return 'xlsx';
   if (lower.endsWith('.apkg')) return 'apkg';
   if (lower.endsWith('.lift') || lower.endsWith('.xml')) return 'lift';
+  if (bytes) return sniffZipImportFormat(bytes);
   return null;
 }
 
@@ -160,7 +219,7 @@ export async function importIntoRepository(
   input: { filename: string; bytes: Uint8Array },
   options: ImportExecutionOptions
 ): Promise<ImportExecutionSummary> {
-  const format = detectImportFormat(input.filename);
+  const format = detectImportFormat(input.filename, input.bytes);
   if (!format) {
     throw new Error(
       '不支持的文件后缀，请选择 .zip、.konla、.json、.csv、.tsv、.xlsx、.apkg 或 .lift 文件。'

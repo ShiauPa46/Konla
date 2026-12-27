@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isAndroidUserAgent } from '@/lib/device';
 import { isCapacitorNative } from '@/platform/env';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -41,6 +42,7 @@ export interface PwaInstallState {
   isInstalled: boolean;
   canPromptInstall: boolean;
   isIosSafari: boolean;
+  isAndroidBrowser: boolean;
   dismissed: boolean;
   promptInstall: () => Promise<'accepted' | 'dismissed' | 'unavailable'>;
   dismissBanner: () => void;
@@ -54,6 +56,9 @@ export function usePwaInstall(): PwaInstallState {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState<boolean>(checkIsStandalone);
   const [isIosSafari] = useState<boolean>(checkIsIosSafari);
+  const [isAndroidBrowser] = useState<boolean>(
+    () => !isCapacitorNative() && isAndroidUserAgent()
+  );
   const [dismissed, setDismissed] = useState<boolean>(readInitialDismissed);
 
   useEffect(() => {
@@ -114,6 +119,7 @@ export function usePwaInstall(): PwaInstallState {
     isInstalled,
     canPromptInstall: Boolean(deferredPrompt),
     isIosSafari,
+    isAndroidBrowser,
     dismissed,
     promptInstall,
     dismissBanner,

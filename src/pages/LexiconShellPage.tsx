@@ -598,14 +598,9 @@ export function LexiconShellPage() {
   ];
 
   return (
-    <div className="konla-page-enter flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Compact Workspace Sub-toolbar (hidden on mobile when viewing secondary entry editor) */}
-      <div
-        className={cn(
-          'shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[var(--line-hairline)] bg-[var(--surface-card)] px-4 py-3 sm:px-6',
-          mobileView === 'editor' ? 'hidden md:flex' : 'flex'
-        )}
-      >
+    <div className="konla-page-enter relative flex min-h-0 flex-1 flex-col overflow-hidden">
+      {/* Desktop Workspace Sub-toolbar (hidden on mobile; mobile uses compact view toggle & FAB) */}
+      <div className="hidden shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[var(--line-hairline)] bg-[var(--surface-card)] px-4 py-3 sm:px-6 md:flex">
         <div className="flex min-w-0 items-center gap-2.5">
           <BookMarked className="size-4.5 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
           {projects.length > 1 ? (
@@ -759,7 +754,7 @@ export function LexiconShellPage() {
               </Button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex items-center justify-between gap-1.5">
               <SegmentedControl<StatusFilter>
                 ariaLabel={messages.lexicon.filterStatusAria}
                 value={statusFilter}
@@ -771,6 +766,44 @@ export function LexiconShellPage() {
                   { value: 'complete', label: messages.entryStatus.complete },
                 ]}
               />
+
+              {/* Compact icon-only List / Table toggle on mobile */}
+              <div
+                role="group"
+                aria-label={messages.lexicon.switchViewAria}
+                className="inline-flex shrink-0 items-center gap-0.5 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)] p-0.5 md:hidden"
+              >
+                <button
+                  type="button"
+                  aria-label={messages.lexicon.viewList}
+                  title={messages.lexicon.viewList}
+                  aria-pressed={viewMode === 'list'}
+                  onClick={() => setViewMode('list')}
+                  className={cn(
+                    'inline-flex size-7 cursor-pointer items-center justify-center rounded-[6px] transition-colors',
+                    viewMode === 'list'
+                      ? 'bg-[var(--surface-card)] text-[var(--color-primary)] shadow-[var(--shadow-xs)]'
+                      : 'text-ink-muted hover:text-ink'
+                  )}
+                >
+                  <LayoutList className="size-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={messages.lexicon.viewTable}
+                  title={messages.lexicon.viewTable}
+                  aria-pressed={viewMode === 'table'}
+                  onClick={() => setViewMode('table')}
+                  className={cn(
+                    'inline-flex size-7 cursor-pointer items-center justify-center rounded-[6px] transition-colors',
+                    viewMode === 'table'
+                      ? 'bg-[var(--surface-card)] text-[var(--color-primary)] shadow-[var(--shadow-xs)]'
+                      : 'text-ink-muted hover:text-ink'
+                  )}
+                >
+                  <Table2 className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-3 gap-1.5">
@@ -801,7 +834,7 @@ export function LexiconShellPage() {
           {viewMode === 'list' ? (
             <div
               data-testid="lexicon-list-scroll"
-              className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5"
+              className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5 pb-24 md:pb-3.5"
             >
               {visibleEntries.length === 0 ? (
                 <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--line-hairline)] p-4 text-center text-[0.8125rem] text-ink-muted">
@@ -840,7 +873,7 @@ export function LexiconShellPage() {
               )}
             </div>
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden pb-20 md:pb-0">
               <LexiconDataTable
                 entries={visibleEntries}
                 project={activeProject}
@@ -1043,6 +1076,18 @@ export function LexiconShellPage() {
           )}
         </section>
       </div>
+
+      {mobileView === 'list' ? (
+        <button
+          type="button"
+          aria-label={messages.lexicon.newEntry}
+          title={messages.lexicon.newEntry}
+          onClick={() => void handleCreateEntry()}
+          className="absolute right-4 bottom-4 z-30 inline-flex size-14 cursor-pointer items-center justify-center rounded-[16px] bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-[var(--shadow-lg)] transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] md:hidden"
+        >
+          <Plus className="size-6" strokeWidth={2.25} aria-hidden="true" />
+        </button>
+      ) : null}
 
       <ImportExportDialog open={importExportOpen} onOpenChange={setImportExportOpen} />
 

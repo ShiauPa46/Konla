@@ -127,7 +127,7 @@ describe('v0.1.0-alpha Fixes, Layout & Release Checks', () => {
 
     renderRoute('/lexicon', repo);
 
-    await user.click(await screen.findByRole('button', { name: '新建词条' }));
+    await user.click((await screen.findAllByRole('button', { name: '新建词条' }))[0]!);
     const ipaInput = await screen.findByPlaceholderText('输入IPA音标');
     expect(ipaInput).toBeInTheDocument();
 

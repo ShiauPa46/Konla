@@ -131,7 +131,7 @@ function splitPosTokens(raw: string): string[] {
  * 解析 .xlsx 文件并返回各工作表的表头、预览行与智能列映射建议。
  */
 export async function inspectExcelWorkbook(bytes: Uint8Array): Promise<ExcelWorkbookInspection> {
-  const { default: readXlsxFile } = await import('read-excel-file/browser');
+  const { default: readXlsxFile } = await import('read-excel-file/universal-single-thread');
   const rawSheets = await readXlsxFile(bytes);
 
   const sheets: ExcelSheetInspection[] = rawSheets.map((sheet) => {
@@ -184,7 +184,7 @@ export async function parseExcelWorkbook(
   unknownColumns: string[];
   warnings: string[];
 }> {
-  const { default: readXlsxFile } = await import('read-excel-file/browser');
+  const { default: readXlsxFile } = await import('read-excel-file/universal-single-thread');
   const rawSheets = await readXlsxFile(bytes);
   if (rawSheets.length === 0) {
     throw new Error('Excel 文件不包含任何工作表。');

@@ -72,8 +72,8 @@ describe('Phase 3 Core Screens & Full Editors', () => {
     expect(await screen.findByText('附加导入字段')).toBeInTheDocument();
     expect(screen.getByText(/词形与文字系统/)).toBeInTheDocument();
 
-    // Switch to Database Table view
-    await user.click(screen.getByRole('button', { name: '数据表' }));
+    // Switch to Database Table view (desktop sub-toolbar or mobile compact icon switcher)
+    await user.click(screen.getAllByRole('button', { name: '数据表' })[0]!);
     const table = await screen.findByRole('table');
     const headwordHeader = within(table).getByRole('columnheader', { name: /词头 \/ IPA/ });
     expect(headwordHeader).toHaveAttribute('aria-sort', 'ascending');

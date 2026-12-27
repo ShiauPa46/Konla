@@ -25,7 +25,7 @@ import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { useIsMobilePhoneUA } from '@/lib/device';
 import { usePwaInstall } from '@/lib/pwa-install';
-import { usePwaUpdateStore } from '@/lib/pwa-update';
+import { GITHUB_LATEST_RELEASE_URL, usePwaUpdateStore } from '@/lib/pwa-update';
 import {
   bindNativeBackButtonListener,
   isCapacitorNative,
@@ -53,7 +53,13 @@ export function AppShell() {
   const toastMessage = useUiStore((state) => state.toastMessage);
   const showToast = useUiStore((state) => state.showToast);
   const lastRootBackAtRef = useRef(0);
-  const { needRefresh, init: initPwaUpdate, applyUpdate, dismissUpdate } = usePwaUpdateStore();
+  const {
+    needRefresh,
+    latestVersion,
+    init: initPwaUpdate,
+    applyUpdate,
+    dismissUpdate,
+  } = usePwaUpdateStore();
   const {
     initialized,
     loading,
@@ -67,8 +73,15 @@ export function AppShell() {
   } = useWorkspaceStore();
 
   const isPhoneUA = useIsMobilePhoneUA();
-  const { isInstalled, canPromptInstall, isIosSafari, dismissed, promptInstall, dismissBanner } =
-    usePwaInstall();
+  const {
+    isInstalled,
+    canPromptInstall,
+    isIosSafari,
+    isAndroidBrowser,
+    dismissed,
+    promptInstall,
+    dismissBanner,
+  } = usePwaInstall();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readInitialSidebarCollapsed);
   const [projectPopoverOpen, setProjectPopoverOpen] = useState(false);
@@ -138,8 +151,14 @@ export function AppShell() {
   ];
 
   const activeProject = projects.find((project) => project.id === activeProjectId) ?? null;
+  const isNative = isCapacitorNative();
+  const showAndroidApkBanner = !isNative && isAndroidBrowser && !dismissed;
   const showInstallBanner =
-    !isCapacitorNative() && !isInstalled && !dismissed && (canPromptInstall || isIosSafari);
+    !isNative &&
+    !showAndroidApkBanner &&
+    !isInstalled &&
+    !dismissed &&
+    (canPromptInstall || isIosSafari);
 
   const projectOptions = projects.map((project) => ({
     value: project.id,
@@ -466,16 +485,24 @@ export function AppShell() {
           tabIndex={-1}
           className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden focus:outline-none"
         >
-          {/* PWA Instant Update Banner */}
+          {/* PWA / Native Android Update Banner */}
           {needRefresh ? (
             <div
               role="status"
-              aria-label={messages.shell.updateAvailableBanner}
+              aria-label={
+                isNative && latestVersion
+                  ? messages.shell.nativeUpdateAvailableBanner(latestVersion)
+                  : messages.shell.updateAvailableBanner
+              }
               className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--color-primary)]/35 bg-[var(--color-primary-container)] px-4 py-2.5 text-[var(--color-on-primary-container)] sm:px-6"
             >
               <div className="flex min-w-0 items-center gap-2 text-[0.8125rem] font-medium">
                 <RefreshCw className="size-4 shrink-0" aria-hidden="true" />
-                <span className="min-w-0">{messages.shell.updateAvailableBanner}</span>
+                <span className="min-w-0">
+                  {isNative && latestVersion
+                    ? messages.shell.nativeUpdateAvailableBanner(latestVersion)
+                    : messages.shell.updateAvailableBanner}
+                </span>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 <Button
@@ -484,7 +511,7 @@ export function AppShell() {
                   size="sm"
                   onClick={() => void applyUpdate()}
                 >
-                  {messages.shell.updateNowButton}
+                  {isNative ? messages.shell.downloadApkButton : messages.shell.updateNowButton}
                 </Button>
                 <Button
                   type="button"
@@ -493,6 +520,38 @@ export function AppShell() {
                   onClick={dismissUpdate}
                 >
                   {messages.shell.dismissUpdate}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          {showAndroidApkBanner ? (
+            <div
+              role="region"
+              aria-label="Android APK 下载推荐"
+              className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-tint)] bg-[var(--surface-subtle)] px-4 py-2.5 sm:px-6"
+            >
+              <div className="flex min-w-0 items-center gap-2 text-[0.8125rem] text-ink">
+                <Download
+                  className="size-4 shrink-0 text-[var(--color-primary)]"
+                  aria-hidden="true"
+                />
+                <span className="min-w-0">{messages.shell.androidApkBanner}</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Button variant="tonal" size="sm" asChild>
+                  <a href={GITHUB_LATEST_RELEASE_URL} target="_blank" rel="noreferrer">
+                    {messages.shell.getAndroidApkButton}
+                  </a>
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={messages.shell.closeInstallBanner}
+                  onClick={dismissBanner}
+                >
+                  <X className="size-4" aria-hidden="true" />
                 </Button>
               </div>
             </div>

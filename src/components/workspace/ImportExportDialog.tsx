@@ -18,16 +18,18 @@ import { AlertBanner } from '@/components/ui/StatusFeedback';
 import { Switch } from '@/components/ui/Switch';
 import { SegmentedControl, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { useI18n } from '@/i18n';
-import { saveOrShareExportFile } from '@/platform';
+import { isCapacitorNative, saveOrShareExportFile } from '@/platform';
 import type { ImportWorkspaceMode } from '@/repositories/lexicon-repository';
 import {
   detectImportFormat,
   inspectAnkiPackage,
   inspectExcelWorkbook,
+  readFileBytes,
   type AnkiPackageInspection,
   type ExcelWorkbookInspection,
   type ExportFormat,
   type ImportExecutionSummary,
+  type ImportFormat,
   type TabularTargetField,
 } from '@/services/import-export';
 import { useWorkspaceStore } from '@/stores/workspace-store';
@@ -59,6 +61,7 @@ export function ImportExportDialog({
   const [exportError, setExportError] = useState<string | null>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [detectedFormat, setDetectedFormat] = useState<ImportFormat | null>(null);
   const [importMode, setImportMode] = useState<ImportWorkspaceMode>('merge');
   const [importTargetMode, setImportTargetMode] = useState<string>(
     activeProjectId ?? '__new__'
@@ -78,7 +81,9 @@ export function ImportExportDialog({
   const [importSummary, setImportSummary] = useState<ImportExecutionSummary | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
 
-  const detectedFormat = selectedFile ? detectImportFormat(selectedFile.name) : null;
+  const useUnrestrictedFilePicker =
+    isCapacitorNative() ||
+    (typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent));
 
   const mappingOptions: Array<{ value: TabularTargetField; label: string }> = [
     { value: 'ignore', label: messages.importExport.mapIgnore },
@@ -128,25 +133,33 @@ export function ImportExportDialog({
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
     setSelectedFile(file);
+    setDetectedFormat(file ? detectImportFormat(file.name) : null);
     setImportSummary(null);
     setImportError(null);
     resetInspections();
     if (!file) return;
 
-    const fmt = detectImportFormat(file.name);
-    if (fmt !== 'xlsx' && fmt !== 'apkg') return;
+    let bytes: Uint8Array | null = null;
+    let fmt = detectImportFormat(file.name);
 
-    setInspecting(true);
     try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (!fmt || fmt === 'xlsx' || fmt === 'apkg') {
+        bytes = await readFileBytes(file);
+        fmt = detectImportFormat(file.name, bytes);
+        setDetectedFormat(fmt);
+      }
+      if (fmt !== 'xlsx' && fmt !== 'apkg') return;
+
+      setInspecting(true);
+      const payload = bytes ?? (await readFileBytes(file));
       if (fmt === 'xlsx') {
-        const info = await inspectExcelWorkbook(bytes);
+        const info = await inspectExcelWorkbook(payload);
         setExcelInspection(info);
         setExcelSheetName(info.suggestedSheetName);
         const sheet = info.sheets.find((s) => s.name === info.suggestedSheetName) ?? info.sheets[0];
         if (sheet) setExcelMapping(sheet.suggestedMapping);
       } else if (fmt === 'apkg') {
-        const info = await inspectAnkiPackage(bytes);
+        const info = await inspectAnkiPackage(payload);
         setAnkiInspection(info);
         setAnkiModelId(info.suggestedModelId);
         const model = info.models.find((m) => m.id === info.suggestedModelId) ?? info.models[0];
@@ -183,6 +196,7 @@ export function ImportExportDialog({
       });
       setImportSummary(summary);
       setSelectedFile(null);
+      setDetectedFormat(null);
       resetInspections();
     } catch (err) {
       setImportError(
@@ -320,22 +334,39 @@ export function ImportExportDialog({
                     </div>
                   </button>
 
-                  <button
-                    type="button"
-                    disabled={!activeProject || exportingFormat !== null}
-                    onClick={() => void handleExport('csv')}
-                    className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border border-[var(--line-hairline)] bg-[var(--surface-card)] p-3 text-left transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--surface-hover)] disabled:opacity-50"
-                  >
+                  <div className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--line-hairline)] bg-[var(--surface-card)] p-3 text-left">
                     <FileSpreadsheet className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden="true" />
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <span className="block text-[0.8438rem] font-semibold text-ink">
                         {messages.importExport.csvTitle}
                       </span>
                       <p className="m-0 mt-0.5 text-[0.7188rem] text-ink-muted">
                         {messages.importExport.csvDesc}
                       </p>
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="tonal"
+                          size="sm"
+                          disabled={!activeProject || exportingFormat !== null}
+                          onClick={() => void handleExport('csv')}
+                          className="h-7 px-2.5 text-[0.75rem]"
+                        >
+                          CSV (.csv)
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outlined"
+                          size="sm"
+                          disabled={!activeProject || exportingFormat !== null}
+                          onClick={() => void handleExport('tsv')}
+                          className="h-7 px-2.5 text-[0.75rem]"
+                        >
+                          TSV (.tsv)
+                        </Button>
+                      </div>
                     </div>
-                  </button>
+                  </div>
 
                   <button
                     type="button"
@@ -372,20 +403,6 @@ export function ImportExportDialog({
                   </button>
                 </div>
 
-                {activeProject ? (
-                  <div className="flex justify-end">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={exportingFormat !== null}
-                      onClick={() => void handleExport('tsv')}
-                    >
-                      {messages.importExport.exportTsvHint(activeProject.code)}
-                    </Button>
-                  </div>
-                ) : null}
-
                 {exportMessage ? <AlertBanner tone="success" title={exportMessage} /> : null}
                 {exportError ? (
                   <AlertBanner
@@ -409,7 +426,11 @@ export function ImportExportDialog({
                     id={id}
                     aria-describedby={describedBy}
                     type="file"
-                    accept=".zip,.konla,.json,.csv,.tsv,.xlsx,.apkg,.lift,.xml"
+                    accept={
+                      useUnrestrictedFilePicker
+                        ? undefined
+                        : '.zip,.konla,.json,.csv,.tsv,.xlsx,.apkg,.lift,.xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/zip,application/octet-stream'
+                    }
                     onChange={(e) => void handleFileChange(e)}
                     className="block w-full cursor-pointer rounded-[var(--radius-sm)] border border-[var(--color-outline)] bg-[var(--surface-card)] px-3 py-2 text-[0.7813rem] text-ink file:mr-3 file:rounded-[var(--radius-xs)] file:border-0 file:bg-[var(--state-selected-bg)] file:px-2.5 file:py-1 file:text-[0.75rem] file:font-semibold file:text-[var(--color-primary)]"
                   />

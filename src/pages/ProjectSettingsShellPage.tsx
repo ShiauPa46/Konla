@@ -57,6 +57,7 @@ import type {
 } from '@/domain/types';
 import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
+import { isCapacitorNative } from '@/platform';
 import { sanitizeFontFamilyName } from '@/lib/custom-font-loader';
 import { saveOrShareExportFile } from '@/platform';
 import {
@@ -939,7 +940,12 @@ export function ProjectSettingsShellPage() {
                       </span>
                       <input
                         type="file"
-                        accept=".woff2,.woff,.ttf,.otf"
+                        accept={
+                          isCapacitorNative() ||
+                          (typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent))
+                            ? undefined
+                            : '.woff2,.woff,.ttf,.otf'
+                        }
                         onChange={(e) => void handleFontFileChange(e)}
                         className="sr-only"
                       />

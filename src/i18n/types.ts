@@ -55,6 +55,10 @@ export interface LocaleMessages {
     updateAvailableBanner: string;
     updateNowButton: string;
     dismissUpdate: string;
+    nativeUpdateAvailableBanner: (version: string) => string;
+    downloadApkButton: string;
+    androidApkBanner: string;
+    getAndroidApkButton: string;
     doubleBackExitHint: string;
   };
   theme: {
@@ -499,6 +503,11 @@ export interface LocaleMessages {
     checkingUpdate: string;
     upToDateHint: string;
     updateReadyHint: string;
+    nativeUpdateReadyHint: (version: string) => string;
+    updateErrorHint: string;
+    openReleasesButton: string;
+    androidApkPrompt: string;
+    androidApkButton: string;
     installPromptAvailable: string;
     installPromptIos: string;
     installPromptDesktop: string;
