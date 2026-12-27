@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import type { WordForm, WritingSystem } from '@/domain/types';
-import { zhCN } from '@/i18n/zh-CN';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
+import { sanitizeFontFamilyName } from '@/lib/custom-font-loader';
 
 export interface WordFormListProps {
   forms: WordForm[];
@@ -26,6 +27,7 @@ export function WordFormList({
   disabled = false,
   className,
 }: WordFormListProps) {
+  const { messages } = useI18n();
   const defaultWs = writingSystems[0];
 
   const handleAdd = () => {
@@ -52,20 +54,25 @@ export function WordFormList({
   return (
     <div className={cn('flex flex-col gap-2.5', className)}>
       {forms.length === 0 ? (
-        <p className="m-0 rounded-[var(--radius-sm)] border border-dashed border-[var(--line-hairline)] px-3 py-2.5 text-[12.5px] text-ink-muted">
-          当前词条暂无额外变体或异体书写形式。
+        <p className="m-0 rounded-[var(--radius-sm)] border border-dashed border-[var(--line-hairline)] px-3 py-2.5 text-[0.7813rem] text-ink-muted">
+          {messages.lexicon.wordFormEmpty}
         </p>
       ) : (
         <div className="flex flex-col gap-2">
           {forms.map((item, idx) => {
             const ws = writingSystems.find((w) => w.id === item.writingSystemId);
+            const wsFontStyle = ws?.fontFamily
+              ? {
+                  fontFamily: `"${sanitizeFontFamilyName(ws.fontFamily)}", var(--konla-font-conlang-custom)`,
+                }
+              : undefined;
             return (
               <div
                 key={item.id}
                 className="grid grid-cols-1 gap-2 rounded-[var(--radius-md)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/55 p-2.5 md:grid-cols-[170px_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
               >
                 <Select
-                  ariaLabel={`词形 ${idx + 1} 文字系统`}
+                  ariaLabel={messages.lexicon.wordFormScriptAria(idx + 1)}
                   value={item.writingSystemId}
                   disabled={disabled}
                   onValueChange={(wsId) => handleUpdate(item.id, { writingSystemId: wsId })}
@@ -76,11 +83,12 @@ export function WordFormList({
                 />
 
                 <Input
-                  aria-label={`词形 ${idx + 1} 书写形式`}
+                  aria-label={messages.lexicon.wordFormTextAria(idx + 1)}
                   value={item.form}
                   disabled={disabled}
                   dir={ws?.direction ?? 'ltr'}
-                  placeholder="书写形式，如 L·MN"
+                  placeholder={messages.lexicon.wordFormTextPlaceholder}
+                  style={wsFontStyle}
                   className="font-conlang-custom"
                   trailing={
                     ws?.direction === 'rtl' ? (
@@ -91,18 +99,18 @@ export function WordFormList({
                 />
 
                 <Input
-                  aria-label={`词形 ${idx + 1} 形态说明`}
+                  aria-label={messages.lexicon.wordFormLabelAria(idx + 1)}
                   value={item.label}
                   disabled={disabled}
-                  placeholder="标签，如 复数主格"
+                  placeholder={messages.lexicon.wordFormLabelPlaceholder}
                   onChange={(e) => handleUpdate(item.id, { label: e.target.value })}
                 />
 
                 <Input
-                  aria-label={`词形 ${idx + 1} 专属音标`}
+                  aria-label={messages.lexicon.wordFormIpaAria(idx + 1)}
                   value={item.ipa ?? ''}
                   disabled={disabled}
-                  placeholder="独立 IPA（可选）"
+                  placeholder={messages.lexicon.wordFormIpaPlaceholder}
                   className="font-ipa"
                   onChange={(e) => handleUpdate(item.id, { ipa: e.target.value })}
                 />
@@ -111,7 +119,7 @@ export function WordFormList({
                   variant="ghost"
                   size="icon"
                   disabled={disabled}
-                  aria-label={`删除词形 ${item.form || idx + 1}`}
+                  aria-label={messages.lexicon.removeWordFormAria(item.form || String(idx + 1))}
                   onClick={() => handleRemove(item.id)}
                 >
                   <Trash2 className="size-4 text-ink-muted hover:text-[var(--status-error)]" />
@@ -122,9 +130,9 @@ export function WordFormList({
         </div>
       )}
 
-      <div className="flex items-center justify-between">
-        <span className="text-[11.5px] text-ink-muted">
-          支持按项目配置的多套文字系统独立记录词形与方向（LTR / RTL）。
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[0.7188rem] text-ink-muted">
+          {messages.lexicon.wordFormHint}
         </span>
         <Button
           variant="tonal"
@@ -133,7 +141,7 @@ export function WordFormList({
           leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
           onClick={handleAdd}
         >
-          {zhCN.lexicon.addWordForm}
+          {messages.lexicon.addWordForm}
         </Button>
       </div>
     </div>

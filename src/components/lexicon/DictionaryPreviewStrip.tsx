@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/Badge';
 import type { LexicalEntry, PosCategory, WritingSystem } from '@/domain/types';
 import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
+import { sanitizeFontFamilyName } from '@/lib/custom-font-loader';
 import { IpaText } from './IpaText';
 
 export interface DictionaryPreviewStripProps {
@@ -31,14 +32,14 @@ export function DictionaryPreviewStrip({
 
   return (
     <div
-      aria-label="辞书实时排版预览"
+      aria-label={messages.lexicon.previewTitle}
       className={cn(
-        'rounded-[var(--radius-md)] border border-[var(--border-tint)] bg-[var(--surface-subtle)]/55 px-3.5 py-2.5',
+        'konla-selectable rounded-[var(--radius-md)] border border-[var(--border-tint)] bg-[var(--surface-subtle)]/55 px-3.5 py-2.5',
         className
       )}
     >
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-[var(--color-primary)] uppercase">
+        <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-semibold tracking-wide text-[var(--color-primary)] uppercase">
           <BookText className="size-3.5" aria-hidden="true" />
           <span>{messages.lexicon.previewTitle}</span>
         </span>
@@ -50,7 +51,14 @@ export function DictionaryPreviewStrip({
                 <span
                   key={form.id}
                   dir={ws?.direction ?? 'ltr'}
-                  className="font-conlang-custom rounded-[4px] border border-[var(--line-hairline)] bg-[var(--surface-card)] px-1.5 py-0.5 text-[11.5px] text-ink-secondary"
+                  style={
+                    ws?.fontFamily
+                      ? {
+                          fontFamily: `"${sanitizeFontFamilyName(ws.fontFamily)}", var(--konla-font-conlang-custom)`,
+                        }
+                      : undefined
+                  }
+                  className="font-conlang-custom rounded-[4px] border border-[var(--line-hairline)] bg-[var(--surface-card)] px-1.5 py-0.5 text-[0.7188rem] text-ink-secondary"
                 >
                   {form.form}
                 </span>
@@ -60,14 +68,14 @@ export function DictionaryPreviewStrip({
         ) : null}
       </div>
 
-      <div className="min-w-0 overflow-hidden text-[13.5px] leading-relaxed break-words [overflow-wrap:anywhere] text-ink">
-        <span className="font-headword text-[16.5px] font-bold text-ink">
-          {entry.headword || '未命名词头'}
+      <div className="min-w-0 overflow-hidden text-[0.8438rem] leading-relaxed break-words [overflow-wrap:anywhere] text-ink">
+        <span className="font-headword text-[1.0313rem] font-bold text-ink">
+          {entry.headword || messages.lexicon.unnamedEntry}
         </span>{' '}
-        {entry.ipa ? <IpaText value={entry.ipa} className="mr-1.5 text-[13.5px]" /> : null}
+        {entry.ipa ? <IpaText value={entry.ipa} className="mr-1.5 text-[0.8438rem]" /> : null}
         {posList.map((pos) => (
           <Badge key={pos.id} tone={pos.tone} className="mr-1.5 align-baseline">
-            <span className="font-mono-gloss text-[10.5px] font-medium">{pos.abbr}</span>
+            <span className="font-mono-gloss text-[0.6563rem] font-medium">{pos.abbr}</span>
           </Badge>
         ))}
 
@@ -79,7 +87,7 @@ export function DictionaryPreviewStrip({
               const mainGloss =
                 sense.glosses[primaryGlossLang] ??
                 Object.values(sense.glosses)[0] ??
-                '未填写释义';
+                messages.lexicon.noGlossYet;
               const subGloss =
                 secondaryGlossLang && sense.glosses[secondaryGlossLang]
                   ? sense.glosses[secondaryGlossLang]
@@ -89,12 +97,12 @@ export function DictionaryPreviewStrip({
               return (
                 <span key={sense.id} className="mr-2">
                   {entry.senses.length > 1 ? (
-                    <span className="font-display-slab mr-1 text-[12px] font-semibold text-[var(--color-primary)]">
+                    <span className="font-display-slab mr-1 text-[0.75rem] font-semibold text-[var(--color-primary)]">
                       {index + 1}.
                     </span>
                   ) : null}
                   {sense.semanticDomain ? (
-                    <span className="mr-1 text-[12px] text-ink-muted">
+                    <span className="mr-1 text-[0.75rem] text-ink-muted">
                       [{sense.semanticDomain}]
                     </span>
                   ) : null}
@@ -102,13 +110,13 @@ export function DictionaryPreviewStrip({
                   {subGloss ? (
                     <span
                       lang={secondaryGlossLang}
-                      className="ml-1 text-[12.5px] text-ink-secondary italic"
+                      className="ml-1 text-[0.7813rem] text-ink-secondary italic"
                     >
                       ({subGloss})
                     </span>
                   ) : null}
                   {firstExample?.text ? (
-                    <span className="ml-1.5 text-[12.5px] text-ink-muted">
+                    <span className="ml-1.5 text-[0.7813rem] text-ink-muted">
                       — <span className="font-headword italic">{firstExample.text}</span>
                     </span>
                   ) : null}

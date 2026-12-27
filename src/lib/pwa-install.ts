@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isAndroidUserAgent } from '@/lib/device';
+import { isCapacitorNative } from '@/platform/env';
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -9,6 +11,7 @@ interface BeforeInstallPromptEvent extends Event {
 const DISMISS_STORAGE_KEY = 'konla-pwa-install-dismissed';
 
 function checkIsStandalone(): boolean {
+  if (isCapacitorNative()) return true;
   if (typeof window === 'undefined') return false;
   const matchStandalone =
     typeof window.matchMedia === 'function' &&
@@ -39,6 +42,7 @@ export interface PwaInstallState {
   isInstalled: boolean;
   canPromptInstall: boolean;
   isIosSafari: boolean;
+  isAndroidBrowser: boolean;
   dismissed: boolean;
   promptInstall: () => Promise<'accepted' | 'dismissed' | 'unavailable'>;
   dismissBanner: () => void;
@@ -52,6 +56,9 @@ export function usePwaInstall(): PwaInstallState {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState<boolean>(checkIsStandalone);
   const [isIosSafari] = useState<boolean>(checkIsIosSafari);
+  const [isAndroidBrowser] = useState<boolean>(
+    () => !isCapacitorNative() && isAndroidUserAgent()
+  );
   const [dismissed, setDismissed] = useState<boolean>(readInitialDismissed);
 
   useEffect(() => {
@@ -112,6 +119,7 @@ export function usePwaInstall(): PwaInstallState {
     isInstalled,
     canPromptInstall: Boolean(deferredPrompt),
     isIosSafari,
+    isAndroidBrowser,
     dismissed,
     promptInstall,
     dismissBanner,

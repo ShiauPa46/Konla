@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/Badge';
 import type { EntryStatus, LexicalEntry, PosCategory, Tag, WritingSystem } from '@/domain/types';
 import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
+import { sanitizeFontFamilyName } from '@/lib/custom-font-loader';
 import { IpaText } from './IpaText';
 
 export interface EntryCardProps {
@@ -82,27 +83,34 @@ export function EntryCard({
                   e.stopPropagation();
                   onSelect(entry);
                 }}
-                className="font-headword max-w-full min-w-0 cursor-pointer text-left text-[17px] font-semibold tracking-tight break-all text-ink hover:text-[var(--color-primary)] focus-visible:rounded-[var(--radius-xs)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
+                className="font-headword max-w-full min-w-0 cursor-pointer text-left text-[1.0625rem] font-semibold tracking-tight break-all text-ink hover:text-[var(--color-primary)] focus-visible:rounded-[var(--radius-xs)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]"
               >
-                {entry.headword || '未命名词条'}
+                {entry.headword || messages.lexicon.unnamedEntry}
               </button>
             ) : (
-              <h3 className="m-0 max-w-full min-w-0 font-headword text-[17px] font-semibold tracking-tight break-all text-ink">
-                {entry.headword || '未命名词条'}
+              <h3 className="m-0 max-w-full min-w-0 font-headword text-[1.0625rem] font-semibold tracking-tight break-all text-ink">
+                {entry.headword || messages.lexicon.unnamedEntry}
               </h3>
             )}
 
             {entry.ipa ? (
-              <IpaText value={entry.ipa} className="max-w-full break-all text-[13px]" />
+              <IpaText value={entry.ipa} className="max-w-full break-all text-[0.8125rem]" />
             ) : null}
 
             {secondaryForm ? (
               <span
                 dir={secondaryWs?.direction ?? 'ltr'}
                 title={secondaryWs?.name ?? secondaryForm.label}
-                className="font-conlang-custom inline-flex max-w-full items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[11.5px] break-all text-ink-secondary"
+                style={
+                  secondaryWs?.fontFamily
+                    ? {
+                        fontFamily: `"${sanitizeFontFamilyName(secondaryWs.fontFamily)}", var(--konla-font-conlang-custom)`,
+                      }
+                    : undefined
+                }
+                className="font-conlang-custom inline-flex max-w-full items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[0.7188rem] break-all text-ink-secondary"
               >
-                <span className="font-mono-gloss shrink-0 text-[10px] font-medium uppercase text-ink-muted">
+                <span className="font-mono-gloss shrink-0 text-[0.625rem] font-medium uppercase text-ink-muted">
                   {secondaryWs?.code ?? 'ALT'}
                 </span>
                 <span className="min-w-0 break-all">{secondaryForm.form}</span>
@@ -114,7 +122,7 @@ export function EntryCard({
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {posList.map((pos) => (
                 <Badge key={pos.id} tone={pos.tone}>
-                  <span className="font-mono-gloss text-[11px] font-medium">{pos.abbr}</span>
+                  <span className="font-mono-gloss text-[0.6875rem] font-medium">{pos.abbr}</span>
                   <span className="opacity-85">{pos.name}</span>
                 </Badge>
               ))}
@@ -133,7 +141,11 @@ export function EntryCard({
               onToggleStar?.(entry);
             }}
             aria-pressed={entry.starred}
-            aria-label={entry.starred ? `取消收藏 ${entry.headword}` : `收藏 ${entry.headword}`}
+            aria-label={
+              entry.starred
+                ? messages.lexicon.unstarEntryAria(entry.headword)
+                : messages.lexicon.starEntryAria(entry.headword)
+            }
             className={cn(
               'inline-flex size-7 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] transition-colors',
               entry.starred
@@ -154,13 +166,13 @@ export function EntryCard({
       <div className="flex flex-col gap-0.5">
         <div className="flex items-baseline gap-2">
           {entry.senses.length > 1 ? (
-            <span className="font-display-slab text-[11.5px] font-semibold text-[var(--color-primary)]">
+            <span className="font-display-slab text-[0.7188rem] font-semibold text-[var(--color-primary)]">
               1/{entry.senses.length}
             </span>
           ) : null}
           <p
             lang={primaryGlossLang}
-            className="m-0 min-w-0 text-[13.5px] leading-snug break-words text-ink"
+            className="m-0 min-w-0 text-[0.8438rem] leading-snug break-words text-ink"
           >
             {primaryGloss}
           </p>
@@ -168,7 +180,7 @@ export function EntryCard({
         {secondaryGloss ? (
           <p
             lang={secondaryGlossLang}
-            className="m-0 min-w-0 text-[12px] break-words text-ink-secondary italic"
+            className="m-0 min-w-0 text-[0.75rem] break-words text-ink-secondary italic"
           >
             {secondaryGloss}
           </p>
@@ -185,7 +197,7 @@ export function EntryCard({
             ))}
           </div>
           {(firstSense?.examples.length ?? 0) > 0 ? (
-            <span className="inline-flex items-center gap-1 text-[11.5px] text-ink-muted">
+            <span className="inline-flex items-center gap-1 text-[0.7188rem] text-ink-muted">
               <BookOpen className="size-3" aria-hidden="true" />
               <span>{messages.lexicon.exampleCount(firstSense.examples.length)}</span>
             </span>

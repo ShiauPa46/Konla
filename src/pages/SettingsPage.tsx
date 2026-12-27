@@ -23,12 +23,14 @@ import { Select } from '@/components/ui/Select';
 import { Switch } from '@/components/ui/Switch';
 import { ThemeSwitcher } from '@/components/ui/ThemeSwitcher';
 import { ImportExportDialog } from '@/components/workspace/ImportExportDialog';
-import { APP_VERSION, CHANGELOG_ENTRIES } from '@/data/changelog';
+import { APP_VERSION, getChangelogEntries } from '@/data/changelog';
 import { isChristmasSeason, isFestivalSeason } from '@/data/greetings';
 import { EXAMPLE_PROJECT_IDS } from '@/domain/example-data';
 import { SUPPORTED_LOCALES, useI18n, type AppLocale } from '@/i18n';
 import { usePwaInstall } from '@/lib/pwa-install';
-import { usePwaUpdateStore } from '@/lib/pwa-update';
+import { GITHUB_LATEST_RELEASE_URL, usePwaUpdateStore } from '@/lib/pwa-update';
+import { isCapacitorNative } from '@/platform';
+import { useThemeStore, UI_SCALE_MAX, UI_SCALE_MIN } from '@/stores/theme-store';
 import { useUiStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
@@ -51,10 +53,18 @@ export function SettingsPage() {
     clearAllData,
   } = useWorkspaceStore();
 
-  const { isInstalled, canPromptInstall, isIosSafari, promptInstall } = usePwaInstall();
+  const { uiScaleMode, uiScale, setUiScaleSystem, setUiScale } = useThemeStore();
+  const {
+    isInstalled,
+    canPromptInstall,
+    isIosSafari,
+    isAndroidBrowser,
+    promptInstall,
+  } = usePwaInstall();
   const {
     needRefresh,
     checking,
+    latestVersion,
     status: updateStatus,
     checkForUpdate,
     applyUpdate,
@@ -66,9 +76,11 @@ export function SettingsPage() {
 
   const totalEntries = Object.values(entryCountsByProject).reduce((sum, n) => sum + n, 0);
   const hasExampleProjects = projects.some((p) => EXAMPLE_PROJECT_IDS.includes(p.id));
-  const latestRelease = CHANGELOG_ENTRIES[0];
+  const changelogEntries = getChangelogEntries(locale);
+  const latestRelease = changelogEntries[0];
   const inChristmasSeason = isChristmasSeason();
   const showSeasonalSection = isFestivalSeason();
+  const isNative = isCapacitorNative();
 
   const handleConfirmClear = async () => {
     setClearing(true);
@@ -83,7 +95,7 @@ export function SettingsPage() {
   return (
     <div className="konla-page-enter flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-8">
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-        <h1 className="m-0 flex items-center gap-2.5 font-serif text-[26px] font-bold tracking-tight text-ink sm:text-[30px]">
+        <h1 className="m-0 flex items-center gap-2.5 font-serif text-[1.625rem] font-bold tracking-tight text-ink sm:text-[1.875rem]">
           <Settings className="size-5 text-[var(--color-primary)]" aria-hidden="true" />
           <span>{messages.settings.title}</span>
         </h1>
@@ -91,7 +103,7 @@ export function SettingsPage() {
         {/* 1. 外观与字体（严格等距 divide-y 行布局，确保标签居中对齐） */}
         <Card variant="outlined" padding="none" className="overflow-hidden">
           <div className="border-b border-[var(--line-subtle)] px-5 py-4 sm:px-6">
-            <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
+            <h2 className="m-0 font-ui text-[0.9375rem] font-semibold text-ink">
               {messages.settings.appearanceTitle}
             </h2>
           </div>
@@ -99,7 +111,7 @@ export function SettingsPage() {
           <div className="divide-y divide-[var(--line-subtle)] px-5 sm:px-6">
             {/* 界面语言 */}
             <div className="flex flex-col gap-2.5 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <span className="text-[14px] font-medium text-ink">
+              <span className="text-[0.875rem] font-medium text-ink">
                 {messages.settings.interfaceLanguage}
               </span>
               <Select
@@ -116,22 +128,87 @@ export function SettingsPage() {
 
             {/* 界面主题 */}
             <div className="flex flex-col gap-2.5 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <span className="text-[14px] font-medium text-ink">
+              <span className="text-[0.875rem] font-medium text-ink">
                 {messages.settings.themeLabel}
               </span>
               <ThemeSwitcher variant="tri-state" />
             </div>
 
+            {/* 界面尺寸 / 缩放 */}
+            <div className="flex flex-col gap-3 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="block text-[0.875rem] font-medium text-ink">
+                    {messages.settings.uiScaleLabel}
+                  </span>
+                  <span className="block text-[0.75rem] text-ink-muted">
+                    {messages.settings.uiScaleHint}
+                  </span>
+                </div>
+                <Badge variant="mist">
+                  {uiScaleMode === 'system'
+                    ? messages.settings.uiScaleSystem
+                    : messages.settings.uiScaleCustomValue(Math.round(uiScale * 100))}
+                </Badge>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={uiScaleMode === 'system' ? 'filled' : 'outlined'}
+                  onClick={setUiScaleSystem}
+                >
+                  {messages.settings.uiScaleSystem}
+                </Button>
+                {[
+                  { value: 0.9, label: `${messages.settings.uiScaleCompact} 90%` },
+                  { value: 1, label: `${messages.settings.uiScaleStandard} 100%` },
+                  { value: 1.1, label: `${messages.settings.uiScaleComfortable} 110%` },
+                  { value: 1.25, label: `${messages.settings.uiScaleLarge} 125%` },
+                ].map((preset) => {
+                  const active =
+                    uiScaleMode === 'custom' && Math.abs(uiScale - preset.value) < 0.005;
+                  return (
+                    <Button
+                      key={preset.value}
+                      type="button"
+                      size="sm"
+                      variant={active ? 'filled' : 'outlined'}
+                      onClick={() => setUiScale(preset.value)}
+                    >
+                      {preset.label}
+                    </Button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-[0.7188rem] text-ink-muted">85%</span>
+                <input
+                  type="range"
+                  aria-label={messages.settings.uiScaleLabel}
+                  min={UI_SCALE_MIN}
+                  max={UI_SCALE_MAX}
+                  step={0.05}
+                  value={uiScale}
+                  onChange={(e) => setUiScale(Number(e.target.value))}
+                  className="h-2 flex-1 cursor-pointer accent-[var(--color-primary)]"
+                />
+                <span className="font-mono text-[0.7188rem] text-ink-muted">130%</span>
+              </div>
+            </div>
+
             {/* 词头字体 */}
             <div className="space-y-3 py-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[14px] font-medium text-ink">
+                <span className="text-[0.875rem] font-medium text-ink">
                   {messages.settings.headwordFontLabel}
                 </span>
                 <HeadwordFontSwitcher />
               </div>
               <div className="rounded-[var(--radius-md)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/55 px-4 py-3">
-                <span className="font-headword text-[16px] font-semibold text-ink">
+                <span className="font-headword text-[1rem] font-semibold text-ink">
                   myosótë · lúmen · *luH- · Narvëa · Тарха · қалма · сүрүт
                 </span>
               </div>
@@ -144,7 +221,7 @@ export function SettingsPage() {
           <Card variant="outlined" padding="none" className="overflow-hidden">
             <div className="flex items-center gap-2 border-b border-[var(--line-subtle)] px-5 py-4 sm:px-6">
               <Snowflake className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
-              <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
+              <h2 className="m-0 font-ui text-[0.9375rem] font-semibold text-ink">
                 {messages.settings.seasonalSectionTitle}
               </h2>
             </div>
@@ -152,10 +229,10 @@ export function SettingsPage() {
             <div className="divide-y divide-[var(--line-subtle)] px-5 sm:px-6">
               <div className="flex items-center justify-between gap-4 py-4">
                 <div className="min-w-0">
-                  <span className="block text-[14px] font-medium text-ink">
+                  <span className="block text-[0.875rem] font-medium text-ink">
                     {messages.seasonal.enableGreeting}
                   </span>
-                  <span className="block text-[12px] text-ink-muted">
+                  <span className="block text-[0.75rem] text-ink-muted">
                     {messages.settings.seasonalGreetingDesc}
                   </span>
                 </div>
@@ -170,10 +247,10 @@ export function SettingsPage() {
                 <>
                   <div className="flex items-center justify-between gap-4 py-4">
                     <div className="min-w-0">
-                      <span className="block text-[14px] font-medium text-ink">
+                      <span className="block text-[0.875rem] font-medium text-ink">
                         {messages.settings.christmasLabel}
                       </span>
-                      <span className="block text-[12px] text-ink-muted">
+                      <span className="block text-[0.75rem] text-ink-muted">
                         {messages.settings.christmasDesc}
                       </span>
                     </div>
@@ -185,7 +262,7 @@ export function SettingsPage() {
                   </div>
 
                   <div className="flex items-center justify-between gap-4 py-4">
-                    <span className="text-[14px] font-medium text-ink">
+                    <span className="text-[0.875rem] font-medium text-ink">
                       {messages.settings.christmasSnowLabel}
                     </span>
                     <Switch
@@ -204,10 +281,10 @@ export function SettingsPage() {
         {/* 2. 数据与备份 */}
         <Card variant="outlined" padding="md" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line-subtle)] pb-3">
-            <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
+            <h2 className="m-0 font-ui text-[0.9375rem] font-semibold text-ink">
               {messages.settings.dataTitle}
             </h2>
-            <span className="text-[12.5px] text-ink-muted">
+            <span className="text-[0.7813rem] text-ink-muted">
               {messages.settings.dataSummary(projects.length, totalEntries)}
             </span>
           </div>
@@ -260,32 +337,32 @@ export function SettingsPage() {
             </Button>
           </div>
 
-          <p className="m-0 text-[12px] text-ink-muted">{messages.workspace.examplePurposeHint}</p>
+          <p className="m-0 text-[0.75rem] text-ink-muted">{messages.workspace.examplePurposeHint}</p>
         </Card>
 
         {/* 3. 开发者设置（含设计规范工坊入口） */}
         <CollapsibleSection title={messages.settings.developerTitle} defaultOpen={false}>
           <div className="flex flex-col gap-4">
-            <div className="grid gap-3 text-[12.5px] sm:grid-cols-3">
+            <div className="grid gap-3 text-[0.7813rem] sm:grid-cols-3">
               <div className="rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/45 px-3.5 py-2.5">
-                <span className="block text-[11px] text-ink-muted">
+                <span className="block text-[0.6875rem] text-ink-muted">
                   {messages.settings.storageDriverLabel}
                 </span>
                 <span className="font-mono font-semibold text-ink">{driverName}</span>
               </div>
               <div className="rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/45 px-3.5 py-2.5">
-                <span className="block text-[11px] text-ink-muted">
+                <span className="block text-[0.6875rem] text-ink-muted">
                   {messages.settings.projectsCountLabel}
                 </span>
-                <span className="font-display text-[16px] font-semibold text-ink">
+                <span className="font-display text-[1rem] font-semibold text-ink">
                   {projects.length}
                 </span>
               </div>
               <div className="rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/45 px-3.5 py-2.5">
-                <span className="block text-[11px] text-ink-muted">
+                <span className="block text-[0.6875rem] text-ink-muted">
                   {messages.settings.entriesCountLabel}
                 </span>
-                <span className="font-display text-[16px] font-semibold text-ink">
+                <span className="font-display text-[1rem] font-semibold text-ink">
                   {totalEntries}
                 </span>
               </div>
@@ -320,12 +397,12 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <p className="m-0 text-[13.5px] leading-relaxed text-ink-secondary">
+          <p className="m-0 text-[0.8438rem] leading-relaxed text-ink-secondary">
             {messages.settings.aboutDescription}
           </p>
 
-          {/* Check for Updates Row */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-tint)] bg-[var(--surface-card)] px-4 py-3 text-[12.5px]">
+          {/* Check for Updates Row (Web / PWA + Capacitor Android via GitHub Releases) */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-tint)] bg-[var(--surface-card)] px-4 py-3 text-[0.7813rem]">
             <div className="flex min-w-0 items-center gap-2 text-ink-secondary">
               <RefreshCw
                 className={`size-4 shrink-0 text-[var(--color-primary)] ${checking ? 'animate-spin' : ''}`}
@@ -333,36 +410,61 @@ export function SettingsPage() {
               />
               <span className="min-w-0">
                 {needRefresh
-                  ? messages.settings.updateReadyHint
-                  : updateStatus === 'up-to-date'
-                    ? messages.settings.upToDateHint
-                    : `${messages.settings.checkUpdateButton} · ${APP_VERSION}`}
+                  ? isNative && latestVersion
+                    ? messages.settings.nativeUpdateReadyHint(latestVersion)
+                    : messages.settings.updateReadyHint
+                  : updateStatus === 'error'
+                    ? messages.settings.updateErrorHint
+                    : updateStatus === 'up-to-date'
+                      ? messages.settings.upToDateHint
+                      : `${messages.settings.checkUpdateButton} · ${APP_VERSION}`}
               </span>
             </div>
-            {needRefresh ? (
-              <Button
-                type="button"
-                variant="filled"
-                size="sm"
-                onClick={() => void applyUpdate()}
-              >
-                {messages.shell.updateNowButton}
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="outlined"
-                size="sm"
-                disabled={checking}
-                onClick={() => void checkForUpdate()}
-              >
-                {checking ? messages.settings.checkingUpdate : messages.settings.checkUpdateButton}
-              </Button>
-            )}
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+              {needRefresh ? (
+                <Button
+                  type="button"
+                  variant="filled"
+                  size="sm"
+                  onClick={() => void applyUpdate()}
+                >
+                  {isNative ? messages.shell.downloadApkButton : messages.shell.updateNowButton}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="sm"
+                  disabled={checking}
+                  onClick={() => void checkForUpdate()}
+                >
+                  {checking ? messages.settings.checkingUpdate : messages.settings.checkUpdateButton}
+                </Button>
+              )}
+              {isNative && updateStatus === 'error' ? (
+                <Button variant="ghost" size="sm" asChild>
+                  <a href={GITHUB_LATEST_RELEASE_URL} target="_blank" rel="noreferrer">
+                    {messages.settings.openReleasesButton}
+                  </a>
+                </Button>
+              ) : null}
+            </div>
           </div>
 
-          {!isInstalled ? (
-            <div className="flex flex-wrap items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-tint)] bg-[var(--surface-card)] px-4 py-3 text-[12.5px] text-ink-secondary">
+          {!isNative && isAndroidBrowser ? (
+            <div className="flex flex-wrap items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-tint)] bg-[var(--surface-card)] px-4 py-3 text-[0.7813rem] text-ink-secondary">
+              <Download className="size-4 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
+              <span className="min-w-0 flex-1">{messages.settings.androidApkPrompt}</span>
+              <Button variant="filled" size="sm" asChild>
+                <a href={GITHUB_LATEST_RELEASE_URL} target="_blank" rel="noreferrer">
+                  {messages.settings.androidApkButton}
+                </a>
+              </Button>
+            </div>
+          ) : null}
+
+          {!isNative && !isInstalled ? (
+            <div className="flex flex-wrap items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-tint)] bg-[var(--surface-card)] px-4 py-3 text-[0.7813rem] text-ink-secondary">
               <Download className="size-4 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 {canPromptInstall
@@ -387,23 +489,23 @@ export function SettingsPage() {
           {latestRelease ? (
             <div className="flex flex-col gap-3.5 border-t border-[var(--line-subtle)] pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="m-0 font-ui text-[14.5px] font-semibold text-ink">
+                <h2 className="m-0 font-ui text-[0.9063rem] font-semibold text-ink">
                   {messages.settings.changelogHeading(latestRelease.version)}
                 </h2>
-                <span className="font-mono text-[12px] text-ink-muted">
+                <span className="font-mono text-[0.75rem] text-ink-muted">
                   {latestRelease.date}
                 </span>
               </div>
-              <p className="m-0 text-[13px] leading-relaxed text-ink-secondary">
+              <p className="m-0 text-[0.8125rem] leading-relaxed text-ink-secondary">
                 {latestRelease.summary}
               </p>
               <div className="flex flex-col gap-3.5">
                 {latestRelease.sections.map((section) => (
                   <div key={section.title} className="flex flex-col gap-1.5">
-                    <h3 className="m-0 text-[12.5px] font-semibold text-ink">
+                    <h3 className="m-0 text-[0.7813rem] font-semibold text-ink">
                       {section.title}
                     </h3>
-                    <ul className="m-0 list-disc space-y-1 pl-5 text-[12.5px] leading-relaxed text-ink-secondary">
+                    <ul className="m-0 list-disc space-y-1 pl-5 text-[0.7813rem] leading-relaxed text-ink-secondary">
                       {section.items.map((item) => (
                         <li key={item}>{item}</li>
                       ))}
@@ -414,7 +516,7 @@ export function SettingsPage() {
             </div>
           ) : null}
 
-          <div className="flex flex-wrap items-center gap-4 border-t border-[var(--line-subtle)] pt-3.5 text-[12.5px]">
+          <div className="flex flex-wrap items-center gap-4 border-t border-[var(--line-subtle)] pt-3.5 text-[0.7813rem]">
             <a
               href="https://ShiauPa.top"
               target="_blank"
@@ -462,7 +564,7 @@ export function SettingsPage() {
             </>
           }
         >
-          <p className="m-0 text-[13px] text-ink-secondary">
+          <p className="m-0 text-[0.8125rem] text-ink-secondary">
             {messages.settings.clearDialogHint}
           </p>
         </DialogContent>

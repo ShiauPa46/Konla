@@ -3,9 +3,11 @@ import {
   customFieldDefinitionSchema,
   customFieldTypeSchema,
   customFieldValueSchema,
+  entryImageSchema,
   entryStatusSchema,
   exampleSentenceSchema,
   glossLanguageSchema,
+  ipaRuleSchema,
   konlaWorkspaceExportSchema,
   lexicalEntrySchema,
   lexicalRelationSchema,
@@ -27,6 +29,8 @@ export type CustomFieldType = z.infer<typeof customFieldTypeSchema>;
 export type CustomFieldValue = z.infer<typeof customFieldValueSchema>;
 
 export type WritingSystem = z.infer<typeof writingSystemSchema>;
+export type IpaRule = z.infer<typeof ipaRuleSchema>;
+export type EntryImage = z.infer<typeof entryImageSchema>;
 export type GlossLanguage = z.infer<typeof glossLanguageSchema>;
 export type PosCategory = z.infer<typeof posCategorySchema>;
 export type RelationType = z.infer<typeof relationTypeSchema>;

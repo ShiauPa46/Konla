@@ -1,23 +1,31 @@
+import { isCapacitorNative } from '@/platform/env';
 import { DexieLexiconRepository } from './dexie-lexicon-repository';
 import type { LexiconRepository } from './lexicon-repository';
 import { InMemoryLexiconRepository } from './memory-lexicon-repository';
+import { SqliteLexiconRepository } from './sqlite-lexicon-repository';
 
 export * from './lexicon-repository';
 export { DexieLexiconRepository } from './dexie-lexicon-repository';
 export { InMemoryLexiconRepository } from './memory-lexicon-repository';
+export { SqliteLexiconRepository } from './sqlite-lexicon-repository';
 
 let activeRepository: LexiconRepository | null = null;
 
 /**
  * 获取当前应用层全局 LexiconRepository 实例。
- * 浏览器环境默认使用 Dexie IndexedDB；无 IndexedDB 环境自动回退为内存仓储。
+ * - Capacitor 原生端：SqliteLexiconRepository（独立 konla.db）
+ * - Web / PWA：DexieLexiconRepository（IndexedDB）
+ * - Node / 测试：InMemoryLexiconRepository
  */
 export function getLexiconRepository(): LexiconRepository {
   if (!activeRepository) {
-    activeRepository =
-      typeof indexedDB !== 'undefined'
-        ? new DexieLexiconRepository()
-        : new InMemoryLexiconRepository();
+    if (isCapacitorNative()) {
+      activeRepository = new SqliteLexiconRepository();
+    } else if (typeof indexedDB !== 'undefined') {
+      activeRepository = new DexieLexiconRepository();
+    } else {
+      activeRepository = new InMemoryLexiconRepository();
+    }
   }
   return activeRepository;
 }

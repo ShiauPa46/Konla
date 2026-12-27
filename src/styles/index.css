@@ -38,19 +38,32 @@
 
 :root {
   interpolate-size: allow-keywords;
+  --konla-ui-scale: 1;
+}
+
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
 
 :root:lang(zh-TW) {
-  --konla-font-ui: 'Lato', 'Noto Sans', 'Noto Sans TC', 'Noto Sans CJK TC', 'Source Han Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans SC', system-ui, sans-serif;
-  --konla-font-lexicon-serif: 'Noto Serif', 'Noto Serif TC', 'Noto Serif CJK TC', 'Source Han Serif TC', 'Noto Serif SC', Georgia, serif;
-  --konla-font-lexicon-sans: 'Noto Sans', 'Noto Sans TC', 'Noto Sans CJK TC', 'Source Han Sans TC', 'Noto Sans SC', sans-serif;
-  --konla-font-display: 'Roboto Slab Variable', 'Roboto Slab', 'Lato', 'Noto Sans TC', 'Noto Sans CJK TC', serif;
+  --konla-font-ui: 'Lato', 'Noto Sans', 'Noto Sans TC', 'Noto Sans CJK TC', 'Source Han Sans TC', 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+  --konla-font-lexicon-serif: 'Noto Serif', 'Noto Serif TC', 'Noto Serif CJK TC', 'Source Han Serif TC', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif;
+  --konla-font-lexicon-sans: 'Noto Sans', 'Noto Sans TC', 'Noto Sans CJK TC', 'Source Han Sans TC', 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif;
+  --konla-font-display: 'Roboto Slab Variable', 'Roboto Slab', 'Lato', 'Noto Sans TC', 'Noto Sans CJK TC', 'Noto Sans SC', 'Noto Sans CJK SC', serif;
 }
 
 @layer base {
   html {
     font-family: var(--konla-font-ui);
-    font-size: 16px;
+    font-size: calc(100% * var(--konla-ui-scale, 1));
     line-height: 1.55;
     color: var(--ink-primary);
     background-color: var(--surface-page);
@@ -64,7 +77,7 @@
 
   @media (min-width: 768px) {
     html {
-      font-size: 14.5px;
+      font-size: calc(90.625% * var(--konla-ui-scale, 1));
     }
   }
 
@@ -94,6 +107,24 @@
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
+
+  /* Native-app touch polish: disable accidental selection on chrome while keeping content selectable */
+  nav,
+  header,
+  aside,
+  button,
+  [role="tab"] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"],
+  .konla-selectable {
+    -webkit-user-select: text;
+    user-select: text;
+  }
 }
 
 /* App Shell viewport lock (weakens browser/blog scroll feel on desktop & mobile) */
@@ -121,7 +152,7 @@
 }
 
 .font-headword {
-  font-family: var(--konla-font-headword);
+  font-family: var(--konla-font-project-headword, var(--konla-font-headword));
 }
 
 .font-lexicon-serif {
@@ -406,6 +437,52 @@
   border-radius: 9999px;
   background: currentColor;
   animation: konla-snowfall var(--flake-duration, 12s) linear var(--flake-delay, 0s) infinite;
+}
+
+/* Single-row horizontally scrollable tabs with scroll-driven edge fades */
+.konla-tabs-scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: inline proximity;
+  scroll-padding-inline: 1.5rem;
+  --fade-size: 1.75rem;
+  --fade-dir: right;
+  --fade-start-pos: 0;
+  --fade-end-pos: 100%;
+}
+
+.konla-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .konla-tabs-scroll {
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation: konla-reveal-fade-start linear both, konla-hide-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+  }
+
+  .konla-tabs-scroll:dir(rtl) {
+    --fade-dir: left;
+    --fade-start-pos: 100%;
+    --fade-end-pos: 0;
+  }
+}
+
+@keyframes konla-reveal-fade-start {
+  to {
+    --fade-start: var(--fade-size);
+  }
+}
+
+@keyframes konla-hide-fade-end {
+  from {
+    --fade-end: var(--fade-size);
+  }
 }
 
 /* Ensure current-page navigation never relies on color alone under forced-colors */

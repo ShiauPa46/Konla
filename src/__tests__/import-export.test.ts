@@ -140,9 +140,11 @@ describe('v1 Import / Export Engine', () => {
     expect(new Uint8Array(unpacked.assets[0]!.data as ArrayBuffer)).toEqual(dummyFontBytes);
   });
 
-  it('exports and re-imports CSV/Konla through repository helpers', async () => {
-    const exported = await exportFromRepository(repo, 'konla', 'proj_tarkha');
-    expect(exported.filename.endsWith('.konla')).toBe(true);
+  it('exports and re-imports CSV/ZIP/Konla through repository helpers', async () => {
+    const exported = await exportFromRepository(repo, 'zip', 'proj_tarkha');
+    expect(exported.filename.endsWith('.zip')).toBe(true);
+    const legacyExported = await exportFromRepository(repo, 'konla', 'proj_tarkha');
+    expect(legacyExported.filename.endsWith('.zip')).toBe(true);
 
     const blankRepo = new InMemoryLexiconRepository();
     const blankProject = await blankRepo.saveProject(

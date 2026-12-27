@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { useThemeStore, type HeadwordFontPreference } from '@/stores/theme-store';
 
@@ -11,6 +12,7 @@ export interface HeadwordFontSwitcherProps {
  * 在 Noto Serif 与 Noto Sans 间切换，联动所有词条与辞书预览。
  */
 export function HeadwordFontSwitcher({ className }: HeadwordFontSwitcherProps) {
+  const { messages } = useI18n();
   const { headwordFont, setHeadwordFont } = useThemeStore();
 
   const options: Array<{ value: HeadwordFontPreference; label: string; sampleClass: string }> = [
@@ -21,7 +23,7 @@ export function HeadwordFontSwitcher({ className }: HeadwordFontSwitcherProps) {
   return (
     <div
       role="group"
-      aria-label="词头字体切换"
+      aria-label={messages.settings.headwordFontLabel}
       className={cn(
         'inline-flex items-center gap-0.5 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)] p-0.5',
         className
@@ -37,7 +39,7 @@ export function HeadwordFontSwitcher({ className }: HeadwordFontSwitcherProps) {
             onClick={() => setHeadwordFont(opt.value)}
             className={cn(
               opt.sampleClass,
-              'inline-flex cursor-pointer items-center gap-1 rounded-[6px] px-2 py-1 text-[12px] font-medium transition-all duration-[var(--duration-fast)]',
+              'inline-flex cursor-pointer items-center gap-1 rounded-[6px] px-2 py-1 text-[0.75rem] font-medium transition-all duration-[var(--duration-fast)]',
               active
                 ? 'bg-[var(--surface-card)] text-[var(--color-primary)] shadow-[var(--shadow-xs)]'
                 : 'text-ink-secondary hover:text-ink',

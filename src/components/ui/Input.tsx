@@ -57,7 +57,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           disabled={isDisabled}
           aria-invalid={error || undefined}
           className={cn(
-            'w-full min-w-0 bg-transparent py-1.5 text-[13.5px] text-inherit placeholder:text-ink-muted/75',
+            'w-full min-w-0 bg-transparent py-1.5 text-[0.8438rem] text-inherit placeholder:text-ink-muted/75',
             'focus:outline-none disabled:cursor-not-allowed',
             className
           )}

@@ -39,6 +39,8 @@ export function createBlankProject(input: CreateBlankProjectInput): Project {
     description: normalizedDescription,
     phonologySummary: '',
     ipaQuickBar: ['ˈ', 'ˌ', 'ː', 'ŋ', 'ɲ', 'ɬ', 'θ', 'ʃ', 'ɛ', 'ɔ', 'ə', 'ʔ'],
+    ipaRules: [],
+    autoGenerateIpa: false,
     writingSystems: [
       {
         id: 'ws_latin',
@@ -125,6 +127,7 @@ export function createBlankEntry(
       },
     ],
     tagIds: [],
+    images: [],
     etymologyNote: '',
     customFieldValues: {},
     status: 'draft',
@@ -155,6 +158,7 @@ export function createDraftEntry(projectId: string): LexicalEntry {
       },
     ],
     tagIds: [],
+    images: [],
     etymologyNote: '',
     customFieldValues: {},
     status: 'draft',

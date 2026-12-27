@@ -70,7 +70,7 @@ export function IpaChartPad({
         aria-label={item.title ? `${labelText} (${item.title})` : labelText}
         onClick={() => onSelectSymbol(item.value)}
         className={cn(
-          'font-ipa inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border px-2 text-[15px] leading-none transition-colors',
+          'font-ipa inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border px-2 text-[0.9375rem] leading-none transition-colors',
           isSelected
             ? 'border-[var(--color-primary)] bg-[var(--color-primary-container)] text-[var(--color-on-primary-container)] font-semibold'
             : 'border-[var(--line-hairline)] bg-[var(--surface-card)] text-ink hover:border-[var(--color-primary)] hover:bg-[var(--state-selected-bg)]',
@@ -104,7 +104,7 @@ export function IpaChartPad({
                 aria-selected={active}
                 onClick={() => setActiveTab(tab)}
                 className={cn(
-                  'cursor-pointer rounded-[var(--radius-xs)] px-2.5 py-1 text-[12px] font-medium transition-colors',
+                  'cursor-pointer rounded-[var(--radius-xs)] px-2.5 py-1 text-[0.75rem] font-medium transition-colors',
                   active
                     ? 'bg-[var(--surface-card)] text-[var(--color-primary)] shadow-[var(--shadow-xs)]'
                     : 'text-ink-secondary hover:bg-[var(--state-hover-bg)] hover:text-ink'
@@ -115,7 +115,7 @@ export function IpaChartPad({
             );
           })}
         </div>
-        <span className="text-[11px] text-ink-muted">{messages.lexicon.ipaInsertHint}</span>
+        <span className="text-[0.6875rem] text-ink-muted">{messages.lexicon.ipaInsertHint}</span>
       </div>
 
       {activeTab === 'pulmonic' ? (
@@ -123,11 +123,11 @@ export function IpaChartPad({
           <table className="w-full min-w-[680px] border-collapse text-center">
             <thead>
               <tr>
-                <th className="sticky left-0 z-10 w-20 bg-[var(--surface-subtle)] px-1.5 py-1 text-left text-[11px] font-medium text-ink-muted" />
+                <th className="sticky left-0 z-10 w-20 bg-[var(--surface-subtle)] px-1.5 py-1 text-left text-[0.6875rem] font-medium text-ink-muted" />
                 {IPA_PLACES.map((place) => (
                   <th
                     key={place.key}
-                    className="border-b border-[var(--line-subtle)] px-1 py-1 text-[11px] font-medium whitespace-nowrap text-ink-muted"
+                    className="border-b border-[var(--line-subtle)] px-1 py-1 text-[0.6875rem] font-medium whitespace-nowrap text-ink-muted"
                   >
                     {pickIpaLabel(place, locale)}
                   </th>
@@ -139,7 +139,7 @@ export function IpaChartPad({
                 <tr key={row.key}>
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 border-b border-[var(--line-subtle)] bg-[var(--surface-subtle)] px-1.5 py-1 text-left text-[11px] font-medium whitespace-nowrap text-ink-secondary"
+                    className="sticky left-0 z-10 border-b border-[var(--line-subtle)] bg-[var(--surface-subtle)] px-1.5 py-1 text-left text-[0.6875rem] font-medium whitespace-nowrap text-ink-secondary"
                   >
                     {pickIpaLabel(row, locale)}
                   </th>
@@ -167,7 +167,7 @@ export function IpaChartPad({
                               aria-label={cell.voiceless}
                               onClick={() => onSelectSymbol(cell.voiceless!)}
                               className={cn(
-                                'font-ipa inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-[4px] px-1 text-[14px] transition-colors',
+                                'font-ipa inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-[4px] px-1 text-[0.875rem] transition-colors',
                                 mode === 'toggle' && selectedSet.has(cell.voiceless)
                                   ? 'bg-[var(--color-primary-container)] font-semibold text-[var(--color-on-primary-container)]'
                                   : 'text-ink hover:bg-[var(--state-selected-bg)]'
@@ -184,7 +184,7 @@ export function IpaChartPad({
                               aria-label={cell.voiced}
                               onClick={() => onSelectSymbol(cell.voiced!)}
                               className={cn(
-                                'font-ipa inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-[4px] px-1 text-[14px] transition-colors',
+                                'font-ipa inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-[4px] px-1 text-[0.875rem] transition-colors',
                                 mode === 'toggle' && selectedSet.has(cell.voiced)
                                   ? 'bg-[var(--color-primary-container)] font-semibold text-[var(--color-on-primary-container)]'
                                   : 'text-ink hover:bg-[var(--state-selected-bg)]'
@@ -209,14 +209,14 @@ export function IpaChartPad({
           <table className="w-full min-w-[360px] border-collapse text-center">
             <thead>
               <tr>
-                <th className="w-20 border-b border-[var(--line-subtle)] px-2 py-1 text-left text-[11px] font-medium text-ink-muted" />
-                <th className="border-b border-[var(--line-subtle)] px-2 py-1 text-[11px] font-medium text-ink-muted">
+                <th className="w-20 border-b border-[var(--line-subtle)] px-2 py-1 text-left text-[0.6875rem] font-medium text-ink-muted" />
+                <th className="border-b border-[var(--line-subtle)] px-2 py-1 text-[0.6875rem] font-medium text-ink-muted">
                   {locale === 'en' ? 'Front' : '前'}
                 </th>
-                <th className="border-b border-[var(--line-subtle)] px-2 py-1 text-[11px] font-medium text-ink-muted">
+                <th className="border-b border-[var(--line-subtle)] px-2 py-1 text-[0.6875rem] font-medium text-ink-muted">
                   {locale === 'en' ? 'Central' : '央'}
                 </th>
-                <th className="border-b border-[var(--line-subtle)] px-2 py-1 text-[11px] font-medium text-ink-muted">
+                <th className="border-b border-[var(--line-subtle)] px-2 py-1 text-[0.6875rem] font-medium text-ink-muted">
                   {locale === 'en' ? 'Back' : '後'}
                 </th>
               </tr>
@@ -226,7 +226,7 @@ export function IpaChartPad({
                 <tr key={row.en}>
                   <th
                     scope="row"
-                    className="border-b border-[var(--line-subtle)] px-2 py-1.5 text-left text-[11.5px] font-medium whitespace-nowrap text-ink-secondary"
+                    className="border-b border-[var(--line-subtle)] px-2 py-1.5 text-left text-[0.7188rem] font-medium whitespace-nowrap text-ink-secondary"
                   >
                     {pickIpaLabel(row, locale)}
                   </th>
@@ -249,7 +249,7 @@ export function IpaChartPad({
           <div className="grid gap-3 sm:grid-cols-3">
             {IPA_NON_PULMONIC_GROUPS.map((group) => (
               <div key={group.en} className="space-y-1.5">
-                <span className="block text-[11.5px] font-medium text-ink-muted">
+                <span className="block text-[0.7188rem] font-medium text-ink-muted">
                   {pickIpaLabel(group, locale)}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -259,7 +259,7 @@ export function IpaChartPad({
             ))}
           </div>
           <div className="space-y-1.5 border-t border-[var(--line-subtle)] pt-2.5">
-            <span className="block text-[11.5px] font-medium text-ink-muted">
+            <span className="block text-[0.7188rem] font-medium text-ink-muted">
               {locale === 'en'
                 ? 'Other symbols & affricates'
                 : locale === 'zh-TW'
@@ -282,7 +282,7 @@ export function IpaChartPad({
       {activeTab === 'supra' ? (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <span className="block text-[11.5px] font-medium text-ink-muted">
+            <span className="block text-[0.7188rem] font-medium text-ink-muted">
               {locale === 'en'
                 ? 'Suprasegmentals'
                 : locale === 'zh-TW'
@@ -294,7 +294,7 @@ export function IpaChartPad({
             </div>
           </div>
           <div className="space-y-1.5 border-t border-[var(--line-subtle)] pt-2.5">
-            <span className="block text-[11.5px] font-medium text-ink-muted">
+            <span className="block text-[0.7188rem] font-medium text-ink-muted">
               {locale === 'en'
                 ? 'Tones & word accents'
                 : locale === 'zh-TW'

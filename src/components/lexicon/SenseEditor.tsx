@@ -65,7 +65,7 @@ export function SenseEditor({
           <CollapsibleSection
             key={sense.id}
             defaultOpen={index === 0}
-            title={`义项 ${index + 1}`}
+            title={messages.lexicon.senseTitle(index + 1)}
             subtitle={primaryPreview}
             badge={
               <span className="inline-flex items-center gap-1.5">
@@ -73,7 +73,7 @@ export function SenseEditor({
                   <Badge variant="sky">{sense.semanticDomain}</Badge>
                 ) : null}
                 {sense.examples.length > 0 ? (
-                  <Badge variant="mist">{sense.examples.length} 例句</Badge>
+                  <Badge variant="mist">{messages.lexicon.exampleCount(sense.examples.length)}</Badge>
                 ) : null}
               </span>
             }
@@ -83,7 +83,7 @@ export function SenseEditor({
                   variant="ghost"
                   size="sm"
                   disabled={disabled}
-                  aria-label={`删除义项 ${index + 1}`}
+                  aria-label={messages.lexicon.deleteSenseAria(index + 1)}
                   onClick={() => handleRemove(sense.id)}
                 >
                   <Trash2 className="size-3.5 text-ink-muted" aria-hidden="true" />
@@ -93,11 +93,11 @@ export function SenseEditor({
           >
             <div className="flex flex-col gap-3.5">
               <div className="flex min-w-0 flex-col gap-1.5">
-                <span className="text-[12.5px] font-semibold text-ink-secondary">
+                <span className="text-[0.7813rem] font-semibold text-ink-secondary">
                   {messages.lexicon.senseDomainLabel}
                 </span>
                 <Input
-                  aria-label={`义项 ${index + 1} 语义域`}
+                  aria-label={messages.lexicon.senseDomainAria(index + 1)}
                   value={sense.semanticDomain ?? ''}
                   disabled={disabled}
                   placeholder={messages.lexicon.senseDomainPlaceholder}
@@ -108,7 +108,7 @@ export function SenseEditor({
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <span className="text-[12.5px] font-semibold text-ink-secondary">
+                <span className="text-[0.7813rem] font-semibold text-ink-secondary">
                   {messages.lexicon.multilingualGlossLabel}
                 </span>
                 <MultilingualGlossEditor
@@ -120,14 +120,14 @@ export function SenseEditor({
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <span className="text-[12.5px] font-semibold text-ink-secondary">
+                <span className="text-[0.7813rem] font-semibold text-ink-secondary">
                   {messages.lexicon.definitionNotesLabel}
                 </span>
                 <Textarea
                   autoResize
                   rows={2}
                   disabled={disabled}
-                  aria-label={`义项 ${index + 1} 用法附注`}
+                  aria-label={messages.lexicon.senseNotesAria(index + 1)}
                   value={sense.definitionNotes ?? ''}
                   placeholder={messages.lexicon.definitionNotesPlaceholder}
                   onChange={(e) =>
@@ -137,7 +137,7 @@ export function SenseEditor({
               </div>
 
               <div className="flex flex-col gap-2 border-t border-[var(--line-subtle)] pt-3">
-                <span className="text-[12.5px] font-semibold text-ink-secondary">
+                <span className="text-[0.7813rem] font-semibold text-ink-secondary">
                   {messages.lexicon.examplesTitle}
                 </span>
                 <ExampleEditor

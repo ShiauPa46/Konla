@@ -50,14 +50,14 @@ export function ChristmasMenuButton({ className }: ChristmasMenuButtonProps) {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 space-y-3 p-4">
         <div className="space-y-0.5 border-b border-[var(--line-subtle)] pb-2.5">
-          <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+          <div className="flex items-center gap-2 text-[0.875rem] font-semibold text-ink">
             <Snowflake className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
             <span>{messages.seasonal.menuTitle}</span>
           </div>
-          <p className="m-0 text-[12px] text-ink-muted">{messages.seasonal.menuSubtitle}</p>
+          <p className="m-0 text-[0.75rem] text-ink-muted">{messages.seasonal.menuSubtitle}</p>
         </div>
 
-        <div className="space-y-3 text-[13px]">
+        <div className="space-y-3 text-[0.8125rem]">
           <div className="flex items-center justify-between gap-3">
             <span className="font-medium text-ink">{messages.seasonal.enableChristmas}</span>
             <Switch
@@ -99,7 +99,7 @@ export function ChristmasMenuButton({ className }: ChristmasMenuButtonProps) {
         </div>
 
         <div className="border-t border-[var(--line-subtle)] pt-2.5">
-          <p className="m-0 text-[12px] text-ink-muted">{messages.seasonal.seasonHint}</p>
+          <p className="m-0 text-[0.75rem] text-ink-muted">{messages.seasonal.seasonHint}</p>
         </div>
       </PopoverContent>
     </Popover>

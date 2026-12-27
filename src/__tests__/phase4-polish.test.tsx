@@ -46,6 +46,7 @@ describe('Phase 4 Polish, UA Chrome, Developer Settings & Safety Guards', () => 
       entries: [],
       relations: [],
       activeProjectFonts: [],
+      activeProjectImages: [],
       entryCountsByProject: {},
     });
   });
@@ -96,7 +97,7 @@ describe('Phase 4 Polish, UA Chrome, Developer Settings & Safety Guards', () => 
 
   it('renders HeadwordFontSwitcher cleanly without redundant 词头 text', () => {
     render(<HeadwordFontSwitcher />);
-    const group = screen.getByRole('group', { name: '词头字体切换' });
+    const group = screen.getByRole('group', { name: /词头字体/ });
     expect(within(group).queryByText('词头')).not.toBeInTheDocument();
     expect(within(group).getByRole('button', { name: 'Noto Serif' })).toBeInTheDocument();
     expect(within(group).getByRole('button', { name: 'Noto Sans' })).toBeInTheDocument();
@@ -116,8 +117,9 @@ describe('Phase 4 Polish, UA Chrome, Developer Settings & Safety Guards', () => 
     await user.keyboard('{Escape}');
     searchInput.blur();
 
-    // Modify current entry headword without saving
-    const headwordInput = screen.getByLabelText(/^词头/);
+    // Open edit mode first (read-first detail view is default)
+    await user.click(await screen.findByRole('button', { name: '编辑' }));
+    const headwordInput = await screen.findByLabelText(/^词头/);
     await user.type(headwordInput, '-draft');
 
     // Attempt to click another entry card (árë vs kalar)

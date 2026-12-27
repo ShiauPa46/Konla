@@ -25,7 +25,7 @@ export function IpaText({ value, notation = 'phonemic', className }: IpaTextProp
   return (
     <span
       className={cn(
-        'font-ipa inline-flex items-baseline text-[13.5px] tracking-[0.01em] text-ink-secondary',
+        'font-ipa inline-flex items-baseline text-[0.8438rem] tracking-[0.01em] text-ink-secondary',
         className
       )}
     >

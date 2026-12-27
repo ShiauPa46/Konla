@@ -26,6 +26,7 @@ import {
 } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { EntryCard } from '@/components/lexicon/EntryCard';
+import { EntryDetailView } from '@/components/lexicon/EntryDetailView';
 import { EntryFullEditor } from '@/components/lexicon/EntryFullEditor';
 import { LexiconDataTable } from '@/components/lexicon/LexiconDataTable';
 import { Badge } from '@/components/ui/Badge';
@@ -41,6 +42,7 @@ import { createDraftEntry, createId } from '@/domain/project-factory';
 import type { EntryStatus, LexicalEntry, LexicalRelation, Tag } from '@/domain/types';
 import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
+import { registerBackHandler } from '@/platform';
 import { useUiStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
@@ -104,12 +106,14 @@ export function LexiconShellPage() {
     activeProjectId,
     entries,
     relations,
+    activeProjectImages,
     selectProject,
     updateProject,
     saveEntry,
     deleteEntry,
     saveRelation,
     deleteRelation,
+    uploadEntryImage,
     loadExampleWorkspace,
   } = useWorkspaceStore();
 
@@ -128,6 +132,7 @@ export function LexiconShellPage() {
   const [selectedId, setSelectedId] = useState<string>('');
   const [draftNewEntry, setDraftNewEntry] = useState<LexicalEntry | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'editor'>('list');
+  const [entryMode, setEntryMode] = useState<'view' | 'edit'>('view');
   const [desktopEditorMode, setDesktopEditorMode] = useState<DesktopEditorMode>(
     readInitialDesktopEditorMode
   );
@@ -137,6 +142,7 @@ export function LexiconShellPage() {
   const [importExportOpen, setImportExportOpen] = useState(false);
   const [editorDirty, setEditorDirty] = useState(false);
   const [pendingEntry, setPendingEntry] = useState<LexicalEntry | null>(null);
+  const [pendingNavAction, setPendingNavAction] = useState<(() => void) | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const splitContainerRef = useRef<HTMLDivElement>(null);
@@ -220,19 +226,22 @@ export function LexiconShellPage() {
   };
 
   const requestedEntryId = searchParams.get('entry');
+  const requestedMode = searchParams.get('mode');
 
-  // Notify AppShell to hide mobile bottom Tab Bar when viewing the secondary entry editor
+  // Notify AppShell to hide mobile bottom Tab Bar when viewing the secondary entry detail/editor
   useEffect(() => {
-    const isEditor = Boolean(activeProject) && mobileView === 'editor';
-    setMobileDetailOpen(isEditor);
+    const isDetail = Boolean(activeProject) && mobileView === 'editor';
+    setMobileDetailOpen(isDetail);
     return () => setMobileDetailOpen(false);
   }, [activeProject, mobileView, setMobileDetailOpen]);
 
+  // Sync URL search params -> UI state so browser/gesture Back pops Edit → Detail → List cleanly
   useEffect(() => {
     if (entries.length === 0) {
       setSelectedId('');
       if (!draftNewEntry) {
         setMobileView('list');
+        setEntryMode('view');
       }
       return;
     }
@@ -240,11 +249,64 @@ export function LexiconShellPage() {
     if (requestedEntryId && entries.some((e) => e.id === requestedEntryId)) {
       setSelectedId(requestedEntryId);
       setMobileView('editor');
+      setEntryMode(requestedMode === 'edit' ? 'edit' : 'view');
+      setDraftNewEntry(null);
       return;
     }
 
-    setSelectedId((prev) => (prev && entries.some((e) => e.id === prev) ? prev : entries[0]!.id));
-  }, [entries, requestedEntryId, draftNewEntry]);
+    if (!requestedEntryId) {
+      if (!draftNewEntry) {
+        setMobileView('list');
+        setEntryMode('view');
+      }
+      setSelectedId((prev) => (prev && entries.some((e) => e.id === prev) ? prev : entries[0]!.id));
+    }
+  }, [entries, requestedEntryId, requestedMode, draftNewEntry]);
+
+  // Register Android hardware/gesture back handlers (Edit -> Detail -> List)
+  useEffect(() => {
+    const unregisterEdit = registerBackHandler(30, () => {
+      if (entryMode === 'edit' && (draftNewEntry || mobileView === 'editor' || requestedMode === 'edit')) {
+        const leaveEdit = () => {
+          setEditorDirty(false);
+          if (draftNewEntry) {
+            setDraftNewEntry(null);
+            setEntryMode('view');
+            setMobileView('list');
+            setSearchParams({}, { replace: true });
+          } else {
+            setEntryMode('view');
+            if (selectedId) {
+              setSearchParams({ entry: selectedId }, { replace: true });
+            }
+          }
+        };
+        if (editorDirty) {
+          setPendingNavAction(() => leaveEdit);
+          return true;
+        }
+        leaveEdit();
+        return true;
+      }
+      return false;
+    });
+
+    const unregisterDetail = registerBackHandler(20, () => {
+      if (mobileView === 'editor' || requestedEntryId) {
+        setMobileView('list');
+        setEntryMode('view');
+        setDraftNewEntry(null);
+        setSearchParams({}, { replace: true });
+        return true;
+      }
+      return false;
+    });
+
+    return () => {
+      unregisterEdit();
+      unregisterDetail();
+    };
+  }, [draftNewEntry, editorDirty, entryMode, mobileView, requestedEntryId, requestedMode, selectedId, setSearchParams]);
 
   useEffect(() => {
     setPosFilter('all');
@@ -313,21 +375,20 @@ export function LexiconShellPage() {
       setDraftNewEntry(null);
       setSelectedId(entry.id);
       setMobileView('editor');
+      setEntryMode('view');
       setEditorDirty(false);
       setPendingEntry(null);
-      if (requestedEntryId) {
-        setSearchParams({}, { replace: true });
-      }
+      setPendingNavAction(null);
+      setSearchParams({ entry: entry.id }, { replace: Boolean(requestedEntryId) });
     },
     [requestedEntryId, setSearchParams]
   );
 
   const handleSelectEntry = (entry: LexicalEntry) => {
-    if (!isEditingNewDraft && entry.id === selectedId) {
-      setMobileView('editor');
+    if (!isEditingNewDraft && entry.id === selectedId && mobileView === 'editor' && entryMode === 'view') {
       return;
     }
-    if (editorDirty) {
+    if (entryMode === 'edit' && editorDirty) {
       setPendingEntry(entry);
       return;
     }
@@ -338,12 +399,60 @@ export function LexiconShellPage() {
     if (!activeProject) return;
     setDraftNewEntry(createDraftEntry(activeProject.id));
     setMobileView('editor');
+    setEntryMode('edit');
     if (desktopEditorMode === 'hidden') {
       persistDesktopEditorMode('split');
     }
     setEditorDirty(false);
     setPendingEntry(null);
+    setPendingNavAction(null);
   }, [activeProject, desktopEditorMode, persistDesktopEditorMode]);
+
+  const handleEnterEditMode = () => {
+    setEntryMode('edit');
+    if (selectedEntry) {
+      setSearchParams({ entry: selectedEntry.id, mode: 'edit' }, { replace: false });
+    }
+  };
+
+  const handleExitEditMode = () => {
+    const doExit = () => {
+      setEditorDirty(false);
+      setPendingNavAction(null);
+      if (isEditingNewDraft) {
+        setDraftNewEntry(null);
+        setEntryMode('view');
+        setMobileView('list');
+        setSearchParams({}, { replace: true });
+      } else {
+        setEntryMode('view');
+        if (selectedEntry) {
+          setSearchParams({ entry: selectedEntry.id }, { replace: true });
+        }
+      }
+    };
+    if (editorDirty) {
+      setPendingNavAction(() => doExit);
+      return;
+    }
+    doExit();
+  };
+
+  const handleBackToList = () => {
+    const doBack = () => {
+      setEditorDirty(false);
+      setPendingNavAction(null);
+      setDraftNewEntry(null);
+      setEntryMode('view');
+      setMobileView('list');
+      setSearchParams({}, { replace: true });
+    };
+    if (entryMode === 'edit' && editorDirty) {
+      setPendingNavAction(() => doBack);
+      return;
+    }
+    doBack();
+  };
 
   // Global keyboard shortcuts inside /lexicon
   useEffect(() => {
@@ -489,14 +598,9 @@ export function LexiconShellPage() {
   ];
 
   return (
-    <div className="konla-page-enter flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Compact Workspace Sub-toolbar (hidden on mobile when viewing secondary entry editor) */}
-      <div
-        className={cn(
-          'shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[var(--line-hairline)] bg-[var(--surface-card)] px-4 py-3 sm:px-6',
-          mobileView === 'editor' ? 'hidden md:flex' : 'flex'
-        )}
-      >
+    <div className="konla-page-enter relative flex min-h-0 flex-1 flex-col overflow-hidden">
+      {/* Desktop Workspace Sub-toolbar (hidden on mobile; mobile uses compact view toggle & FAB) */}
+      <div className="hidden shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[var(--line-hairline)] bg-[var(--surface-card)] px-4 py-3 sm:px-6 md:flex">
         <div className="flex min-w-0 items-center gap-2.5">
           <BookMarked className="size-4.5 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
           {projects.length > 1 ? (
@@ -510,13 +614,13 @@ export function LexiconShellPage() {
                   }
                 }}
                 options={projects.map((p) => ({ value: p.id, label: p.name }))}
-                className="h-8 min-h-8 w-36 text-[13px]"
+                className="h-8 min-h-8 w-36 text-[0.8125rem]"
               />
             </div>
           ) : null}
           <span
             className={cn(
-              'truncate font-serif text-[18px] font-bold tracking-tight text-ink sm:text-[20px]',
+              'truncate font-serif text-[1.125rem] font-bold tracking-tight text-ink sm:text-[1.25rem]',
               projects.length > 1 && 'hidden sm:inline'
             )}
           >
@@ -525,7 +629,7 @@ export function LexiconShellPage() {
           <Badge variant="sky" className="uppercase">
             {activeProject.code.toUpperCase()}
           </Badge>
-          <span className="hidden text-[12.5px] text-ink-muted sm:inline">
+          <span className="hidden text-[0.7813rem] text-ink-muted sm:inline">
             {messages.lexicon.recordsRatio(filteredAndSortedEntries.length, entries.length)}
           </span>
         </div>
@@ -650,7 +754,7 @@ export function LexiconShellPage() {
               </Button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex items-center justify-between gap-1.5">
               <SegmentedControl<StatusFilter>
                 ariaLabel={messages.lexicon.filterStatusAria}
                 value={statusFilter}
@@ -662,6 +766,44 @@ export function LexiconShellPage() {
                   { value: 'complete', label: messages.entryStatus.complete },
                 ]}
               />
+
+              {/* Compact icon-only List / Table toggle on mobile */}
+              <div
+                role="group"
+                aria-label={messages.lexicon.switchViewAria}
+                className="inline-flex shrink-0 items-center gap-0.5 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)] p-0.5 md:hidden"
+              >
+                <button
+                  type="button"
+                  aria-label={messages.lexicon.viewList}
+                  title={messages.lexicon.viewList}
+                  aria-pressed={viewMode === 'list'}
+                  onClick={() => setViewMode('list')}
+                  className={cn(
+                    'inline-flex size-7 cursor-pointer items-center justify-center rounded-[6px] transition-colors',
+                    viewMode === 'list'
+                      ? 'bg-[var(--surface-card)] text-[var(--color-primary)] shadow-[var(--shadow-xs)]'
+                      : 'text-ink-muted hover:text-ink'
+                  )}
+                >
+                  <LayoutList className="size-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={messages.lexicon.viewTable}
+                  title={messages.lexicon.viewTable}
+                  aria-pressed={viewMode === 'table'}
+                  onClick={() => setViewMode('table')}
+                  className={cn(
+                    'inline-flex size-7 cursor-pointer items-center justify-center rounded-[6px] transition-colors',
+                    viewMode === 'table'
+                      ? 'bg-[var(--surface-card)] text-[var(--color-primary)] shadow-[var(--shadow-xs)]'
+                      : 'text-ink-muted hover:text-ink'
+                  )}
+                >
+                  <Table2 className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-3 gap-1.5">
@@ -670,21 +812,21 @@ export function LexiconShellPage() {
                 value={posFilter}
                 onValueChange={setPosFilter}
                 options={posOptions}
-                className="min-h-8 py-1 text-[12px]"
+                className="min-h-8 py-1 text-[0.75rem]"
               />
               <Select
                 ariaLabel={messages.lexicon.filterTagAria}
                 value={tagFilter}
                 onValueChange={setTagFilter}
                 options={tagOptions}
-                className="min-h-8 py-1 text-[12px]"
+                className="min-h-8 py-1 text-[0.75rem]"
               />
               <Select
                 ariaLabel={messages.lexicon.sortAria}
                 value={sortBy}
                 onValueChange={(next) => setSortBy(next as EntrySortKey)}
                 options={sortOptions}
-                className="min-h-8 py-1 text-[12px]"
+                className="min-h-8 py-1 text-[0.75rem]"
               />
             </div>
           </div>
@@ -692,10 +834,10 @@ export function LexiconShellPage() {
           {viewMode === 'list' ? (
             <div
               data-testid="lexicon-list-scroll"
-              className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5"
+              className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5 pb-24 md:pb-3.5"
             >
               {visibleEntries.length === 0 ? (
-                <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--line-hairline)] p-4 text-center text-[13px] text-ink-muted">
+                <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--line-hairline)] p-4 text-center text-[0.8125rem] text-ink-muted">
                   {messages.lexicon.emptyFilterResult}
                 </div>
               ) : (
@@ -731,7 +873,7 @@ export function LexiconShellPage() {
               )}
             </div>
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden pb-20 md:pb-0">
               <LexiconDataTable
                 entries={visibleEntries}
                 project={activeProject}
@@ -799,7 +941,7 @@ export function LexiconShellPage() {
         >
           {/* Desktop Editor Pane Controls: Expand/Restore + Hide */}
           <div className="sticky top-0 z-10 hidden items-center justify-between gap-2 border-b border-[var(--line-subtle)] bg-[var(--surface-page)]/92 px-5 py-2 backdrop-blur-sm md:flex">
-            <span className="truncate font-headword text-[13.5px] font-medium text-ink-secondary">
+            <span className="truncate font-headword text-[0.8438rem] font-medium text-ink-secondary">
               {displayedEntry?.headword ||
                 (isEditingNewDraft ? messages.lexicon.newEntry : messages.lexicon.unnamedEntry)}
             </span>
@@ -841,48 +983,79 @@ export function LexiconShellPage() {
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => setMobileView('list')}
+              onClick={entryMode === 'edit' && !isEditingNewDraft ? handleExitEditMode : handleBackToList}
               leadingIcon={<ArrowLeft className="size-4" aria-hidden="true" />}
             >
-              {messages.shell.backToList}
+              {entryMode === 'edit' && !isEditingNewDraft
+                ? messages.lexicon.backToDetail
+                : messages.shell.backToList}
             </Button>
-            <span className="truncate font-headword text-[15px] font-semibold text-ink">
+            <span className="truncate font-headword text-[0.9375rem] font-semibold text-ink">
               {displayedEntry?.headword ||
                 (isEditingNewDraft ? messages.lexicon.newEntry : messages.lexicon.unnamedEntry)}
             </span>
           </div>
 
           {displayedEntry ? (
-            <EntryFullEditor
-              entry={displayedEntry}
-              isNewDraft={isEditingNewDraft}
-              expanded={desktopEditorMode === 'expanded'}
-              project={activeProject}
-              allEntries={entries}
-              relations={relations}
-              onDirtyChange={setEditorDirty}
-              onSave={async (updated) => {
-                const saved = await saveEntry(updated);
-                if (isEditingNewDraft) {
-                  setDraftNewEntry(null);
+            entryMode === 'edit' || isEditingNewDraft ? (
+              <EntryFullEditor
+                entry={displayedEntry}
+                isNewDraft={isEditingNewDraft}
+                expanded={desktopEditorMode === 'expanded'}
+                project={activeProject}
+                allEntries={entries}
+                relations={relations}
+                projectImages={activeProjectImages}
+                onDirtyChange={setEditorDirty}
+                onCancel={handleExitEditMode}
+                onUploadImage={(file) => uploadEntryImage(activeProject.id, file)}
+                onSave={async (updated) => {
+                  const saved = await saveEntry(updated);
+                  setEditorDirty(false);
+                  if (isEditingNewDraft) {
+                    setDraftNewEntry(null);
+                  }
                   setSelectedId(saved.id);
-                }
-              }}
-              onDelete={async (entryId) => {
-                setEditorDirty(false);
-                if (isEditingNewDraft) {
-                  setDraftNewEntry(null);
+                  setEntryMode('view');
+                  setSearchParams({ entry: saved.id }, { replace: true });
+                }}
+                onDelete={async (entryId) => {
+                  setEditorDirty(false);
+                  if (isEditingNewDraft) {
+                    setDraftNewEntry(null);
+                    setEntryMode('view');
+                    setMobileView('list');
+                    setSearchParams({}, { replace: true });
+                    return;
+                  }
+                  await deleteEntry(entryId);
+                  setEntryMode('view');
                   setMobileView('list');
-                  return;
-                }
-                await deleteEntry(entryId);
-                setMobileView('list');
-              }}
-              onAddRelation={handleAddRelation}
-              onRemoveRelation={deleteRelation}
-              onCreateTag={handleCreateTag}
-              onNavigateEntry={handleSelectEntry}
-            />
+                  setSearchParams({}, { replace: true });
+                }}
+                onAddRelation={handleAddRelation}
+                onRemoveRelation={deleteRelation}
+                onCreateTag={handleCreateTag}
+                onNavigateEntry={handleSelectEntry}
+              />
+            ) : (
+              <EntryDetailView
+                entry={displayedEntry}
+                expanded={desktopEditorMode === 'expanded'}
+                project={activeProject}
+                allEntries={entries}
+                relations={relations}
+                projectImages={activeProjectImages}
+                onEdit={handleEnterEditMode}
+                onDelete={async (entryId) => {
+                  await deleteEntry(entryId);
+                  setMobileView('list');
+                  setSearchParams({}, { replace: true });
+                }}
+                onToggleStar={handleToggleStar}
+                onNavigateEntry={handleSelectEntry}
+              />
+            )
           ) : (
             <div className="p-6">
               <EmptyState
@@ -904,19 +1077,47 @@ export function LexiconShellPage() {
         </section>
       </div>
 
+      {mobileView === 'list' ? (
+        <button
+          type="button"
+          aria-label={messages.lexicon.newEntry}
+          title={messages.lexicon.newEntry}
+          onClick={() => void handleCreateEntry()}
+          className="absolute right-4 bottom-4 z-30 inline-flex size-14 cursor-pointer items-center justify-center rounded-[16px] bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-[var(--shadow-lg)] transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] md:hidden"
+        >
+          <Plus className="size-6" strokeWidth={2.25} aria-hidden="true" />
+        </button>
+      ) : null}
+
       <ImportExportDialog open={importExportOpen} onOpenChange={setImportExportOpen} />
 
-      <Dialog open={Boolean(pendingEntry)} onOpenChange={(open) => !open && setPendingEntry(null)}>
+      <Dialog
+        open={Boolean(pendingEntry || pendingNavAction)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingEntry(null);
+            setPendingNavAction(null);
+          }
+        }}
+      >
         <DialogContent
           title={messages.lexicon.unsavedSwitchTitle}
           description={
             pendingEntry
               ? messages.lexicon.unsavedSwitchDesc(pendingEntry.headword)
-              : undefined
+              : messages.lexicon.unsavedSwitchHint
           }
           footer={
             <>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setPendingEntry(null)}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setPendingEntry(null);
+                  setPendingNavAction(null);
+                }}
+              >
                 {messages.lexicon.continueEditing}
               </Button>
               <Button
@@ -926,6 +1127,10 @@ export function LexiconShellPage() {
                 onClick={() => {
                   if (pendingEntry) {
                     commitSelectEntry(pendingEntry);
+                  } else if (pendingNavAction) {
+                    const action = pendingNavAction;
+                    setPendingNavAction(null);
+                    action();
                   }
                 }}
               >
@@ -934,7 +1139,7 @@ export function LexiconShellPage() {
             </>
           }
         >
-          <p className="m-0 text-[13px] text-ink-secondary">
+          <p className="m-0 text-[0.8125rem] text-ink-secondary">
             {messages.lexicon.unsavedSwitchHint}
           </p>
         </DialogContent>

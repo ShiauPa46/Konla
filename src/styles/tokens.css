@@ -20,8 +20,8 @@
   --konla-font-lexicon-serif: 'Noto Serif', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif;
   /* 词头无衬线栈（官方全量 Noto Sans 非 CJK 主导，供不喜欢衬线词头的用户一键切换） */
   --konla-font-lexicon-sans: 'Noto Sans', 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif;
-  /* 当前生效词头字体（随 data-headword-font 动态切换） */
-  --konla-font-headword: var(--konla-font-lexicon-serif);
+  /* 当前生效词头字体（随 data-headword-font 动态切换，默认 Noto Sans） */
+  --konla-font-headword: var(--konla-font-lexicon-sans);
   /* IPA 音标专用栈：STIX Two Text 主导 */
   --konla-font-ipa: 'STIX Two Text Variable', 'STIX Two Text', 'Noto Serif', 'Noto Sans', 'Noto Serif SC', 'Noto Serif CJK SC', serif;
   /* 标引与数值点缀：Roboto Slab 主导 */
@@ -169,9 +169,13 @@
   --fmn-stem-ink: #263746;
 }
 
-/* 可切换词头主字体：用户可从 Noto Serif 切换为 Noto Sans（非 CJK 主导） */
+/* 可切换词头主字体：默认 Noto Sans（非 CJK 主导），可切换至 Noto Serif */
 :root[data-headword-font="sans"] {
   --konla-font-headword: var(--konla-font-lexicon-sans);
+}
+
+:root[data-headword-font="serif"] {
+  --konla-font-headword: var(--konla-font-lexicon-serif);
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {

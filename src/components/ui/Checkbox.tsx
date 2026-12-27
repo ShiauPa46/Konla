@@ -52,7 +52,7 @@ export function Checkbox({
       <label
         htmlFor={checkboxId}
         className={cn(
-          'cursor-pointer text-[13.5px] text-ink select-none',
+          'cursor-pointer text-[0.8438rem] text-ink select-none',
           disabled && 'cursor-not-allowed text-[var(--state-disabled-fg)]'
         )}
       >

@@ -58,8 +58,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <AlertTriangle className="size-5" aria-hidden="true" />
           </div>
           <div className="space-y-1.5">
-            <h1 className="m-0 font-ui text-[17px] font-semibold text-ink">{msg.title}</h1>
-            <p className="m-0 text-[13px] leading-relaxed text-ink-secondary">
+            <h1 className="m-0 font-ui text-[1.0625rem] font-semibold text-ink">{msg.title}</h1>
+            <p className="m-0 text-[0.8125rem] leading-relaxed text-ink-secondary">
               {this.state.message || msg.fallbackMessage}
             </p>
           </div>

@@ -21,17 +21,26 @@
         var stored = null;
         var storedHeadword = null;
         var storedLocale = null;
+        var storedScale = null;
         try {
           stored = localStorage.getItem('konla-color-scheme');
           storedHeadword = localStorage.getItem('konla-headword-font');
           storedLocale = localStorage.getItem('konla-locale');
+          storedScale = localStorage.getItem('konla-ui-scale');
         } catch (_e) {
           stored = null;
           storedHeadword = null;
           storedLocale = null;
+          storedScale = null;
         }
         if (storedLocale === 'zh-TW' || storedLocale === 'en' || storedLocale === 'zh-CN') {
           document.documentElement.lang = storedLocale;
+        }
+        var parsedScale = Number(storedScale);
+        if (storedScale && Number.isFinite(parsedScale) && parsedScale >= 0.85 && parsedScale <= 1.3) {
+          document.documentElement.style.setProperty('--konla-ui-scale', String(parsedScale));
+        } else {
+          document.documentElement.style.setProperty('--konla-ui-scale', '1');
         }
         var isExplicit = stored === 'light' || stored === 'dark';
         if (meta) {
@@ -45,7 +54,7 @@
         document.documentElement.dataset.theme = resolved;
         document.documentElement.dataset.themeMode = isExplicit ? stored : 'system';
         document.documentElement.dataset.headwordFont =
-          storedHeadword === 'sans' ? 'sans' : 'serif';
+          storedHeadword === 'serif' ? 'serif' : 'sans';
       })();
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

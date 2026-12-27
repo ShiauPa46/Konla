@@ -72,7 +72,7 @@ export function ProjectsPage() {
     <div className="konla-page-enter flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-8">
       <div className="mx-auto flex max-w-5xl flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="m-0 flex items-center gap-2.5 font-serif text-[26px] font-bold tracking-tight text-ink sm:text-[30px]">
+          <h1 className="m-0 flex items-center gap-2.5 font-serif text-[1.625rem] font-bold tracking-tight text-ink sm:text-[1.875rem]">
             <FolderKanban className="size-5 text-[var(--color-primary)]" aria-hidden="true" />
             <span>{messages.projects.title}</span>
           </h1>
@@ -166,29 +166,29 @@ export function ProjectsPage() {
                         </Badge>
                         {isActive ? <Badge variant="success">{messages.projects.activeBadge}</Badge> : null}
                       </div>
-                      <span className="font-mono text-[11.5px] text-ink-muted">
+                      <span className="font-mono text-[0.7188rem] text-ink-muted">
                         {messages.projects.entriesCount(entryCount)}
                       </span>
                     </div>
 
                     <div>
-                      <h2 className="m-0 font-headword text-[18px] font-semibold text-ink">
+                      <h2 className="m-0 font-headword text-[1.125rem] font-semibold text-ink">
                         {project.name}
                       </h2>
                       {project.autonym ? (
-                        <p className="m-0 mt-0.5 font-headword text-[13px] text-ink-muted">
+                        <p className="m-0 mt-0.5 font-headword text-[0.8125rem] text-ink-muted">
                           {project.autonym}
                         </p>
                       ) : null}
                     </div>
 
                     {project.description ? (
-                      <p className="m-0 line-clamp-2 text-[13px] leading-relaxed text-ink-secondary">
+                      <p className="m-0 line-clamp-2 text-[0.8125rem] leading-relaxed text-ink-secondary">
                         {project.description}
                       </p>
                     ) : null}
 
-                    <div className="flex flex-wrap gap-1.5 pt-1 text-[11.5px] text-ink-muted">
+                    <div className="flex flex-wrap gap-1.5 pt-1 text-[0.7188rem] text-ink-muted">
                       <span>{messages.projects.writingSystemsCount(project.writingSystems.length)}</span>
                       <span>·</span>
                       <span>
@@ -297,7 +297,7 @@ export function ProjectsPage() {
             </>
           }
         >
-          <p className="m-0 text-[13px] text-ink-secondary">
+          <p className="m-0 text-[0.8125rem] text-ink-secondary">
             {messages.projects.deleteConfirmHint}
           </p>
         </DialogContent>

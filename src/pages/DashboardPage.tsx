@@ -94,7 +94,7 @@ export function DashboardPage() {
 
       <div className="relative z-10 mx-auto flex max-w-5xl flex-col gap-6">
         {/* Hero Random Greeting Headline (replaces page title; left-aligned on all viewports) */}
-        <h1 className="m-0 pt-1 pb-1 font-serif text-[26px] leading-snug font-bold tracking-tight text-ink sm:text-[32px] md:pt-2">
+        <h1 className="m-0 pt-1 pb-1 font-serif text-[1.625rem] leading-snug font-bold tracking-tight text-ink sm:text-[2rem] md:pt-2">
           {greeting.text}
         </h1>
 
@@ -161,16 +161,16 @@ export function DashboardPage() {
                         )}
                       </Badge>
                     </div>
-                    <h2 className="m-0 pt-1 font-serif text-[22px] font-bold tracking-tight text-ink sm:text-[26px]">
+                    <h2 className="m-0 pt-1 font-serif text-[1.375rem] font-bold tracking-tight text-ink sm:text-[1.625rem]">
                       {activeProject.name}
                       {activeProject.autonym ? (
-                        <span className="ml-2.5 font-headword text-[16px] font-normal text-ink-secondary">
+                        <span className="ml-2.5 font-headword text-[1rem] font-normal text-ink-secondary">
                           {activeProject.autonym}
                         </span>
                       ) : null}
                     </h2>
                     {activeProject.description ? (
-                      <p className="m-0 text-[13.5px] text-ink-secondary">
+                      <p className="m-0 text-[0.8438rem] text-ink-secondary">
                         {activeProject.description}
                       </p>
                     ) : null}
@@ -200,7 +200,7 @@ export function DashboardPage() {
                 </div>
 
                 {activeProject.phonologySummary ? (
-                  <div className="rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/65 px-3.5 py-2.5 text-[13px] text-ink-secondary">
+                  <div className="rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/65 px-3.5 py-2.5 text-[0.8125rem] text-ink-secondary">
                     <span className="mr-1.5 font-semibold text-ink">
                       {messages.dashboard.phonologyLabel}
                     </span>
@@ -213,40 +213,40 @@ export function DashboardPage() {
             {/* KPI Grid */}
             <section aria-label="关键统计" className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
               <Card variant="outlined" padding="sm">
-                <div className="flex items-center justify-between text-[12px] text-ink-muted">
+                <div className="flex items-center justify-between text-[0.75rem] text-ink-muted">
                   <span>{messages.dashboard.kpiProjects}</span>
                   <Layers className="size-3.5 text-[var(--color-primary)]" aria-hidden="true" />
                 </div>
-                <p className="m-0 mt-1.5 font-display text-[24px] font-semibold text-ink tabular-nums">
+                <p className="m-0 mt-1.5 font-display text-[1.5rem] font-semibold text-ink tabular-nums">
                   {projects.length}
                 </p>
-                <p className="m-0 mt-0.5 text-[11.5px] text-ink-muted">
+                <p className="m-0 mt-0.5 text-[0.7188rem] text-ink-muted">
                   {messages.dashboard.kpiTotalEntries(totalEntriesCount)}
                 </p>
               </Card>
 
               <Card variant="outlined" padding="sm">
-                <div className="flex items-center justify-between text-[12px] text-ink-muted">
+                <div className="flex items-center justify-between text-[0.75rem] text-ink-muted">
                   <span>{messages.dashboard.kpiActiveEntries}</span>
                   <BookMarked className="size-3.5 text-[var(--tone-sky-fg)]" aria-hidden="true" />
                 </div>
-                <p className="m-0 mt-1.5 font-display text-[24px] font-semibold text-ink tabular-nums">
+                <p className="m-0 mt-1.5 font-display text-[1.5rem] font-semibold text-ink tabular-nums">
                   {entries.length}
                 </p>
-                <p className="m-0 mt-0.5 font-mono text-[11.5px] uppercase text-ink-muted">
+                <p className="m-0 mt-0.5 font-mono text-[0.7188rem] uppercase text-ink-muted">
                   {activeProject?.code.toUpperCase() ?? '—'}
                 </p>
               </Card>
 
               <Card variant="outlined" padding="sm">
-                <div className="flex items-center justify-between text-[12px] text-ink-muted">
+                <div className="flex items-center justify-between text-[0.75rem] text-ink-muted">
                   <span>{messages.dashboard.kpiCompleteEntries}</span>
                   <CheckCircle2 className="size-3.5 text-[var(--status-success)]" aria-hidden="true" />
                 </div>
-                <p className="m-0 mt-1.5 font-display text-[24px] font-semibold text-ink tabular-nums">
+                <p className="m-0 mt-1.5 font-display text-[1.5rem] font-semibold text-ink tabular-nums">
                   {completedCount}
                 </p>
-                <p className="m-0 mt-0.5 text-[11.5px] text-ink-muted">
+                <p className="m-0 mt-0.5 text-[0.7188rem] text-ink-muted">
                   {messages.dashboard.kpiCompleteRatio(
                     entries.length > 0 ? Math.round((completedCount / entries.length) * 100) : 0
                   )}
@@ -254,14 +254,14 @@ export function DashboardPage() {
               </Card>
 
               <Card variant="outlined" padding="sm">
-                <div className="flex items-center justify-between text-[12px] text-ink-muted">
+                <div className="flex items-center justify-between text-[0.75rem] text-ink-muted">
                   <span>{messages.dashboard.kpiRelations}</span>
                   <GitBranch className="size-3.5 text-[var(--tone-amber-fg)]" aria-hidden="true" />
                 </div>
-                <p className="m-0 mt-1.5 font-display text-[24px] font-semibold text-ink tabular-nums">
+                <p className="m-0 mt-1.5 font-display text-[1.5rem] font-semibold text-ink tabular-nums">
                   {relations.length}
                 </p>
-                <p className="m-0 mt-0.5 text-[11.5px] text-ink-muted">
+                <p className="m-0 mt-0.5 text-[0.7188rem] text-ink-muted">
                   {messages.dashboard.kpiRelationsHint}
                 </p>
               </Card>
@@ -271,19 +271,19 @@ export function DashboardPage() {
             <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
               <Card variant="outlined" padding="md" className="flex min-w-0 flex-col gap-3.5 overflow-hidden">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
+                  <h2 className="m-0 font-ui text-[0.9375rem] font-semibold text-ink">
                     {messages.dashboard.recentEntriesTitle}
                   </h2>
                   <Link
                     to="/lexicon"
-                    className="shrink-0 text-[12.5px] font-medium text-[var(--color-primary)] hover:underline"
+                    className="shrink-0 text-[0.7813rem] font-medium text-[var(--color-primary)] hover:underline"
                   >
                     {messages.dashboard.viewAllEntries}
                   </Link>
                 </div>
 
                 {entries.length === 0 ? (
-                  <p className="m-0 py-4 text-[13px] text-ink-muted">
+                  <p className="m-0 py-4 text-[0.8125rem] text-ink-muted">
                     {messages.dashboard.emptyEntriesHint}
                   </p>
                 ) : (
@@ -304,17 +304,17 @@ export function DashboardPage() {
                             >
                               <div className="min-w-0 flex-1">
                                 <div className="flex min-w-0 flex-wrap items-baseline gap-2">
-                                  <span className="block max-w-full min-w-0 truncate font-headword text-[15px] font-semibold text-ink">
+                                  <span className="block max-w-full min-w-0 truncate font-headword text-[0.9375rem] font-semibold text-ink">
                                     {entry.headword}
                                   </span>
                                   {entry.ipa ? (
                                     <IpaText
                                       value={entry.ipa}
-                                      className="block max-w-full truncate text-[12.5px]"
+                                      className="block max-w-full truncate text-[0.7813rem]"
                                     />
                                   ) : null}
                                 </div>
-                                <p className="m-0 truncate text-[12.5px] text-ink-secondary">
+                                <p className="m-0 truncate text-[0.7813rem] text-ink-secondary">
                                   {primaryGloss}
                                 </p>
                               </div>
@@ -340,12 +340,12 @@ export function DashboardPage() {
 
               <Card variant="outlined" padding="md" className="flex min-w-0 flex-col gap-3.5 overflow-hidden">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
+                  <h2 className="m-0 font-ui text-[0.9375rem] font-semibold text-ink">
                     {messages.dashboard.projectsListTitle}
                   </h2>
                   <Link
                     to="/projects"
-                    className="shrink-0 text-[12.5px] font-medium text-[var(--color-primary)] hover:underline"
+                    className="shrink-0 text-[0.7813rem] font-medium text-[var(--color-primary)] hover:underline"
                   >
                     {messages.dashboard.manageProjects}
                   </Link>
@@ -363,21 +363,21 @@ export function DashboardPage() {
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="truncate font-headword text-[14px] font-semibold text-ink">
+                            <span className="truncate font-headword text-[0.875rem] font-semibold text-ink">
                               {project.name}
                             </span>
                             {isActive ? (
                               <Badge variant="sky">{messages.dashboard.currentBadge}</Badge>
                             ) : null}
                           </div>
-                          <span className="font-mono text-[11.5px] text-ink-muted">
+                          <span className="font-mono text-[0.7188rem] text-ink-muted">
                             <span className="uppercase">{project.code.toUpperCase()}</span> ·{' '}
                             {messages.dashboard.entriesCount(
                               entryCountsByProject[project.id] ?? 0
                             )}
                           </span>
                         </div>
-                        <span className="shrink-0 text-[12px] text-[var(--color-primary)]">
+                        <span className="shrink-0 text-[0.75rem] text-[var(--color-primary)]">
                           {messages.dashboard.switchAction}
                         </span>
                       </button>

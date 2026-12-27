@@ -60,6 +60,7 @@ describe('Mobile UX, Full IPA 2020, Auto-resize, Sorting, i18n & Seasonal Featur
       entries: [],
       relations: [],
       activeProjectFonts: [],
+      activeProjectImages: [],
       entryCountsByProject: {},
     });
   });
@@ -272,7 +273,7 @@ describe('Mobile UX, Full IPA 2020, Auto-resize, Sorting, i18n & Seasonal Featur
     expect(await screen.findByRole('separator', { name: '拖动调整词表与编辑区宽度' })).toBeInTheDocument();
     const editorPane = screen.getByTestId('lexicon-editor-scroll');
 
-    await user.click(screen.getByRole('button', { name: '放大编辑区' }));
+    await user.click(await screen.findByRole('button', { name: '放大编辑区' }));
     expect(screen.getByRole('button', { name: '还原分栏' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '隐藏编辑区' }));

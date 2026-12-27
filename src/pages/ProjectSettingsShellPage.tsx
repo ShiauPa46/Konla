@@ -1,5 +1,7 @@
 import {
   Archive,
+  ArrowDown,
+  ArrowUp,
   Check,
   ChevronDown,
   FileUp,
@@ -15,12 +17,15 @@ import {
   Tag as TagIcon,
   Trash2,
   Type,
+  Wand2,
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { IpaChartPad } from '@/components/lexicon/IpaChartPad';
+import { IpaText } from '@/components/lexicon/IpaText';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover';
@@ -41,6 +46,7 @@ import type {
   CustomFieldDefinition,
   CustomFieldType,
   GlossLanguage,
+  IpaRule,
   LinguisticTone,
   PosCategory,
   Project,
@@ -51,23 +57,15 @@ import type {
 } from '@/domain/types';
 import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
-import { triggerBrowserDownload } from '@/services/import-export';
+import { isCapacitorNative } from '@/platform';
+import { sanitizeFontFamilyName } from '@/lib/custom-font-loader';
+import { saveOrShareExportFile } from '@/platform';
+import {
+  applyIpaRules,
+  suggestIpaRulesFromPhonology,
+  validateIpaRule,
+} from '@/services/phonology/ipa-generator';
 import { useWorkspaceStore } from '@/stores/workspace-store';
-
-const TONE_OPTIONS: Array<{ value: LinguisticTone; label: string }> = [
-  { value: 'sky', label: '勿忘草蓝' },
-  { value: 'mist', label: '雾蓝' },
-  { value: 'sage', label: '草木绿' },
-  { value: 'amber', label: '羊皮琥珀' },
-  { value: 'ink', label: '墨蓝灰' },
-];
-
-const CUSTOM_FIELD_TYPE_OPTIONS: Array<{ value: CustomFieldType; label: string }> = [
-  { value: 'text', label: '单行文本' },
-  { value: 'select', label: '下拉选项' },
-  { value: 'boolean', label: '开关' },
-  { value: 'number', label: '数字' },
-];
 
 export function ProjectSettingsShellPage() {
   const { locale, messages } = useI18n();
@@ -75,7 +73,9 @@ export function ProjectSettingsShellPage() {
     projects,
     activeProjectId,
     activeProjectFonts,
+    entries,
     updateProject,
+    saveEntry,
     loadExampleWorkspace,
     exportWorkspaceData,
     registerProjectCustomFont,
@@ -87,6 +87,9 @@ export function ProjectSettingsShellPage() {
   const [draft, setDraft] = useState<Project | null>(null);
   const [ipaQuickText, setIpaQuickText] = useState('');
   const [ipaPadOpen, setIpaPadOpen] = useState(false);
+  const [ipaTestInput, setIpaTestInput] = useState('myosótë');
+  const [batchIpaNotice, setBatchIpaNotice] = useState<string | null>(null);
+  const [batchRunning, setBatchRunning] = useState(false);
   const [isoPickerOpen, setIsoPickerOpen] = useState(false);
   const [isoSearch, setIsoSearch] = useState('');
   const [posTemplateOpen, setPosTemplateOpen] = useState(false);
@@ -96,6 +99,21 @@ export function ProjectSettingsShellPage() {
   const [customFontFamilyInput, setCustomFontFamilyInput] = useState('');
   const [uploadingFont, setUploadingFont] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+
+  const toneOptions: Array<{ value: LinguisticTone; label: string }> = [
+    { value: 'sky', label: messages.lexicon.toneSky },
+    { value: 'mist', label: messages.lexicon.toneMist },
+    { value: 'sage', label: messages.lexicon.toneSage },
+    { value: 'amber', label: messages.lexicon.toneAmber },
+    { value: 'ink', label: messages.lexicon.toneInk },
+  ];
+
+  const customFieldTypeOptions: Array<{ value: CustomFieldType; label: string }> = [
+    { value: 'text', label: messages.projectSettings.cfTypeText },
+    { value: 'select', label: messages.projectSettings.cfTypeSelect },
+    { value: 'boolean', label: messages.projectSettings.cfTypeBoolean },
+    { value: 'number', label: messages.projectSettings.cfTypeNumber },
+  ];
 
   const parsedQuickSymbols = useMemo(
     () =>
@@ -109,6 +127,11 @@ export function ProjectSettingsShellPage() {
   const isoResults = useMemo(
     () => searchIsoLanguages(isoSearch, locale, 80),
     [isoSearch, locale]
+  );
+
+  const ipaTestResult = useMemo(
+    () => applyIpaRules(ipaTestInput, draft?.ipaRules ?? []),
+    [draft?.ipaRules, ipaTestInput]
   );
 
   const toggleQuickIpaSymbol = (symbol: string) => {
@@ -144,6 +167,7 @@ export function ProjectSettingsShellPage() {
     setDraft(structuredClone(activeProject));
     setIpaQuickText(activeProject.ipaQuickBar.join(' '));
     setSavedFlag(false);
+    setBatchIpaNotice(null);
   }, [activeProject]);
 
   const persistProject = async (nextProject: Project) => {
@@ -192,10 +216,29 @@ export function ProjectSettingsShellPage() {
     }
   };
 
-  const handleExportKonla = async () => {
+  const handleToggleHeadwordFont = async (fontFamily: string) => {
+    if (!draft || !activeProject) return;
+    const primaryIdx = Math.max(
+      0,
+      draft.writingSystems.findIndex((ws) => ws.isPrimary)
+    );
+    const currentWs = draft.writingSystems[primaryIdx];
+    if (!currentWs) return;
+    const isBound = currentWs.fontFamily === fontFamily;
+    const nextProject: Project = {
+      ...draft,
+      writingSystems: draft.writingSystems.map((ws, idx) =>
+        idx === primaryIdx ? { ...ws, fontFamily: isBound ? undefined : fontFamily } : ws
+      ),
+    };
+    setDraft(nextProject);
+    await persistProject(nextProject);
+  };
+
+  const handleExportZip = async () => {
     if (!activeProject) return;
-    const result = await exportWorkspaceData('konla', activeProject.id);
-    triggerBrowserDownload(result.blob, result.filename);
+    const result = await exportWorkspaceData('zip', activeProject.id);
+    await saveOrShareExportFile(result.blob, result.filename, result.mimeType);
   };
 
   const patchDraft = (updater: (prev: Project) => Project) => {
@@ -203,11 +246,66 @@ export function ProjectSettingsShellPage() {
     setSavedFlag(false);
   };
 
+  const addIpaRule = () => {
+    patchDraft((prev) => {
+      const next: IpaRule = {
+        id: createId('iparule'),
+        pattern: '',
+        replacement: '',
+        flags: 'g',
+        note: '',
+        enabled: true,
+      };
+      return { ...prev, ipaRules: [...prev.ipaRules, next] };
+    });
+  };
+
+  const handleSuggestIpaRules = () => {
+    if (!draft) return;
+    const suggested = suggestIpaRulesFromPhonology(draft.phonologySummary);
+    patchDraft((prev) => {
+      const existing = new Set(prev.ipaRules.map((r) => `${r.pattern}=>${r.replacement}`));
+      const additions = suggested.filter((r) => !existing.has(`${r.pattern}=>${r.replacement}`));
+      return { ...prev, ipaRules: [...prev.ipaRules, ...additions] };
+    });
+  };
+
+  const moveIpaRule = (idx: number, delta: -1 | 1) => {
+    patchDraft((prev) => {
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= prev.ipaRules.length) return prev;
+      const copy = [...prev.ipaRules];
+      const [item] = copy.splice(idx, 1);
+      copy.splice(targetIdx, 0, item!);
+      return { ...prev, ipaRules: copy };
+    });
+  };
+
+  const handleBatchGenerateIpa = async () => {
+    if (!draft || !activeProject) return;
+    setBatchRunning(true);
+    setBatchIpaNotice(null);
+    let updatedCount = 0;
+    try {
+      for (const entry of entries) {
+        if (entry.ipa.trim()) continue;
+        const result = applyIpaRules(entry.headword, draft.ipaRules);
+        if (result.ipa) {
+          await saveEntry({ ...entry, ipa: result.ipa });
+          updatedCount += 1;
+        }
+      }
+      setBatchIpaNotice(messages.projectSettings.batchGenerateDone(updatedCount));
+    } finally {
+      setBatchRunning(false);
+    }
+  };
+
   const addWritingSystem = () => {
     patchDraft((prev) => {
       const next: WritingSystem = {
         id: createId('ws'),
-        name: '新文字系统',
+        name: messages.projectSettings.writingSystemsTitle,
         code: 'Zyyy',
         direction: 'ltr',
         isPrimary: prev.writingSystems.length === 0,
@@ -220,7 +318,7 @@ export function ProjectSettingsShellPage() {
     patchDraft((prev) => {
       const next: GlossLanguage = {
         code: `lang${prev.glossLanguages.length + 1}`,
-        label: '新释义语言',
+        label: messages.projectSettings.glossLanguagesTitle,
         isPrimary: prev.glossLanguages.length === 0,
       };
       return { ...prev, glossLanguages: [...prev.glossLanguages, next] };
@@ -231,7 +329,7 @@ export function ProjectSettingsShellPage() {
     patchDraft((prev) => {
       const next: PosCategory = {
         id: createId('pos'),
-        name: '新词性',
+        name: messages.projectSettings.posTitle,
         abbr: 'part.',
         tone: 'mist',
         order: prev.posCategories.length,
@@ -264,8 +362,8 @@ export function ProjectSettingsShellPage() {
     patchDraft((prev) => {
       const next: RelationType = {
         id: createId('reltype'),
-        name: '关联关系',
-        inverseName: '关联关系',
+        name: messages.projectSettings.relationTypesTitle,
+        inverseName: messages.projectSettings.relationTypesTitle,
         isSymmetric: true,
         order: prev.relationTypes.length,
       };
@@ -277,7 +375,7 @@ export function ProjectSettingsShellPage() {
     patchDraft((prev) => {
       const next: Tag = {
         id: createId('tag'),
-        name: `标签${prev.tags.length + 1}`,
+        name: `${messages.lexicon.tagsTitle} ${prev.tags.length + 1}`,
         colorTone: 'sky',
       };
       return { ...prev, tags: [...prev.tags, next] };
@@ -290,7 +388,7 @@ export function ProjectSettingsShellPage() {
       const next: CustomFieldDefinition = {
         id: createId('cf'),
         key: `field_${idx}`,
-        label: `自定义字段 ${idx}`,
+        label: `${messages.projectSettings.customFieldsTitle} ${idx}`,
         type: 'text',
         options: [],
         placeholder: '',
@@ -301,11 +399,24 @@ export function ProjectSettingsShellPage() {
     });
   };
 
+  const primaryWsFont =
+    draft?.writingSystems.find((ws) => ws.isPrimary)?.fontFamily ??
+    draft?.writingSystems[0]?.fontFamily ??
+    undefined;
+
+  const fontSelectOptions = [
+    { value: '__default__', label: messages.projectSettings.wsFontDefault },
+    ...activeProjectFonts.map((f) => {
+      const fam = f.fontFamily ?? f.name.replace(/\.[^.]+$/, '');
+      return { value: fam, label: fam };
+    }),
+  ];
+
   return (
     <div className="konla-page-enter flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-8">
       <div className="mx-auto flex max-w-4xl flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="m-0 flex items-center gap-2.5 font-serif text-[26px] font-bold tracking-tight text-ink sm:text-[30px]">
+          <h1 className="m-0 flex items-center gap-2.5 font-serif text-[1.625rem] font-bold tracking-tight text-ink sm:text-[1.875rem]">
             <SlidersHorizontal className="size-5 text-[var(--color-primary)]" aria-hidden="true" />
             <span>{messages.projectSettings.title}</span>
           </h1>
@@ -313,7 +424,7 @@ export function ProjectSettingsShellPage() {
           {draft ? (
             <div className="flex flex-wrap items-center gap-2">
               {savedFlag ? (
-                <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--status-success)]">
+                <span className="inline-flex items-center gap-1 text-[0.7813rem] font-medium text-[var(--status-success)]">
                   <Check className="size-3.5" aria-hidden="true" />
                   {messages.projectSettings.savedNotice}
                 </span>
@@ -322,7 +433,7 @@ export function ProjectSettingsShellPage() {
                 type="button"
                 variant="outlined"
                 size="sm"
-                onClick={() => void handleExportKonla()}
+                onClick={() => void handleExportZip()}
                 leadingIcon={<Archive className="size-3.5" aria-hidden="true" />}
               >
                 {messages.projectSettings.exportPackage}
@@ -367,7 +478,7 @@ export function ProjectSettingsShellPage() {
           />
         ) : (
           <Tabs defaultValue="general" className="flex flex-col gap-4">
-            <TabsList className="flex flex-wrap">
+            <TabsList className="w-full sm:w-fit">
               <TabsTrigger value="general">{messages.projectSettings.tabGeneral}</TabsTrigger>
               <TabsTrigger value="scripts">
                 {messages.projectSettings.tabScripts(
@@ -384,13 +495,13 @@ export function ProjectSettingsShellPage() {
               </TabsTrigger>
             </TabsList>
 
-            {/* Tab 1: General Metadata + IPA QuickBar + Custom Font */}
+            {/* Tab 1: General Metadata + Auto-IPA Rules + IPA QuickBar + Custom Font */}
             <TabsContent value="general" className="flex flex-col gap-4">
               <Card variant="outlined" padding="md">
                 <form onSubmit={handleSaveDraft} className="flex flex-col gap-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line-subtle)] pb-2.5">
-                    <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
-                      基本信息
+                    <h2 className="m-0 font-ui text-[0.9375rem] font-semibold text-ink">
+                      {messages.projectSettings.generalTitle}
                     </h2>
                     <Badge variant="sky" className="uppercase">
                       {draft.code.toUpperCase()}
@@ -398,7 +509,7 @@ export function ProjectSettingsShellPage() {
                   </div>
 
                   <div className="grid gap-3.5 sm:grid-cols-3">
-                    <Field label="语言名称" required>
+                    <Field label={messages.projectSettings.nameLabel} required>
                       {({ id }) => (
                         <Input
                           id={id}
@@ -409,7 +520,7 @@ export function ProjectSettingsShellPage() {
                         />
                       )}
                     </Field>
-                    <Field label="自称 / 原语写法">
+                    <Field label={messages.projectSettings.autonymLabel}>
                       {({ id }) => (
                         <Input
                           id={id}
@@ -421,7 +532,7 @@ export function ProjectSettingsShellPage() {
                         />
                       )}
                     </Field>
-                    <Field label="语言代码" required>
+                    <Field label={messages.projectSettings.codeLabel} required>
                       {({ id }) => (
                         <Input
                           id={id}
@@ -438,7 +549,7 @@ export function ProjectSettingsShellPage() {
                     </Field>
                   </div>
 
-                  <Field label="项目简介">
+                  <Field label={messages.projectSettings.descriptionLabel}>
                     {({ id }) => (
                       <Textarea
                         id={id}
@@ -452,8 +563,8 @@ export function ProjectSettingsShellPage() {
                   </Field>
 
                   <Field
-                    label="音系与重音规则概览"
-                    hint="支持 /音位/ 与 [音素] 标记，在工作台以 STIX Two Text 渲染"
+                    label={messages.projectSettings.phonologyLabel}
+                    hint={messages.projectSettings.phonologyHint}
                   >
                     {({ id, describedBy }) => (
                       <Textarea
@@ -471,7 +582,7 @@ export function ProjectSettingsShellPage() {
                     )}
                   </Field>
 
-                  <div className="space-y-2.5">
+                  <div className="flex flex-col gap-2.5">
                     <Field
                       label={messages.projectSettings.ipaQuickLabel}
                       hint={messages.projectSettings.ipaQuickHint}
@@ -525,24 +636,294 @@ export function ProjectSettingsShellPage() {
                 </form>
               </Card>
 
+              {/* Auto-IPA Regex Rules Card */}
+              <Card variant="outlined" padding="md" className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--line-subtle)] pb-3">
+                  <div>
+                    <h2 className="m-0 flex items-center gap-1.5 font-ui text-[0.9375rem] font-semibold text-ink">
+                      <Wand2 className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
+                      <span>{messages.projectSettings.ipaRulesTitle}</span>
+                    </h2>
+                    <p className="m-0 mt-1 text-[0.7813rem] text-ink-secondary">
+                      {messages.projectSettings.ipaRulesDesc}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      size="sm"
+                      onClick={handleSuggestIpaRules}
+                      leadingIcon={<Sparkles className="size-3.5" aria-hidden="true" />}
+                    >
+                      {messages.projectSettings.suggestIpaRules}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="tonal"
+                      size="sm"
+                      onClick={addIpaRule}
+                      leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
+                    >
+                      {messages.projectSettings.addIpaRule}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/45 px-3.5 py-2.5">
+                  <div className="min-w-0">
+                    <span className="block text-[0.8438rem] font-medium text-ink">
+                      {messages.projectSettings.autoGenerateIpaLabel}
+                    </span>
+                    <span className="block text-[0.75rem] text-ink-muted">
+                      {messages.projectSettings.autoGenerateIpaHint}
+                    </span>
+                  </div>
+                  <Switch
+                    checked={draft.autoGenerateIpa}
+                    aria-label={messages.projectSettings.autoGenerateIpaLabel}
+                    onCheckedChange={(checked) =>
+                      patchDraft((prev) => ({ ...prev, autoGenerateIpa: checked }))
+                    }
+                  />
+                </div>
+
+                {draft.ipaRules.length === 0 ? (
+                  <p className="m-0 rounded-[var(--radius-sm)] border border-dashed border-[var(--line-hairline)] px-3 py-3 text-[0.7813rem] text-ink-muted">
+                    {messages.projectSettings.ipaRuleEmpty}
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {draft.ipaRules.map((rule, idx) => {
+                      const err = validateIpaRule(rule);
+                      return (
+                        <div
+                          key={rule.id}
+                          className="flex flex-col gap-2 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/40 p-3"
+                        >
+                          <div className="grid items-end gap-2 sm:grid-cols-[auto_1fr_1fr_72px_1fr_auto]">
+                            <div className="pb-2">
+                              <Switch
+                                checked={rule.enabled}
+                                aria-label={`${rule.pattern || idx + 1}`}
+                                onCheckedChange={(enabled) =>
+                                  patchDraft((prev) => ({
+                                    ...prev,
+                                    ipaRules: prev.ipaRules.map((r, i) =>
+                                      i === idx ? { ...r, enabled } : r
+                                    ),
+                                  }))
+                                }
+                              />
+                            </div>
+                            <Field label={messages.projectSettings.ipaRulePatternLabel}>
+                              {({ id }) => (
+                                <Input
+                                  id={id}
+                                  error={Boolean(err)}
+                                  className="font-mono"
+                                  value={rule.pattern}
+                                  placeholder="th"
+                                  onChange={(e) =>
+                                    patchDraft((prev) => ({
+                                      ...prev,
+                                      ipaRules: prev.ipaRules.map((r, i) =>
+                                        i === idx ? { ...r, pattern: e.target.value } : r
+                                      ),
+                                    }))
+                                  }
+                                />
+                              )}
+                            </Field>
+                            <Field label={messages.projectSettings.ipaRuleReplacementLabel}>
+                              {({ id }) => (
+                                <Input
+                                  id={id}
+                                  className="font-ipa"
+                                  value={rule.replacement}
+                                  placeholder="θ"
+                                  onChange={(e) =>
+                                    patchDraft((prev) => ({
+                                      ...prev,
+                                      ipaRules: prev.ipaRules.map((r, i) =>
+                                        i === idx ? { ...r, replacement: e.target.value } : r
+                                      ),
+                                    }))
+                                  }
+                                />
+                              )}
+                            </Field>
+                            <Field label={messages.projectSettings.ipaRuleFlagsLabel}>
+                              {({ id }) => (
+                                <Input
+                                  id={id}
+                                  className="font-mono"
+                                  value={rule.flags}
+                                  onChange={(e) =>
+                                    patchDraft((prev) => ({
+                                      ...prev,
+                                      ipaRules: prev.ipaRules.map((r, i) =>
+                                        i === idx ? { ...r, flags: e.target.value } : r
+                                      ),
+                                    }))
+                                  }
+                                />
+                              )}
+                            </Field>
+                            <Field label={messages.projectSettings.ipaRuleNoteLabel}>
+                              {({ id }) => (
+                                <Input
+                                  id={id}
+                                  value={rule.note ?? ''}
+                                  onChange={(e) =>
+                                    patchDraft((prev) => ({
+                                      ...prev,
+                                      ipaRules: prev.ipaRules.map((r, i) =>
+                                        i === idx ? { ...r, note: e.target.value } : r
+                                      ),
+                                    }))
+                                  }
+                                />
+                              )}
+                            </Field>
+                            <div className="flex items-center gap-0.5 pb-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="size-7"
+                                disabled={idx === 0}
+                                aria-label={messages.projectSettings.ipaRuleMoveUp}
+                                onClick={() => moveIpaRule(idx, -1)}
+                              >
+                                <ArrowUp className="size-3.5" aria-hidden="true" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="size-7"
+                                disabled={idx === draft.ipaRules.length - 1}
+                                aria-label={messages.projectSettings.ipaRuleMoveDown}
+                                onClick={() => moveIpaRule(idx, 1)}
+                              >
+                                <ArrowDown className="size-3.5" aria-hidden="true" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="size-7"
+                                aria-label={messages.projectSettings.ipaRuleDelete}
+                                onClick={() =>
+                                  patchDraft((prev) => ({
+                                    ...prev,
+                                    ipaRules: prev.ipaRules.filter((_, i) => i !== idx),
+                                  }))
+                                }
+                              >
+                                <Trash2
+                                  className="size-3.5 text-[var(--status-error)]"
+                                  aria-hidden="true"
+                                />
+                              </Button>
+                            </div>
+                          </div>
+                          {err ? (
+                            <p role="alert" className="m-0 text-[0.7188rem] text-[var(--status-error)]">
+                              {err}
+                            </p>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Live Regex Test Box */}
+                <div className="flex flex-col gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-tint)] bg-[var(--surface-subtle)]/55 p-3.5">
+                  <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                    <Field label={messages.projectSettings.ipaRuleTestLabel}>
+                      {({ id }) => (
+                        <Input
+                          id={id}
+                          className="font-headword"
+                          value={ipaTestInput}
+                          placeholder={messages.projectSettings.ipaRuleTestPlaceholder}
+                          onChange={(e) => setIpaTestInput(e.target.value)}
+                        />
+                      )}
+                    </Field>
+                    <div className="flex min-h-[var(--control-height-md)] items-center rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-card)] px-3">
+                      <IpaText
+                        value={ipaTestResult.ipa || '—'}
+                        className="text-[1rem]"
+                      />
+                    </div>
+                  </div>
+
+                  {ipaTestResult.steps.some((s) => s.changed) ? (
+                    <CollapsibleSection
+                      title={messages.projectSettings.ipaRuleTestTrace}
+                      defaultOpen={false}
+                    >
+                      <ul className="m-0 list-none space-y-1 p-0 font-mono text-[0.75rem] text-ink-secondary">
+                        {ipaTestResult.steps
+                          .filter((step) => step.changed)
+                          .map((step) => (
+                            <li key={step.ruleId}>
+                              <span className="text-ink-muted">/{step.pattern}/ → {step.replacement}:</span>{' '}
+                              {step.before} → <span className="font-semibold text-ink">{step.after}</span>
+                            </li>
+                          ))}
+                      </ul>
+                    </CollapsibleSection>
+                  ) : null}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    {batchIpaNotice ? (
+                      <span className="text-[0.75rem] font-medium text-[var(--status-success)]">
+                        {batchIpaNotice}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      size="sm"
+                      disabled={batchRunning || draft.ipaRules.length === 0 || entries.length === 0}
+                      onClick={() => void handleBatchGenerateIpa()}
+                      leadingIcon={<Wand2 className="size-3.5" aria-hidden="true" />}
+                    >
+                      {messages.projectSettings.batchGenerateIpa}
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+
+              {/* Custom Script Fonts Card */}
               <Card variant="outlined" padding="md" className="flex flex-col gap-4">
                 <div className="border-b border-[var(--line-subtle)] pb-2.5">
-                  <h2 className="m-0 flex items-center gap-1.5 font-ui text-[15px] font-semibold text-ink">
+                  <h2 className="m-0 flex items-center gap-1.5 font-ui text-[0.9375rem] font-semibold text-ink">
                     <Type className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
-                    <span>自定义文字字体</span>
+                    <span>{messages.projectSettings.customFontTitle}</span>
                   </h2>
-                  <p className="m-0 mt-1 text-[12.5px] text-ink-secondary">
-                    上传 .woff2 / .ttf / .otf 字体文件，用于显示自创文字。
+                  <p className="m-0 mt-1 text-[0.7813rem] text-ink-secondary">
+                    {messages.projectSettings.customFontDesc}
                   </p>
                 </div>
 
                 <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-                  <Field label="字体名称（可选）" hint="留空则使用文件名">
+                  <Field
+                    label={messages.projectSettings.customFontNameLabel}
+                    hint={messages.projectSettings.customFontNameHint}
+                  >
                     {({ id, describedBy }) => (
                       <Input
                         id={id}
                         aria-describedby={describedBy}
-                        placeholder="如：NarveanScript"
+                        placeholder="NarveanScript"
                         value={customFontFamilyInput}
                         onChange={(e) => setCustomFontFamilyInput(e.target.value)}
                       />
@@ -550,12 +931,21 @@ export function ProjectSettingsShellPage() {
                   </Field>
 
                   <div>
-                    <label className="inline-flex min-h-[var(--control-height-md)] cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-outline)] bg-[var(--surface-card)] px-3.5 py-1.5 text-[13px] font-medium text-ink transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--surface-hover)]">
+                    <label className="inline-flex min-h-[var(--control-height-md)] cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-outline)] bg-[var(--surface-card)] px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--surface-hover)]">
                       <FileUp className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
-                      <span>{uploadingFont ? '加载中…' : '选择字体文件'}</span>
+                      <span>
+                        {uploadingFont
+                          ? messages.projectSettings.loadingFont
+                          : messages.projectSettings.chooseFontFile}
+                      </span>
                       <input
                         type="file"
-                        accept=".woff2,.woff,.ttf,.otf"
+                        accept={
+                          isCapacitorNative() ||
+                          (typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent))
+                            ? undefined
+                            : '.woff2,.woff,.ttf,.otf'
+                        }
                         onChange={(e) => void handleFontFileChange(e)}
                         className="sr-only"
                       />
@@ -564,35 +954,70 @@ export function ProjectSettingsShellPage() {
                 </div>
 
                 {activeProjectFonts.length > 0 ? (
-                  <div className="space-y-2">
-                    {activeProjectFonts.map((font) => (
-                      <div
-                        key={font.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/55 px-3 py-2"
-                      >
-                        <div className="min-w-0">
-                          <p className="m-0 truncate text-[13px] font-semibold text-ink">
-                            {font.fontFamily ?? font.name}
-                          </p>
-                          <p className="m-0 font-mono text-[11.5px] text-ink-muted">
-                            {font.name} · {font.mimeType}
+                  <div className="flex flex-col gap-2.5">
+                    {activeProjectFonts.map((font) => {
+                      const fam = font.fontFamily ?? font.name.replace(/\.[^.]+$/, '');
+                      const safeFam = sanitizeFontFamilyName(fam);
+                      const isHeadwordBound = primaryWsFont === fam;
+                      return (
+                        <div
+                          key={font.id}
+                          className="flex flex-col gap-2 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/55 p-3"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="m-0 truncate text-[0.8438rem] font-semibold text-ink">
+                                  {fam}
+                                </p>
+                                {isHeadwordBound ? (
+                                  <Badge variant="success">
+                                    {messages.projectSettings.fontAppliedBadge}
+                                  </Badge>
+                                ) : null}
+                              </div>
+                              <p className="m-0 font-mono text-[0.7188rem] text-ink-muted">
+                                {font.name} · {font.mimeType}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <Button
+                                type="button"
+                                variant={isHeadwordBound ? 'outlined' : 'tonal'}
+                                size="sm"
+                                onClick={() => void handleToggleHeadwordFont(fam)}
+                              >
+                                {isHeadwordBound
+                                  ? messages.projectSettings.fontUnbindHeadword
+                                  : messages.projectSettings.fontBindHeadword}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={messages.projectSettings.removeFontAria(font.name)}
+                                onClick={() => void removeProjectCustomFont(font.id)}
+                              >
+                                <Trash2
+                                  className="size-4 text-[var(--status-error)]"
+                                  aria-hidden="true"
+                                />
+                              </Button>
+                            </div>
+                          </div>
+                          <p
+                            style={{ fontFamily: `"${safeFam}", var(--konla-font-headword)` }}
+                            className="m-0 rounded-[var(--radius-xs)] border border-[var(--line-subtle)] bg-[var(--surface-card)] px-3 py-2 text-[1.0625rem] text-ink"
+                          >
+                            {messages.projectSettings.fontPreviewSample}
                           </p>
                         </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`移除字体 ${font.name}`}
-                          onClick={() => void removeProjectCustomFont(font.id)}
-                        >
-                          <Trash2 className="size-4 text-[var(--status-error)]" aria-hidden="true" />
-                        </Button>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
-                  <p className="m-0 text-[12.5px] text-ink-muted">
-                    当前项目尚未绑定自定义字体，默认回退至 Noto Sans 字栈。
+                  <p className="m-0 text-[0.7813rem] text-ink-muted">
+                    {messages.projectSettings.noCustomFontHint}
                   </p>
                 )}
               </Card>
@@ -601,14 +1026,14 @@ export function ProjectSettingsShellPage() {
             {/* Tab 2: Writing Systems & Gloss Languages */}
             <TabsContent value="scripts" className="flex flex-col gap-4">
               <Card variant="outlined" padding="md" className="flex flex-col gap-3.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="m-0 flex items-center gap-1.5 font-ui text-[15px] font-semibold text-ink">
+                    <h2 className="m-0 flex items-center gap-1.5 font-ui text-[0.9375rem] font-semibold text-ink">
                       <Languages className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
-                      <span>文字系统</span>
+                      <span>{messages.projectSettings.writingSystemsTitle}</span>
                     </h2>
-                    <p className="m-0 mt-0.5 text-[12px] text-ink-muted">
-                      支持左至右（LTR）或右至左（RTL）书写方向。
+                    <p className="m-0 mt-0.5 text-[0.75rem] text-ink-muted">
+                      {messages.projectSettings.writingSystemsDesc}
                     </p>
                   </div>
                   <Button
@@ -618,17 +1043,17 @@ export function ProjectSettingsShellPage() {
                     onClick={addWritingSystem}
                     leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
                   >
-                    新增文字系统
+                    {messages.projectSettings.addWritingSystem}
                   </Button>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="flex flex-col gap-2.5">
                   {draft.writingSystems.map((ws, idx) => (
                     <div
                       key={ws.id}
-                      className="grid items-end gap-2.5 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/40 p-3 sm:grid-cols-[1.2fr_0.7fr_0.9fr_auto_auto]"
+                      className="grid items-end gap-2.5 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/40 p-3 sm:grid-cols-[1.1fr_0.65fr_0.9fr_1fr_auto_auto]"
                     >
-                      <Field label="名称">
+                      <Field label={messages.projectSettings.wsNameLabel}>
                         {({ id }) => (
                           <Input
                             id={id}
@@ -644,7 +1069,7 @@ export function ProjectSettingsShellPage() {
                           />
                         )}
                       </Field>
-                      <Field label="代码">
+                      <Field label={messages.projectSettings.wsCodeLabel}>
                         {({ id }) => (
                           <Input
                             id={id}
@@ -661,7 +1086,7 @@ export function ProjectSettingsShellPage() {
                           />
                         )}
                       </Field>
-                      <Field label="书写方向">
+                      <Field label={messages.projectSettings.wsDirectionLabel}>
                         {({ id }) => (
                           <Select
                             id={id}
@@ -677,16 +1102,38 @@ export function ProjectSettingsShellPage() {
                               }))
                             }
                             options={[
-                              { value: 'ltr', label: '从左到右 (LTR)' },
-                              { value: 'rtl', label: '从右到左 (RTL)' },
+                              { value: 'ltr', label: messages.projectSettings.ltrOption },
+                              { value: 'rtl', label: messages.projectSettings.rtlOption },
                             ]}
+                          />
+                        )}
+                      </Field>
+                      <Field label={messages.projectSettings.wsFontLabel}>
+                        {({ id }) => (
+                          <Select
+                            id={id}
+                            value={ws.fontFamily || '__default__'}
+                            onValueChange={(val) =>
+                              patchDraft((prev) => ({
+                                ...prev,
+                                writingSystems: prev.writingSystems.map((item, i) =>
+                                  i === idx
+                                    ? {
+                                        ...item,
+                                        fontFamily: val === '__default__' ? undefined : val,
+                                      }
+                                    : item
+                                ),
+                              }))
+                            }
+                            options={fontSelectOptions}
                           />
                         )}
                       </Field>
                       <div className="flex items-center gap-1.5 pb-1.5">
                         <Switch
                           checked={ws.isPrimary}
-                          aria-label={`设 ${ws.name} 为主文字系统`}
+                          aria-label={messages.projectSettings.wsPrimaryAria(ws.name)}
                           onCheckedChange={(checked) =>
                             patchDraft((prev) => ({
                               ...prev,
@@ -697,7 +1144,7 @@ export function ProjectSettingsShellPage() {
                             }))
                           }
                         />
-                        <span className="text-[12px] text-ink-secondary">
+                        <span className="text-[0.75rem] whitespace-nowrap text-ink-secondary">
                           {messages.projectSettings.wsPrimaryLabel}
                         </span>
                       </div>
@@ -705,7 +1152,7 @@ export function ProjectSettingsShellPage() {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label={`删除文字系统 ${ws.name}`}
+                        aria-label={messages.projectSettings.wsDeleteAria(ws.name)}
                         disabled={draft.writingSystems.length <= 1}
                         onClick={() =>
                           patchDraft((prev) => ({
@@ -724,10 +1171,10 @@ export function ProjectSettingsShellPage() {
               <Card variant="outlined" padding="md" className="flex flex-col gap-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
+                    <h2 className="m-0 font-ui text-[0.9375rem] font-semibold text-ink">
                       {messages.projectSettings.glossLanguagesTitle}
                     </h2>
-                    <p className="m-0 mt-0.5 text-[12px] text-ink-muted">
+                    <p className="m-0 mt-0.5 text-[0.75rem] text-ink-muted">
                       {messages.projectSettings.glossLanguagesDesc}
                     </p>
                   </div>
@@ -743,7 +1190,7 @@ export function ProjectSettingsShellPage() {
                           {messages.projectSettings.isoPickerButton}
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent align="end" className="w-[min(92vw,340px)] space-y-2.5 p-3">
+                      <PopoverContent align="end" className="w-[min(92vw,340px)] flex flex-col gap-2.5 p-3">
                         <div className="relative">
                           <Search
                             className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-muted"
@@ -758,9 +1205,9 @@ export function ProjectSettingsShellPage() {
                             autoFocus
                           />
                         </div>
-                        <div className="max-h-64 space-y-0.5 overflow-y-auto">
+                        <div className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
                           {isoResults.length === 0 ? (
-                            <p className="m-0 px-2 py-4 text-center text-[12px] text-ink-muted">
+                            <p className="m-0 px-2 py-4 text-center text-[0.75rem] text-ink-muted">
                               {messages.projectSettings.isoPickerEmpty}
                             </p>
                           ) : (
@@ -775,10 +1222,10 @@ export function ProjectSettingsShellPage() {
                                   type="button"
                                   disabled={alreadyAdded}
                                   onClick={() => addIsoGlossLanguage(item.code)}
-                                  className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-xs)] px-2.5 py-1.5 text-left text-[13px] transition-colors hover:bg-[var(--state-hover-bg)] disabled:cursor-not-allowed disabled:opacity-45"
+                                  className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-xs)] px-2.5 py-1.5 text-left text-[0.8125rem] transition-colors hover:bg-[var(--state-hover-bg)] disabled:cursor-not-allowed disabled:opacity-45"
                                 >
                                   <span className="flex min-w-0 items-center gap-2">
-                                    <span className="inline-flex min-w-12 shrink-0 items-center justify-center rounded-[4px] bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink">
+                                    <span className="inline-flex min-w-12 shrink-0 items-center justify-center rounded-[4px] bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-[0.6875rem] font-medium text-ink">
                                       {item.code}
                                     </span>
                                     <span className="truncate text-ink">
@@ -811,13 +1258,13 @@ export function ProjectSettingsShellPage() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   {draft.glossLanguages.map((lang, idx) => (
                     <div
                       key={`${lang.code}_${idx}`}
                       className="grid items-end gap-2.5 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/40 p-3 sm:grid-cols-[0.8fr_1.4fr_auto_auto]"
                     >
-                      <Field label="语言代码">
+                      <Field label={messages.projectSettings.langCodeLabel}>
                         {({ id }) => (
                           <Input
                             id={id}
@@ -834,7 +1281,7 @@ export function ProjectSettingsShellPage() {
                           />
                         )}
                       </Field>
-                      <Field label="显示名称">
+                      <Field label={messages.projectSettings.langNameLabel}>
                         {({ id }) => (
                           <Input
                             id={id}
@@ -853,7 +1300,7 @@ export function ProjectSettingsShellPage() {
                       <div className="flex items-center gap-1.5 pb-1.5">
                         <Switch
                           checked={lang.isPrimary}
-                          aria-label={`设 ${lang.label} 为主要释义语`}
+                          aria-label={messages.projectSettings.langPrimaryAria(lang.label)}
                           onCheckedChange={(checked) =>
                             patchDraft((prev) => ({
                               ...prev,
@@ -864,7 +1311,7 @@ export function ProjectSettingsShellPage() {
                             }))
                           }
                         />
-                        <span className="text-[12px] text-ink-secondary">
+                        <span className="text-[0.75rem] whitespace-nowrap text-ink-secondary">
                           {messages.projectSettings.langPrimaryLabel}
                         </span>
                       </div>
@@ -872,7 +1319,7 @@ export function ProjectSettingsShellPage() {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label={`删除语言 ${lang.label}`}
+                        aria-label={messages.projectSettings.langDeleteAria(lang.label)}
                         disabled={draft.glossLanguages.length <= 1}
                         onClick={() =>
                           patchDraft((prev) => ({
@@ -893,8 +1340,8 @@ export function ProjectSettingsShellPage() {
             <TabsContent value="taxonomy" className="flex flex-col gap-4">
               <Card variant="outlined" padding="md" className="flex flex-col gap-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
-                    词性分类
+                  <h2 className="m-0 font-ui text-[0.9375rem] font-semibold text-ink">
+                    {messages.projectSettings.posTitle}
                   </h2>
                   <div className="flex flex-wrap items-center gap-2">
                     <Popover open={posTemplateOpen} onOpenChange={setPosTemplateOpen}>
@@ -908,12 +1355,12 @@ export function ProjectSettingsShellPage() {
                           {messages.projectSettings.posTemplatesButton}
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent align="end" className="w-[min(92vw,380px)] flex flex-col gap-2.5 p-3">
+                      <PopoverContent align="end" className="flex w-[min(92vw,380px)] flex-col gap-2.5 p-3">
                         <div className="border-b border-[var(--line-subtle)] pb-2">
-                          <div className="text-[13.5px] font-semibold text-ink">
+                          <div className="text-[0.8438rem] font-semibold text-ink">
                             {messages.projectSettings.posTemplatesTitle}
                           </div>
-                          <p className="m-0 mt-0.5 text-[11.5px] text-ink-muted">
+                          <p className="m-0 mt-0.5 text-[0.7188rem] text-ink-muted">
                             {messages.projectSettings.posTemplatesHint}
                           </p>
                         </div>
@@ -923,19 +1370,17 @@ export function ProjectSettingsShellPage() {
                               key={tpl.id}
                               className="flex flex-col gap-2 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/45 p-2.5"
                             >
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0">
-                                  <div className="text-[13px] font-semibold text-ink">
-                                    {tpl.names[locale]}
-                                  </div>
-                                  <p className="m-0 text-[11.5px] text-ink-secondary">
-                                    {tpl.descriptions[locale]}
-                                  </p>
+                              <div className="min-w-0">
+                                <div className="text-[0.8125rem] font-semibold text-ink">
+                                  {tpl.names[locale]}
                                 </div>
+                                <p className="m-0 text-[0.7188rem] text-ink-secondary">
+                                  {tpl.descriptions[locale]}
+                                </p>
                               </div>
                               <div className="flex flex-wrap gap-1">
                                 {tpl.items.map((item) => (
-                                  <Badge key={item.key} variant="mist" className="font-mono text-[10.5px]">
+                                  <Badge key={item.key} variant="mist" className="font-mono text-[0.6563rem]">
                                     {item.abbr}
                                   </Badge>
                                 ))}
@@ -971,18 +1416,18 @@ export function ProjectSettingsShellPage() {
                       onClick={addPosCategory}
                       leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
                     >
-                      新增词性
+                      {messages.projectSettings.addPos}
                     </Button>
                   </div>
                 </div>
 
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   {draft.posCategories.map((pos, idx) => (
                     <div
                       key={pos.id}
                       className="grid items-end gap-2.5 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/40 p-3 sm:grid-cols-[0.8fr_1.2fr_1fr_auto]"
                     >
-                      <Field label="缩写">
+                      <Field label={messages.projectSettings.posAbbrLabel}>
                         {({ id }) => (
                           <Input
                             id={id}
@@ -999,7 +1444,7 @@ export function ProjectSettingsShellPage() {
                           />
                         )}
                       </Field>
-                      <Field label="中文名称">
+                      <Field label={messages.projectSettings.posNameLabel}>
                         {({ id }) => (
                           <Input
                             id={id}
@@ -1015,7 +1460,7 @@ export function ProjectSettingsShellPage() {
                           />
                         )}
                       </Field>
-                      <Field label="语义色阶">
+                      <Field label={messages.projectSettings.posToneLabel}>
                         {({ id }) => (
                           <Select
                             id={id}
@@ -1028,7 +1473,7 @@ export function ProjectSettingsShellPage() {
                                 ),
                               }))
                             }
-                            options={TONE_OPTIONS}
+                            options={toneOptions}
                           />
                         )}
                       </Field>
@@ -1036,7 +1481,7 @@ export function ProjectSettingsShellPage() {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label={`删除词性 ${pos.name}`}
+                        aria-label={messages.projectSettings.deletePosAria(pos.name)}
                         onClick={() =>
                           patchDraft((prev) => ({
                             ...prev,
@@ -1052,10 +1497,10 @@ export function ProjectSettingsShellPage() {
               </Card>
 
               <Card variant="outlined" padding="md" className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="m-0 flex items-center gap-1.5 font-ui text-[15px] font-semibold text-ink">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="m-0 flex items-center gap-1.5 font-ui text-[0.9375rem] font-semibold text-ink">
                     <GitBranch className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
-                    <span>词汇关联类型</span>
+                    <span>{messages.projectSettings.relationTypesTitle}</span>
                   </h2>
                   <Button
                     type="button"
@@ -1064,17 +1509,17 @@ export function ProjectSettingsShellPage() {
                     onClick={addRelationType}
                     leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
                   >
-                    新增关系类型
+                    {messages.projectSettings.addRelationType}
                   </Button>
                 </div>
 
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   {draft.relationTypes.map((rt, idx) => (
                     <div
                       key={rt.id}
                       className="grid items-end gap-2.5 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/40 p-3 sm:grid-cols-[1fr_1fr_auto_auto]"
                     >
-                      <Field label="正向关系名称">
+                      <Field label={messages.projectSettings.relForwardLabel}>
                         {({ id }) => (
                           <Input
                             id={id}
@@ -1090,7 +1535,7 @@ export function ProjectSettingsShellPage() {
                           />
                         )}
                       </Field>
-                      <Field label="反向称谓">
+                      <Field label={messages.projectSettings.relInverseLabel}>
                         {({ id }) => (
                           <Input
                             id={id}
@@ -1109,7 +1554,7 @@ export function ProjectSettingsShellPage() {
                       <div className="flex items-center gap-1.5 pb-1.5">
                         <Switch
                           checked={rt.isSymmetric}
-                          aria-label={`关系 ${rt.name} 是否对称`}
+                          aria-label={messages.projectSettings.relSymmetricAria(rt.name)}
                           onCheckedChange={(checked) =>
                             patchDraft((prev) => ({
                               ...prev,
@@ -1119,13 +1564,15 @@ export function ProjectSettingsShellPage() {
                             }))
                           }
                         />
-                        <span className="text-[12px] text-ink-secondary">对称关系</span>
+                        <span className="text-[0.75rem] whitespace-nowrap text-ink-secondary">
+                          {messages.projectSettings.relSymmetricLabel}
+                        </span>
                       </div>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label={`删除关系 ${rt.name}`}
+                        aria-label={messages.projectSettings.deleteRelationTypeAria(rt.name)}
                         onClick={() =>
                           patchDraft((prev) => ({
                             ...prev,
@@ -1141,10 +1588,10 @@ export function ProjectSettingsShellPage() {
               </Card>
 
               <Card variant="outlined" padding="md" className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="m-0 flex items-center gap-1.5 font-ui text-[15px] font-semibold text-ink">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="m-0 flex items-center gap-1.5 font-ui text-[0.9375rem] font-semibold text-ink">
                     <TagIcon className="size-4 text-[var(--color-primary)]" aria-hidden="true" />
-                    <span>标签库</span>
+                    <span>{messages.projectSettings.tagsLibraryTitle}</span>
                   </h2>
                   <Button
                     type="button"
@@ -1153,22 +1600,22 @@ export function ProjectSettingsShellPage() {
                     onClick={addTag}
                     leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
                   >
-                    新增标签
+                    {messages.projectSettings.addTag}
                   </Button>
                 </div>
 
                 {draft.tags.length === 0 ? (
-                  <p className="m-0 text-[12.5px] text-ink-muted">
-                    暂无项目标签，点击右上角新增或直接在词条编辑区创建。
+                  <p className="m-0 text-[0.7813rem] text-ink-muted">
+                    {messages.projectSettings.tagsLibraryEmpty}
                   </p>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="flex flex-col gap-2">
                     {draft.tags.map((tag, idx) => (
                       <div
                         key={tag.id}
                         className="grid items-end gap-2.5 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/40 p-3 sm:grid-cols-[1.2fr_1fr_auto]"
                       >
-                        <Field label="标签名称">
+                        <Field label={messages.projectSettings.tagNameLabel}>
                           {({ id }) => (
                             <Input
                               id={id}
@@ -1184,7 +1631,7 @@ export function ProjectSettingsShellPage() {
                             />
                           )}
                         </Field>
-                        <Field label="语调配色">
+                        <Field label={messages.projectSettings.tagToneLabel}>
                           {({ id }) => (
                             <Select
                               id={id}
@@ -1199,7 +1646,7 @@ export function ProjectSettingsShellPage() {
                                   ),
                                 }))
                               }
-                              options={TONE_OPTIONS}
+                              options={toneOptions}
                             />
                           )}
                         </Field>
@@ -1207,7 +1654,7 @@ export function ProjectSettingsShellPage() {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          aria-label={`删除标签 ${tag.name}`}
+                          aria-label={messages.projectSettings.deleteTagAria(tag.name)}
                           onClick={() =>
                             patchDraft((prev) => ({
                               ...prev,
@@ -1227,13 +1674,13 @@ export function ProjectSettingsShellPage() {
             {/* Tab 4: Custom Linguistic Fields */}
             <TabsContent value="fields" className="flex flex-col gap-4">
               <Card variant="outlined" padding="md" className="flex flex-col gap-3.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="m-0 font-ui text-[15px] font-semibold text-ink">
-                      自定义字段
+                    <h2 className="m-0 font-ui text-[0.9375rem] font-semibold text-ink">
+                      {messages.projectSettings.customFieldsTitle}
                     </h2>
-                    <p className="m-0 mt-0.5 text-[12px] text-ink-muted">
-                      为词条补充名词性类、动词配价、语域或音变备注等栏位。
+                    <p className="m-0 mt-0.5 text-[0.75rem] text-ink-muted">
+                      {messages.projectSettings.customFieldsDesc}
                     </p>
                   </div>
                   <Button
@@ -1243,23 +1690,23 @@ export function ProjectSettingsShellPage() {
                     onClick={addCustomField}
                     leadingIcon={<Plus className="size-3.5" aria-hidden="true" />}
                   >
-                    新增自定义字段
+                    {messages.projectSettings.addCustomField}
                   </Button>
                 </div>
 
                 {draft.customFields.length === 0 ? (
-                  <p className="m-0 text-[12.5px] text-ink-muted">
-                    当前项目尚未定义自定义字段。点击「新增自定义字段」即可动态扩展词条面板。
+                  <p className="m-0 text-[0.7813rem] text-ink-muted">
+                    {messages.projectSettings.customFieldsEmpty}
                   </p>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="flex flex-col gap-3">
                     {draft.customFields.map((cf, idx) => (
                       <div
                         key={cf.id}
-                        className="space-y-2.5 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/40 p-3"
+                        className="flex flex-col gap-2.5 rounded-[var(--radius-sm)] border border-[var(--line-hairline)] bg-[var(--surface-subtle)]/40 p-3"
                       >
                         <div className="grid items-end gap-2.5 sm:grid-cols-[1.1fr_0.9fr_1fr_auto]">
-                          <Field label="显示名称">
+                          <Field label={messages.projectSettings.cfLabel}>
                             {({ id }) => (
                               <Input
                                 id={id}
@@ -1275,7 +1722,7 @@ export function ProjectSettingsShellPage() {
                               />
                             )}
                           </Field>
-                          <Field label="字段标识">
+                          <Field label={messages.projectSettings.cfKey}>
                             {({ id }) => (
                               <Input
                                 id={id}
@@ -1297,7 +1744,7 @@ export function ProjectSettingsShellPage() {
                               />
                             )}
                           </Field>
-                          <Field label="控件类型">
+                          <Field label={messages.projectSettings.cfType}>
                             {({ id }) => (
                               <Select
                                 id={id}
@@ -1312,7 +1759,7 @@ export function ProjectSettingsShellPage() {
                                     ),
                                   }))
                                 }
-                                options={CUSTOM_FIELD_TYPE_OPTIONS}
+                                options={customFieldTypeOptions}
                               />
                             )}
                           </Field>
@@ -1320,7 +1767,7 @@ export function ProjectSettingsShellPage() {
                             type="button"
                             variant="ghost"
                             size="icon"
-                            aria-label={`删除字段 ${cf.label}`}
+                            aria-label={messages.projectSettings.deleteCustomFieldAria(cf.label)}
                             onClick={() =>
                               patchDraft((prev) => ({
                                 ...prev,
@@ -1336,12 +1783,12 @@ export function ProjectSettingsShellPage() {
                         </div>
 
                         {cf.type === 'select' ? (
-                          <Field label="可选项列表（逗号分隔）">
+                          <Field label={messages.projectSettings.cfOptionsLabel}>
                             {({ id }) => (
                               <Input
                                 id={id}
                                 value={cf.options.join(', ')}
-                                placeholder="例如：I 类（天象）, II 类（水/草木）, III 类（器物）"
+                                placeholder={messages.projectSettings.cfOptionsPlaceholder}
                                 onChange={(e) => {
                                   const options = e.target.value
                                     .split(/[,，]/)

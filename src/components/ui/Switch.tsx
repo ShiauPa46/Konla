@@ -58,14 +58,14 @@ export function Switch({
         <label
           htmlFor={switchId}
           className={cn(
-            'cursor-pointer text-[13.5px] font-medium text-ink',
+            'cursor-pointer text-[0.8438rem] font-medium text-ink',
             disabled && 'cursor-not-allowed text-[var(--state-disabled-fg)]'
           )}
         >
           {label}
         </label>
         {description ? (
-          <span className="text-[12px] text-ink-muted">{description}</span>
+          <span className="text-[0.75rem] text-ink-muted">{description}</span>
         ) : null}
       </div>
       {switchControl}

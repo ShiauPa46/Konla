@@ -105,7 +105,7 @@ export function ThemeSwitcher({ variant = 'tri-state', className }: ThemeSwitche
             title={fullLabel}
             onClick={() => setPreference(value)}
             className={cn(
-              'inline-flex min-h-[34px] cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-all duration-[var(--duration-fast)] sm:min-h-[30px] sm:py-1',
+              'inline-flex min-h-[34px] cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 py-1.5 text-[0.7813rem] font-medium whitespace-nowrap transition-all duration-[var(--duration-fast)] sm:min-h-[30px] sm:py-1',
               active
                 ? 'bg-[var(--surface-card)] text-[var(--color-primary)] shadow-[var(--shadow-xs)]'
                 : 'text-ink-secondary hover:text-ink',

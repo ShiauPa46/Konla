@@ -157,12 +157,12 @@ export function CreateProjectDialog({
                   }))}
                 />
                 <div className="flex flex-col gap-1.5 rounded-[var(--radius-sm)] border border-[var(--line-subtle)] bg-[var(--surface-subtle)]/55 px-3 py-2">
-                  <p className="m-0 text-[12px] text-ink-secondary">
+                  <p className="m-0 text-[0.75rem] text-ink-secondary">
                     {selectedTemplate.descriptions[locale]}
                   </p>
                   <div className="flex flex-wrap gap-1">
                     {selectedTemplate.items.map((item) => (
-                      <Badge key={item.key} variant="mist" className="font-mono text-[11px]">
+                      <Badge key={item.key} variant="mist" className="font-mono text-[0.6875rem]">
                         {item.abbr}
                       </Badge>
                     ))}
@@ -186,7 +186,7 @@ export function CreateProjectDialog({
           </Field>
 
           {error && name.trim() && code.trim() ? (
-            <p role="alert" className="m-0 text-[12.5px] font-medium text-[var(--status-error)]">
+            <p role="alert" className="m-0 text-[0.7813rem] font-medium text-[var(--status-error)]">
               {error}
             </p>
           ) : null}

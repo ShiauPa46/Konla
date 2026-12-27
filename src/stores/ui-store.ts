@@ -28,6 +28,11 @@ export interface UiState {
   mobileDetailOpen: boolean;
   setMobileDetailOpen: (open: boolean) => void;
 
+  /** 轻量 Toast 提示（如双击返回退出提示） */
+  toastMessage: string | null;
+  showToast: (message: string, durationMs?: number) => void;
+  clearToast: () => void;
+
   /** 圣诞节彩蛋与菜单总开关 */
   christmasEnabled: boolean;
   christmasSnowEnabled: boolean;
@@ -37,9 +42,30 @@ export interface UiState {
   setChristmasGreetingEnabled: (enabled: boolean) => void;
 }
 
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
+
 export const useUiStore = create<UiState>((set) => ({
   mobileDetailOpen: false,
   setMobileDetailOpen: (open) => set({ mobileDetailOpen: open }),
+
+  toastMessage: null,
+  showToast: (message, durationMs = 2000) => {
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+    }
+    set({ toastMessage: message });
+    toastTimer = setTimeout(() => {
+      toastTimer = null;
+      set({ toastMessage: null });
+    }, durationMs);
+  },
+  clearToast: () => {
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    set({ toastMessage: null });
+  },
 
   christmasEnabled: readBoolPref(CHRISTMAS_ENABLED_KEY, true),
   christmasSnowEnabled: readBoolPref(CHRISTMAS_SNOW_KEY, true),

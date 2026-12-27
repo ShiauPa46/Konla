@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Switch } from '@/components/ui/Switch';
 import type { CustomFieldDefinition, CustomFieldValue } from '@/domain/types';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 export interface CustomFieldEditorProps {
@@ -24,6 +25,7 @@ export function CustomFieldEditor({
   disabled = false,
   className,
 }: CustomFieldEditorProps) {
+  const { messages } = useI18n();
   const sorted = [...definitions].sort((a, b) => a.order - b.order);
 
   const handleUpdate = (key: string, value: CustomFieldValue) => {
@@ -35,8 +37,8 @@ export function CustomFieldEditor({
 
   if (sorted.length === 0) {
     return (
-      <p className="m-0 text-[12.5px] text-ink-muted">
-        该项目暂未配置自定义语言学字段，可在项目设置中自由扩展。
+      <p className="m-0 text-[0.7813rem] text-ink-muted">
+        {messages.lexicon.customFieldsEmpty}
       </p>
     );
   }
@@ -55,7 +57,7 @@ export function CustomFieldEditor({
               <Switch
                 className="w-full"
                 label={field.label}
-                description={field.placeholder ?? `字段键名：${field.key}`}
+                description={field.placeholder ?? messages.lexicon.customFieldKeyHint(field.key)}
                 checked={Boolean(currentValue)}
                 disabled={disabled}
                 onCheckedChange={(checked) => handleUpdate(field.key, checked)}
@@ -75,7 +77,7 @@ export function CustomFieldEditor({
                   error={hasError}
                   disabled={disabled}
                   value={strVal || undefined}
-                  placeholder={field.placeholder ?? '请选择分类…'}
+                  placeholder={field.placeholder ?? messages.lexicon.customFieldSelectPlaceholder}
                   onValueChange={(val) => handleUpdate(field.key, val)}
                   options={field.options.map((opt) => ({ value: opt, label: opt }))}
                 />
@@ -94,7 +96,7 @@ export function CustomFieldEditor({
                   aria-describedby={describedBy}
                   error={hasError}
                   disabled={disabled}
-                  placeholder={field.placeholder ?? '输入数值…'}
+                  placeholder={field.placeholder ?? messages.lexicon.customFieldNumberPlaceholder}
                   value={typeof currentValue === 'number' ? String(currentValue) : ''}
                   onChange={(e) => {
                     const num = Number(e.target.value);
@@ -116,7 +118,7 @@ export function CustomFieldEditor({
                 aria-describedby={describedBy}
                 error={hasError}
                 disabled={disabled}
-                placeholder={field.placeholder ?? '填写内容…'}
+                placeholder={field.placeholder ?? messages.lexicon.customFieldTextPlaceholder}
                 value={typeof currentValue === 'string' ? currentValue : ''}
                 onChange={(e) => handleUpdate(field.key, e.target.value)}
               />

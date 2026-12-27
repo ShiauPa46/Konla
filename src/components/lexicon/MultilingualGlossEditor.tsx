@@ -44,7 +44,7 @@ export function MultilingualGlossEditor({
           <div key={lang.code} className="flex min-w-0 flex-col gap-1.5">
             <div className="flex items-center gap-1.5">
               <Badge variant={lang.isPrimary ? 'sky' : 'mist'}>{lang.code}</Badge>
-              <span className="truncate text-[12.5px] font-medium text-ink-secondary">
+              <span className="truncate text-[0.7813rem] font-medium text-ink-secondary">
                 {displayName}
               </span>
             </div>
@@ -54,7 +54,7 @@ export function MultilingualGlossEditor({
               lang={lang.code}
               disabled={disabled}
               value={glosses[lang.code] ?? ''}
-              aria-label={`${displayName}释义`}
+              aria-label={messages.lexicon.glossInputAria(displayName)}
               placeholder={messages.lexicon.glossInputPlaceholder(displayName)}
               onChange={(e) => handleLangChange(lang.code, e.target.value)}
             />
